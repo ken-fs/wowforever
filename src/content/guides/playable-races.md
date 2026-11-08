@@ -63,6 +63,12 @@ Night Elf can be a Priest. The [Night Elf Priest page](/race-class/night-elf-pri
 
 Night Elf is no longer the only Alliance Druid. Both Skyborne races can be Druids too. Read the [class changes guide](/guides/class-changes/) before you pick Priest.
 
+## Night Elf Druid and Tauren Warrior
+
+Night Elf can be a Druid. So can Tauren, and both Skyborne races. Night Elf Druid has its own [talent page](/race-class/night-elf-druid/).
+
+Tauren can be a Warrior. Every race can. Tauren only has four classes: Druid, Hunter, Shaman and Warrior. See the [Tauren Warrior page](/race-class/tauren-warrior/). Undead players can read the [Undead Mage guide](/guides/undead-mage/).
+
 ## Which race should you pick?
 
 Pick the class first. Then pick the race you like. Racials are tuned to be close in power, so no race is a clear must-pick. Use the [race × class matrix](/race-class/) to see every legal combo.
