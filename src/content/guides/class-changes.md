@@ -76,6 +76,7 @@ The client holds the rest — **466 talents across 27 trees**. That's what the
 - **Orc Mages** and **Alliance Skyborne Mages** are both new.
 - **Frostfire Bolt** is baseline. Cross-tree fire/frost builds open up instead of forcing one element.
 - Mages get their own system for **ciphering scrolls**.
+- Mage travel spells changed too. See [mage portals and teleports](/classes/mage/portals/) for levels, runes and the new Teleport: Dalaran.
 
 ## Warlock
 
@@ -89,6 +90,7 @@ Warlocks are consistently rated a top leveling class in the beta. Unchanged is a
 ## Druid
 
 - **Skyborne Druids get their own forms.** First new shapeshift set added to Classic-era Azeroth.
+- Night Elf Druid is still an option. Its [talent page](/race-class/night-elf-druid/) shows the trees.
 - Feral has a design problem that isn't about tuning. There's a long forum thread making that case.
 
 ## Two warnings before you plan around this
