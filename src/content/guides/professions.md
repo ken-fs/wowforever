@@ -42,6 +42,8 @@ So picking a profession is now a character decision, not a crafting one.
 | **Fishing** | — | **+8% stats** |
 | **First Aid** | Bandages, potions, antivenoms | Power Word: Fortitude |
 
+Want the detail on one? See the [Blacksmithing guide](/guides/blacksmithing-guide/).
+
 **Mining** is the one people shout about. +5% total health, flat, always on. It scales with your gear.
 That matters in PvP.
 
