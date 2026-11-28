@@ -57,6 +57,8 @@ Blizzard confirmed these Dwarf changes:
 
 Blizzard hasn't published exact numbers in the sources we use. We won't guess them.
 
+Playing a Paladin instead? Read the [Dwarf Paladin guide](/guides/dwarf-paladin/).
+
 ## Night Elf Priest
 
 Night Elf can be a Priest. The [Night Elf Priest page](/race-class/night-elf-priest/) lists the talent trees. Night Elf has five classes: Druid, Hunter, Priest, Rogue and Warrior.

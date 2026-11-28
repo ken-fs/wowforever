@@ -39,6 +39,6 @@ Racials are tuned to be close in power. Pick Undead because you like it, not bec
 ## Related pages
 
 - Mages learn travel spells too. See [mage portals and teleports](/classes/mage/portals/).
-- See the [Undead Mage page](/race-class/undead-mage/) for the talent trees.
+- This guide covers the racials. The [Undead Mage talent page](/race-class/undead-mage/) lists the trees.
 - Read the [playable races guide](/guides/playable-races/) for every combo.
 - Check the [class changes guide](/guides/class-changes/) for what Mages got.
