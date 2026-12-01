@@ -8,7 +8,7 @@ facts:
     v: "2"
   - k: "passive racials"
     v: "2"
-updated: 2026-11-08
+updated: 2026-12-01
 build: "1.60.1.70450"
 sources:
   - label: "Blizzard — Forever Deep Dive Panel Recap"
@@ -39,6 +39,6 @@ Racials are tuned to be close in power. Pick Undead because you like it, not bec
 ## Related pages
 
 - Mages learn travel spells too. See [mage portals and teleports](/classes/mage/portals/).
-- This guide covers the racials. The [Undead Mage talent page](/race-class/undead-mage/) lists the trees.
+- Want the full Undead Mage combo page with talent trees? Go to the [Undead Mage page](/race-class/undead-mage/). This guide only covers racials.
 - Read the [playable races guide](/guides/playable-races/) for every combo.
 - Check the [class changes guide](/guides/class-changes/) for what Mages got.
