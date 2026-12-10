@@ -46,8 +46,75 @@ const talentsChanged = val(`SELECT COUNT(*) FROM talent_node WHERE status IN ('n
 const newCombos = val(`SELECT COUNT(*) FROM race_class_new`);
 const spellsNew = val(`SELECT COUNT(DISTINCT class || name) FROM spellbook s WHERE NOT EXISTS (SELECT 1 FROM spellbook t WHERE t.class = s.class AND t.name = s.name AND t.classic_status <> 'new')`);
 const latestHotfix = val(`SELECT date_label FROM hotfix ORDER BY date_iso DESC LIMIT 1`);
+const latestHotfixIso = val(`SELECT date_iso FROM hotfix ORDER BY date_iso DESC LIMIT 1`);
+const builtAt = val(`SELECT value FROM meta WHERE key='built_at'`);
+const dateModified = [latestHotfixIso, builtAt ? String(builtAt).slice(0, 10) : null].filter(Boolean).sort().at(-1) ?? "2026-12-10";
 const legacyCap = val(`SELECT value FROM meta WHERE key='legacy_cap'`) ?? "16";
 const g = (c) => Math.round(c / 10000);
+
+const homeFaq = [
+  {
+    q: "Where does wowforever.one get its WoW Forever data?",
+    a: `Every table and calculator on wowforever.one is rebuilt from the live World of Warcraft: Forever client (current build ${build}) and Blizzard's official hotfix posts, with verified in-game rank and trainer tooltips from Talents Forever (CC BY 4.0).`,
+  },
+  {
+    q: "How many race and class combinations are in WoW Forever?",
+    a: `There are ${counts.combos} playable race and class combinations across ${counts.races} races and ${counts.classes} classes, including ${newCombos} combinations added since Classic Era (such as Undead Paladin, Dwarf Shaman, Gnome Priest, Orc Mage, Troll Warlock, Human Hunter and the Skyborne).`,
+  },
+  {
+    q: "How much do mounts cost in WoW Forever?",
+    a: `Standard vendor mounts unlock at level 40 for ${mountCheap ? g(mountCheap) : 20} gold (down from ${mountClassic ? g(mountClassic) : 80}g in Classic) and swift mounts unlock at level 60 for ${swift ? g(swift) : 200} gold (down from 1,000g in Classic).`,
+  },
+  {
+    q: "How many Legacy points can each character spend in WoW Forever?",
+    a: `Account-wide Legacy challenges award points shared across all non-Hardcore characters, and each character can spend up to ${legacyCap} points across the Adventure, Resourcefulness and Professions trees.`,
+  },
+];
+
+const homeSchema = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://wowforever.one/#org",
+      name: "WoW Forever by the Numbers",
+      url: "https://wowforever.one/",
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://wowforever.one/#website",
+      name: "WoW Forever by the Numbers",
+      url: "https://wowforever.one/",
+      dateModified,
+      publisher: { "@id": "https://wowforever.one/#org" },
+    },
+    {
+      "@type": "WebApplication",
+      "@id": "https://wowforever.one/#app",
+      name: "WoW Forever Calculators & Client Reference",
+      url: "https://wowforever.one/",
+      applicationCategory: "GameApplication",
+      operatingSystem: "Any",
+      dateModified,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      about: {
+        "@type": "VideoGame",
+        name: "World of Warcraft: Forever",
+        gamePlatform: "PC",
+      },
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://wowforever.one/#faq",
+      dateModified,
+      mainEntity: homeFaq.map((f) => ({
+        "@type": "Question",
+        name: f.q,
+        acceptedAnswer: { "@type": "Answer", text: f.a },
+      })),
+    },
+  ],
+};
 
 const NEWSWORTHY = [
   {
@@ -297,4 +364,18 @@ const NEWSWORTHY = [
       </details>
     </div>
   </section>
+
+  <section class="py-9 border-t border-rule max-w-[72ch]">
+    <h2 class="text-[1.5rem] mb-4">Questions people ask</h2>
+    <div class="space-y-5">
+      {homeFaq.map((f) => (
+        <div>
+          <h3 class="font-serif text-[1.03rem]">{f.q}</h3>
+          <p class="text-[0.9rem] text-ink-soft leading-relaxed mt-1">{f.a}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(homeSchema)} />
 </Base>
