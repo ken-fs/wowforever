@@ -17,6 +17,9 @@ import { deriveClasses } from "./classes.mjs";
 import { deriveXp } from "./xp.mjs";
 import { deriveMounts } from "./mounts.mjs";
 import { fetchTalentIcons } from "./talent-icons.mjs";
+import { deriveRacials } from "./racials.mjs";
+import { deriveLegacy } from "./legacy.mjs";
+import { deriveHotfixes } from "./hotfixes.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const RAW = resolve(ROOT, "data/raw");
@@ -79,6 +82,7 @@ async function fetchTable(table, build) {
     try {
       const res = await fetch(`https://wago.tools/db2/${table}/csv?build=${build}`, {
         headers: { "User-Agent": "Mozilla/5.0" },
+        signal: AbortSignal.timeout(45000),
       });
       if (res.status === 200) {
         const buf = Buffer.from(await res.arrayBuffer());
@@ -93,6 +97,10 @@ async function fetchTable(table, build) {
         mkdirSync(dir, { recursive: true });
         writeFileSync(file, buf);
         return { table, file, size: buf.length };
+      }
+      if (res.status >= 500 && i < 2) {
+        await new Promise((r) => setTimeout(r, 3000));
+        continue;
       }
       return { table, file: null, skip: `HTTP ${res.status}` };
     } catch (e) {
@@ -283,6 +291,9 @@ console.error("classes:", deriveClasses({ foreverDb: DB, classicDb: classic?.db,
 console.error("xp_source:", deriveXp({ foreverDb: DB }));
 console.error("mount:", deriveMounts({ foreverDb: DB, classicDb: classic?.db }));
 console.error("talent icons:", await fetchTalentIcons({ foreverDb: DB, root: ROOT }));
+console.error("racials:", await deriveRacials({ foreverDb: DB, tfPath, root: ROOT }));
+console.error("legacy:", await deriveLegacy({ foreverDb: DB, tfPath, root: ROOT }));
+console.error("hotfixes:", await deriveHotfixes({ foreverDb: DB, root: ROOT }));
 
 // ⚠️ 新增派生表后必须加进 SITE_TABLES，否则本地 build 正常（读完整库）
 // 但 CI 构建报 'no such table'（只读 site.db）。踩过一次。
@@ -292,6 +303,7 @@ const SITE_TABLES = [
   "recipe", "recipe_reagent", "reagent_name", "camping_spell", "camp_object", "counts", "meta", "ChrRaces", "ChrClasses", "DungeonEncounter", "Map", "ItemSet",
   "v_change_summary", "v_page_counts", "v_findings", "v_gaps",
   "talent_node", "talent_edge", "talent_removed", "spellbook", "spellbook_gone", "xp_source", "mount", "spellbook_reagent",
+  "racial", "class_racial", "legacy_perk", "legacy_challenge", "hotfix",
 ];
 const siteDb = resolve(ROOT, "data/site.db");
 rmSync(siteDb, { force: true });

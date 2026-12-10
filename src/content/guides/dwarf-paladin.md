@@ -1,51 +1,44 @@
 ---
-title: "Dwarf Paladin in WoW Forever: racials and spec changes"
-description: "Dwarf can be a Paladin in Forever. Here's what Stoneform, Mace Specialization and the new Paladin changes mean for a Dwarf, per Blizzard."
+title: "Playing Dwarf Paladin in WoW Forever: leveling & spec tips"
+description: "How Dwarf racials play on a Paladin in WoW Forever: Artisan's Precision (+1% hit), Stoneform (-10% Physical damage), and spec tips."
 facts:
-  - k: "faction"
-    v: "Alliance"
-  - k: "active racials"
-    v: "2"
-  - k: "passive racials"
-    v: "2"
-updated: 2026-11-28
-build: "1.60.1.70450"
+  - k: "hit bonus"
+    v: "+1%"
+  - k: "Stoneform DR"
+    v: "-10%"
+  - k: "beast damage"
+    v: "+5%"
+updated: 2026-12-10
+build: "1.60.1.71091"
 sources:
-  - label: "Blizzard — Forever Deep Dive Panel Recap"
-  - label: "Client data — CharBaseInfo table, build 1.60.1.70450"
+  - label: "Blizzard — Racial tuning development notes (Oct 26)"
+    url: "https://us.forums.blizzard.com/en/wow/t/2360696/7"
+  - label: "Talents Forever — live client racial tooltips (CC BY 4.0)"
+    url: "https://talentsforever.com/"
+  - label: "Client data — CharBaseInfo & Paladin trees, build 1.60.1.71091"
 ---
 
-Yes, Dwarf can be a Paladin in Forever. It's an Alliance combo, and it isn't on Blizzard's list of new combos.
+Looking for full combo stats and talent trees? Start on the [Dwarf Paladin data page](/race-class/dwarf-paladin/). This guide covers how Dwarf traits play during leveling and dungeon runs.
 
-## What Dwarf racials do now
+## Live Dwarf racials on a Paladin
 
-Blizzard reworked racials. Every race has two active and two passive abilities. Here are the Dwarf changes Blizzard named.
+Blizzard replaced the old weapon racial before launch. You do not need to hold a mace any more.
 
-- **Stoneform** still removes Bleeds, Poisons and Diseases and blocks them. Its defense bonus now cuts Physical damage taken. It used to add Armor.
-- **Find Treasure** can run alongside other tracking abilities.
-- **Mace Specialization** adds critical strike chance to all spells and abilities while you hold a mace.
-- **Big Game Hunter** adds damage against Beasts.
+- **Artisan's Precision:** +1% hit chance with all spells and attacks, with any weapon.
+- **Stoneform:** 3 min cooldown. Clears Bleed, Poison and Disease, blocks them, and cuts Physical damage taken by 10% for 8 sec.
+- **Big Game Hunter:** +5% damage against Beasts.
+- **Find Treasure:** Tracks chests on your minimap alongside herb or ore tracking.
 
-Blizzard hasn't published exact numbers in the sources we use. We won't guess them.
+## How each Paladin spec uses them
 
-## Is Dwarf a good Paladin?
+**Artisan's Precision** helps Retribution, Protection and Holy Judgement accuracy from level 1. Saving 1% hit frees up a gear slot at level 60.
 
-Mace Specialization is the big one. Now the crit bonus covers spells too. That means Holy and Retribution can both use it, as long as you hold a mace.
+**Stoneform** shines on Protection tanks. Dropping a bleed stack and taking 10% less Physical damage for 8 seconds smooths out hard dungeon pulls.
 
-Stoneform helps in any group. Cleansing a bleed or poison yourself saves a button. The Physical damage cut also helps if you tank.
-
-Find Treasure and Big Game Hunter are small bonuses. Racials are tuned to be close in power. Pick Dwarf because you like it, not because it's a must.
-
-## What Paladins got in Forever
-
-- **Holy** has a new capstone, Light's Vigil. It gives the spec an area button.
-- **Retribution** gets Holy Strike, a short-cooldown hit.
-- **Voice of Truth** gives 6 seconds of immunity to silence and interrupts.
-
-See the [class changes guide](/guides/class-changes/) for the full list.
+**Big Game Hunter** speeds up solo questing. Beasts fill half the early zones from Dun Morogh to Stranglethorn Vale.
 
 ## Related pages
 
-- See the [Dwarf Paladin page](/race-class/dwarf-paladin/) for the talent trees.
-- Read the [playable races guide](/guides/playable-races/) for every combo.
-- Undead can be Paladins too. Compare with the [Undead Mage guide](/guides/undead-mage/).
+- Open the [Dwarf Paladin combo & racial reference](/race-class/dwarf-paladin/) or test builds in the [Paladin talent calculator](/classes/paladin/).
+- Compare every race side by side on the [all racials table](/racials/).
+- Check [Paladin talent and spell changes](/classes/paladin/talent-changes/) and [live Paladin hotfixes](/hotfixes/#paladin).

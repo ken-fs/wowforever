@@ -1,4 +1,5 @@
 ---
+import AdBreak from "../../components/AdBreak.astro";
 import Base from "../../layouts/Base.astro";
 import { all, val } from "../../data/db.ts";
 import { Image } from "astro:assets";
@@ -38,7 +39,7 @@ const faq = [
   },
   {
     q: "What XP buffs are in WoW Forever?",
-    a: `The beta client has ${boosts.length} XP buffs. The +50% ones are an event buff, a China-only buff and Discoverer's Delight. Well Fed adds 5% to kills, and two Archmagister buffs add 10% to Undead kills.`,
+    a: `The game client has ${boosts.length} XP buffs. The +50% ones are an event buff, a China-only buff and Discoverer's Delight. Well Fed adds 5% to kills, and two Archmagister buffs add 10% to Undead kills.`,
   },
   {
     q: "How does rested XP work with the Camp Tent?",
@@ -48,11 +49,11 @@ const faq = [
   },
   {
     q: "Is there a dungeon XP buff in WoW Forever?",
-    a: "No dungeon XP buff is in the beta client. Dungeon XP moved into dungeon quests instead: trash pays little, the quests inside pay a lot.",
+    a: "No dungeon XP buff is in the client. Dungeon XP moved into dungeon quests instead: trash pays little, the quests inside pay a lot.",
   },
   {
     q: "Is there an XP potion in WoW Forever?",
-    a: "No item in the beta client gives an XP buff. The only item that touches XP is the Camp Tent, and that's rested XP.",
+    a: "No item in the client gives an XP buff. The only item that touches XP is the Camp Tent, and that's rested XP.",
   },
   {
     q: "Do XP buffs stack?",
@@ -60,8 +61,8 @@ const faq = [
   },
 ];
 
-const title = "WoW Forever XP buffs, rested XP and leveling speed (calculator)";
-const desc = `Every XP buff in the WoW Forever beta client, how Camp Tent rested XP works, and why 1–60 still costs ${total.toLocaleString()} XP. With a leveling calculator.`;
+const title = "WoW Forever XP buffs, rested XP and leveling speed (1–60 calculator)";
+const desc = `Every XP buff in WoW Forever, how Camp Tent and Well Rested Legacy perks work, and why 1–60 still costs ${total.toLocaleString()} XP. Includes a live calculator.`.slice(0, 165);
 ---
 <Base title={title} description={desc.slice(0, 165)} crumbs={[
   { href: "/", label: "Home" },
@@ -75,10 +76,12 @@ const desc = `Every XP buff in the WoW Forever beta client, how Camp Tent rested
       <p><strong>Short version.</strong> 1 to 60 costs <strong class="font-mono">{total.toLocaleString()}</strong> XP.
         That's Classic's curve, level for level. Quests pay Classic's base XP too.</p>
       <p>So Forever isn't faster because of the numbers. It's faster because dungeon quests pay a lot more,
-        and camps keep topping up your rested XP. The +50% buffs below are events and leftovers, not something
+        and camps keep topping up your rested XP (which the <a href="/tools/legacy-calculator/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Well Rested Legacy perk</a> boosts up to 20% further). The +50% buffs below are events and leftovers, not something
         you'll have every day.</p>
     </div>
   </header>
+
+  <AdBreak />
 
   <section class="py-8">
     <h2 class="text-[1.35rem] mb-3">XP calculator</h2>
@@ -151,7 +154,7 @@ const desc = `Every XP buff in the WoW Forever beta client, how Camp Tent rested
   <section class="py-8 border-t border-rule">
     <h2 class="text-[1.35rem] mb-1">Every XP buff in the client</h2>
     <p class="text-[0.9rem] text-ink-soft mb-4 max-w-[68ch]">
-      Every spell in the beta client that changes how much XP you get. The numbers are the spell's own
+      Every spell in the game client that changes how much XP you get. The numbers are the spell's own
       effect values, read from build <span class="font-mono">{build}</span>.
     </p>
     <table class="data">
@@ -195,14 +198,14 @@ const desc = `Every XP buff in the WoW Forever beta client, how Camp Tent rested
 
       <h2 class="text-[1.35rem] mb-3 mt-8">Is there a dungeon XP buff?</h2>
       <p class="text-[0.92rem] text-ink-soft leading-relaxed">
-        No. There's no dungeon XP buff in the beta client. What Forever did instead is move dungeon XP
-        into dungeon quests. Trash pays little. The quests inside pay a lot, and beta players report up to
-        two levels from one dungeon run. <a href="/guides/leveling/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Leveling guide →</a>
+        No. There's no dungeon XP buff in the client. What Forever did instead is move dungeon XP
+        into dungeon quests. Trash pays little. The quests inside pay a lot, often up to
+        two levels from a full quest run. <a href="/guides/leveling/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Leveling guide →</a>
       </p>
 
       <h2 class="text-[1.35rem] mb-3 mt-8">Is there an XP potion?</h2>
       <p class="text-[0.92rem] text-ink-soft leading-relaxed">
-        Not in the beta. No item in the client gives an XP buff. The only item that touches XP at all is the
+        No. No item in the client gives an XP buff. The only item that touches XP at all is the
         Camp Tent, and that's rested XP, not a potion.
       </p>
 

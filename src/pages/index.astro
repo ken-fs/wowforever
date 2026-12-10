@@ -45,6 +45,8 @@ const swift = val(`SELECT MIN(price) FROM mount WHERE level = 60 AND price > 0 A
 const talentsChanged = val(`SELECT COUNT(*) FROM talent_node WHERE status IN ('new','changed')`);
 const newCombos = val(`SELECT COUNT(*) FROM race_class_new`);
 const spellsNew = val(`SELECT COUNT(DISTINCT class || name) FROM spellbook s WHERE NOT EXISTS (SELECT 1 FROM spellbook t WHERE t.class = s.class AND t.name = s.name AND t.classic_status <> 'new')`);
+const latestHotfix = val(`SELECT date_label FROM hotfix ORDER BY date_iso DESC LIMIT 1`);
+const legacyCap = val(`SELECT value FROM meta WHERE key='legacy_cap'`) ?? "16";
 const g = (c) => Math.round(c / 10000);
 
 const NEWSWORTHY = [
@@ -63,25 +65,26 @@ const NEWSWORTHY = [
 ];
 ---
 <Base
-  title="WoW Forever by the numbers: talent calculator, XP, mounts and what changed"
-  description="WoW Forever data read from the beta client: a talent calculator for all nine classes, XP buffs, mount prices, race and class combos, and what changed since Classic."
+  title="WoW Forever by the numbers: talent calculator, Legacy perks, hotfixes & data"
+  description="WoW Forever calculators and live client data: talent trees for all nine classes, Legacy perks, official hotfixes, XP buffs, mount prices, racials and class changes."
   {build}
 >
   <!-- 首屏：Cullet 式大字 + 熔融光晕（纯 CSS，三团径向渐变慢速漂移） -->
   <section class="hero relative pt-16 sm:pt-24 pb-14">
     <div class="hero-glow" aria-hidden="true"><span></span><span></span><span></span></div>
-    <p class="relative tag mb-6">Beta build {build} · launches 4 Nov</p>
+    <p class="relative tag mb-6">Live · client build {build}{latestHotfix ? ` · hotfixes ${latestHotfix}` : ""}</p>
     <h1 class="relative text-[2.7rem] sm:text-[4.4rem] lg:text-[5.4rem] leading-[0.95] max-w-[14ch]">
       WoW Forever, <span class="text-rust">by the numbers.</span>
     </h1>
     <div class="relative mt-8 grid gap-6 sm:grid-cols-[minmax(0,34rem)_auto] sm:items-end sm:justify-between">
       <p class="text-[1.05rem] text-ink-soft leading-relaxed">
-        Talents, XP, mounts and race combos, read straight out of the beta client.
-        Rebuilt every time Blizzard pushes a build. No guessing.
+        Talents, Legacy perks, racials, XP, mounts and hotfixes, read straight out of the live client.
+        Rebuilt every time Blizzard pushes a patch. No guessing.
       </p>
       <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
         <a href="/tools/talent-calculator/" class="btn-ember">Open the talent calculator</a>
-        <a href="/changes/" class="arrow-link text-[0.95rem] font-semibold">What changed <span class="arrow">→</span></a>
+        <a href="/tools/legacy-calculator/" class="arrow-link text-[0.95rem] font-semibold">Legacy calculator <span class="arrow">→</span></a>
+        <a href="/hotfixes/" class="arrow-link text-[0.95rem] font-semibold">Latest hotfixes <span class="arrow">→</span></a>
       </div>
     </div>
   </section>
@@ -143,8 +146,8 @@ const NEWSWORTHY = [
           class="absolute inset-0 w-full h-full object-cover opacity-80" />
         <div class="absolute inset-0 bg-gradient-to-t from-paper via-paper/30 to-transparent"></div>
         <figcaption class="absolute left-5 right-5 bottom-5">
-          <p class="font-serif text-[1.5rem] sm:text-[1.9rem] leading-tight tracking-[-0.04em]">Launch: 4 November</p>
-          <p class="text-[0.85rem] text-ink-soft mt-1"><span data-home-countdown>3 p.m. PST</span> · <a href="#timeline" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Every date →</a></p>
+          <p class="font-serif text-[1.5rem] sm:text-[1.9rem] leading-tight tracking-[-0.04em]">Live since 4 November</p>
+          <p class="text-[0.85rem] text-ink-soft mt-1"><a href="/hotfixes/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Official hotfix log →</a> · <a href="#timeline" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Key dates →</a></p>
           <p class="text-[0.7rem] text-ink-faint mt-2">Key art from Blizzard's Forever announcement.</p>
         </figcaption>
       </figure>
@@ -163,18 +166,20 @@ const NEWSWORTHY = [
     </div>
   </section>
 
-  <a href="/guides/first-40-hours/" class="card block p-6 sm:p-7 mb-10 sm:flex sm:items-center sm:justify-between sm:gap-10">
+  <a href="/guides/first-40-hours/" class="card block p-6 sm:p-7 mb-8 sm:flex sm:items-center sm:justify-between sm:gap-10">
     <span class="block">
       <span class="tag mb-3">New to Forever?</span>
       <span class="block font-serif text-[1.5rem] sm:text-[1.8rem] leading-tight tracking-[-0.04em]">
         Your first 40 hours, in order
       </span>
       <span class="mt-2 block text-[0.92rem] text-ink-soft max-w-[60ch] leading-relaxed">
-        What to pick before launch, when camping unlocks, and why you can't skip dungeons any more.
+        What to pick first, when camping unlocks, and why dungeon quests carry leveling now.
       </span>
     </span>
     <span class="btn-ember mt-4 sm:mt-0 shrink-0">Read it</span>
   </a>
+
+  <AdBreak />
 
   <section class="py-9 border-t border-rule">
     <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1">
@@ -213,19 +218,6 @@ const NEWSWORTHY = [
 
   <LaunchTimeline />
 
-  <script is:inline>
-    (function () {
-      var el = document.querySelector("[data-home-countdown]");
-      if (!el) return;
-      var d = Date.parse("2026-11-04T23:00:00Z") - Date.now();
-      if (d <= 0) { el.textContent = "Live now"; return; }
-      var days = Math.floor(d / 864e5), hrs = Math.floor((d % 864e5) / 36e5);
-      el.textContent = days + " days, " + hrs + " hours to go";
-    })();
-  </script>
-
-<AdBreak />
-
   <section class="py-9 border-t border-rule">
     <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
       <h2 class="text-[1.6rem]">Browse</h2>
@@ -234,9 +226,9 @@ const NEWSWORTHY = [
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {
         [
-          { href: "/classes/", t: "Classes", d: `${counts.classes} classes, three trees each` },
-          { href: "/races/", t: "Races", d: `${counts.races} playable races` },
-          { href: "/race-class/", t: "Combos", d: `${counts.combos} combinations` },
+          { href: "/tools/legacy-calculator/", t: "Legacy calculator", d: `${legacyCap}-point planner and all 65 challenges` },
+          { href: "/racials/", t: "All racials", d: `${counts.races} races plus 12 Priest racials` },
+          { href: "/hotfixes/", t: "Hotfixes", d: latestHotfix ? `Updated ${latestHotfix}` : "Every official balance pass" },
           { href: "/changes/", t: "What changed", d: `${newCombos} new combos, ${talentsChanged} talents reworked` },
         ].map((c) => (
           <a href={c.href} class="border-t-2 border-rule-hard pt-3 hover:border-rust transition-colors">

@@ -136,8 +136,11 @@ const description = `What changed for the ${cls} in WoW Forever: ${tally.new} ne
         <>{i > 0 && " · "}<a href={`#${slug(s)}`} class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">{s}</a></>
       ))}
       {removed.length > 0 && <> · <a href="#removed" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">removed talents</a></>}
+      {" "}· <a href={`/hotfixes/#${slug(cls)}`} class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">live hotfixes</a>
     </p>
   </section>
+
+  <AdBreak />
 
   <section id="spells" class="py-8 border-t border-rule">
     <h2 class="text-[1.4rem] mb-1">Spell changes</h2>
@@ -187,11 +190,9 @@ const description = `What changed for the ${cls} in WoW Forever: ${tally.new} ne
     )}
   </section>
 
-  {specs.map((spec, si) => {
+  {specs.map((spec) => {
     const list = talents.filter((t) => t.spec === spec);
     return (
-      <>
-        {si === 1 && <AdBreak />}
         <section id={slug(spec)} class="py-8 border-t border-rule">
           <h2 class="flex items-center gap-2.5 text-[1.4rem] mb-1">
             {specFor(cls, spec) && (
@@ -236,7 +237,6 @@ const description = `What changed for the ${cls} in WoW Forever: ${tally.new} ne
             ))}
           </div>
         </section>
-      </>
     );
   })}
 
@@ -266,19 +266,18 @@ const description = `What changed for the ${cls} in WoW Forever: ${tally.new} ne
     <div>
       <h2 class="text-[1.15rem] mb-2">Where this comes from</h2>
       <p class="text-[0.88rem] text-ink-soft leading-relaxed">
-        Tree layout, ranks and the Classic comparison are read from two game clients: the Forever beta
+        Tree layout, ranks and the Classic comparison are read from two game clients: WoW Forever
         (build {build}) and Classic Era (build {classicBuild}).
         {usesTf && (
           <>
             {" "}Forever's per-rank tooltip text comes from{" "}
             <a href="https://talentsforever.com/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Talents Forever</a>
             's data export (<a href="https://creativecommons.org/licenses/by/4.0/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">CC BY 4.0</a>),
-            which checks each rank in game. The files alone don't say whether a talent stores its
-            per-rank or its full-rank value, so we use theirs.
+            which checks each rank in game and folds in server hotfixes.
           </>
         )}
       </p>
-      <p class="text-[0.82rem] text-ink-faint mt-2">It's still the beta. Numbers can move with any build.</p>
+      <p class="text-[0.82rem] text-ink-faint mt-2">See <a href={`/hotfixes/#${slug(cls)}`} class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">official {cls} hotfixes</a> for recent balance tuning.</p>
     </div>
     <div>
       <h2 class="text-[1.15rem] mb-2">More on the {cls}</h2>

@@ -1,44 +1,44 @@
 ---
-title: "Undead Mage in WoW Forever: racials and what changed"
-description: "Undead can be Mages in Forever. Here's what Will of the Forsaken, Cannibalize and the new Touch of the Grave do for a Mage, per Blizzard."
+title: "Playing Undead Mage in WoW Forever: Cannibalize & PvP tips"
+description: "How Undead Mage plays in WoW Forever: 35% Mana from Cannibalize, 30% caster proc on Touch of the Grave, and Will of the Forsaken timing."
 facts:
-  - k: "faction"
-    v: "Horde"
-  - k: "active racials"
-    v: "2"
-  - k: "passive racials"
-    v: "2"
-updated: 2026-12-01
-build: "1.60.1.70450"
+  - k: "Cannibalize mana"
+    v: "35%"
+  - k: "Touch proc"
+    v: "30%"
+  - k: "WotF cooldown"
+    v: "2 min"
+updated: 2026-12-10
+build: "1.60.1.71091"
 sources:
-  - label: "Blizzard — Forever Deep Dive Panel Recap"
-  - label: "Client data — CharBaseInfo table, build 1.60.1.70450"
+  - label: "Blizzard — Racial tuning development notes (Oct 26–27)"
+    url: "https://us.forums.blizzard.com/en/wow/t/2360696/7"
+  - label: "Talents Forever — live client racial tooltips (CC BY 4.0)"
+    url: "https://talentsforever.com/"
+  - label: "Client data — CharBaseInfo & Mage spellbook, build 1.60.1.71091"
 ---
 
-Yes, Undead can be a Mage in Forever. It's a Horde combo, and Cannibalize now helps Mages a lot.
+Looking for the full combo breakdown and Mage trees? Visit the [Undead Mage data page](/race-class/undead-mage/). This guide focuses on leveling pace and PvP use.
 
-## What Undead racials do now
+## Exact Undead racial numbers for Mages
 
-Every race has two active and two passive abilities. Blizzard reshaped the Undead set.
+Blizzard tuned Undead traits right before launch. Two of them directly feed casters.
 
-- **Will of the Forsaken** still removes Charm, Fear and Sleep. It no longer makes you immune to them.
-- **Cannibalize** now restores Mana as well as Health. Blizzard names Mages as a user.
-- **Underwater Breathing** is unchanged.
-- **Touch of the Grave** is new. Your attacks have a chance to drain life from enemies.
+- **Cannibalize:** 2 min cooldown. Restores 7% of total Health and 7% of total Mana every 2 sec for 10 sec (35% total) on Humanoid or Undead corpses.
+- **Touch of the Grave:** Damaging spells have a 30% chance to drain up to 5% of your max Health on a 15 sec internal cooldown. It never breaks crowd control.
+- **Will of the Forsaken:** Instant, 2 min cooldown. Breaks Charm, Fear and Sleep on press, without a linger immunity window.
+- **Underwater Breathing:** Breath bar lasts 300% longer.
 
-Blizzard hasn't published exact numbers in the sources we use. We won't guess them.
+## Leveling and PvP notes
 
-## Is Undead a good Mage?
+**Cannibalize** cuts drinking downtime in Humanoid camps and undead zones. Eat a corpse right after a pull, top off 35% Mana in 10 seconds, and keep pulling.
 
-Cannibalize is the main draw. Mana is a Mage's limit, so a free refill between fights helps. You need a corpse to use it, so it works best after kills.
+**Touch of the Grave** procs at 30% on spells rather than the 20% melee rate. Because it skips crowd-control targets, Blizzard AoE pulls will not wake a nearby Polymorph.
 
-Losing the immunity from Will of the Forsaken hurts. You can still break a fear, but you have to press the button. Touch of the Grave is a small bonus for a caster, since it triggers on attacks.
-
-Racials are tuned to be close in power. Pick Undead because you like it, not because it's a must.
+In PvP, save **Will of the Forsaken** until Fear lands. Pre-pressing it does nothing now.
 
 ## Related pages
 
-- Mages learn travel spells too. See [mage portals and teleports](/classes/mage/portals/).
-- Want the full Undead Mage combo page with talent trees? Go to the [Undead Mage page](/race-class/undead-mage/). This guide only covers racials.
-- Read the [playable races guide](/guides/playable-races/) for every combo.
-- Check the [class changes guide](/guides/class-changes/) for what Mages got.
+- See the [Undead Mage combo & talent reference](/race-class/undead-mage/) and the [Mage talent calculator](/classes/mage/).
+- Check [Mage portals, teleports and Dalaran](/classes/mage/portals/).
+- Compare Horde caster options on the [all racials table](/racials/).

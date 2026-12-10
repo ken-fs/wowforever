@@ -1,6 +1,7 @@
 ---
+import AdBreak from "../../components/AdBreak.astro";
 import Base from "../../layouts/Base.astro";
-import { all, one, slug, val } from "../../data/db.ts";
+import { all, slug, val } from "../../data/db.ts";
 
 const build = val(`SELECT value FROM meta WHERE key='build'`);
 
@@ -11,62 +12,133 @@ export async function getStaticPaths() {
 
 const { race } = Astro.props;
 const classes = all(`SELECT class FROM race_class WHERE race = ? ORDER BY class`, race);
+const newClasses = new Set(
+  all(`SELECT class FROM race_class_new WHERE race = ?`, race).map((r) => r.class),
+);
+const racials = all(
+  `SELECT name, description, is_active, icon FROM racial WHERE race = ? ORDER BY ord`,
+  race,
+);
+const priestRacials = all(
+  `SELECT name, description, icon FROM class_racial WHERE class = 'Priest' AND race = ? ORDER BY ord`,
+  race,
+);
+
 const isSky = classes.length && race.includes("Skyborne");
 
-const FACTIONS = {
+const FACTIONS: Record<string, string> = {
   Human: "Alliance", Dwarf: "Alliance", "Night Elf": "Alliance", Gnome: "Alliance",
+  "High Order Skyborne": "Alliance",
   Orc: "Horde", Undead: "Horde", Tauren: "Horde", Troll: "Horde",
+  "Windshaper Skyborne": "Horde",
 };
 const faction = FACTIONS[race] ?? null;
-// 另一个天裔分支
 const sibling = isSky ? (race.includes("High Order") ? "Windshaper Skyborne" : "High Order Skyborne") : null;
 
-const BLURB = {
-  Human: "The default pick, and the one with the widest class list in Forever.",
-  Dwarf: "Alliance, sturdy, and one of only three races that can be a Paladin.",
-  "Night Elf": "Shadowmeld, agility, and a slot in the four-race Druid club.",
-  Gnome: "Small, clever, and Escape Artist still matters in PvP.",
-  Orc: "Horde, Blood Fury, and the widest class spread on that side.",
-  Undead: "Will of the Forsaken — and in Forever, the ability to be a Paladin.",
-  Tauren: "War Stomp, plainswalking, and the Horde's Druid answer.",
-  Troll: "Berserking, regeneration, and the fastest leveling on the Horde side.",
+const BLURB: Record<string, string> = {
+  Human: "Alliance staple with 7 playable classes (adding Hunter in Forever), +1% all crit, +10% Spirit and Will to Survive.",
+  Dwarf: "Alliance vanguard with 7 classes (adding Shaman in Forever), Stoneform physical reduction, and Artisan's Precision (+1% hit).",
+  "Night Elf": "Shadowmeld, 2% dodge, Elune's Light and a slot in Forever's four-race Druid club.",
+  Gnome: "Escape Artist, +5% Intellect, Eureka! and a new Gnome Priest option in Forever.",
+  Orc: "Horde powerhouse with 6 classes (adding Mage in Forever), Blood Fury (+10% AP & Spell Power), Hardiness and Shatter Curse.",
+  Undead: "Will of the Forsaken, Health + Mana Cannibalize, Touch of the Grave, and Forever's headline Undead Paladin.",
+  Tauren: "War Stomp, +5% total Health, 60% out-of-combat Plainsrunning, and Horde Druid/Shaman access.",
+  Troll: "15-second Berserking, Rapid Regeneration, and Forever's newly unlocked Troll Warlock.",
+  "High Order Skyborne": "Alliance branch of Forever's new Skyborne race: Walk on Air, Read Leyline, +2% haste and Galestrider mounts.",
+  "Windshaper Skyborne": "Horde branch of Forever's new Skyborne race: Walk on Air, Skysight, +2% haste and Shaman/Druid access.",
 };
 ---
 <Base
-  title={`${race} in WoW Forever — all ${classes.length} classes it can play`}
-  description={`${race} in World of Warcraft: Forever: which of the ${classes.length} classes it can play, its faction, and the details the client actually stores.`}
+  title={`${race} in WoW Forever: Racials, ${classes.length} Playable Classes & Changes`}
+  description={`${race} in World of Warcraft: Forever (${faction ?? "Skyborne"}): all 4 racial abilities with exact numbers and ${classes.length} playable classes${newClasses.size ? ` (${newClasses.size} new)` : ""}${priestRacials.length ? ", plus Priest racials" : ""}.`}
   crumbs={[{ href: "/", label: "Home" }, { href: "/races/", label: "Races" }, { label: race }]}
   {build}
 >
   <header class="pt-8 pb-6 border-b border-rule">
     <div class="flex flex-wrap gap-2 mb-3">
       {faction && <span class="tag">{faction}</span>}
-      {isSky && <span class="tag">new in Forever</span>}
-      <span class="tag">{classes.length} classes</span>
+      {isSky && <span class="tag" style="border-color:var(--color-rust);color:var(--color-rust)">new race in Forever</span>}
+      <span class="tag">{classes.length} playable classes</span>
+      {newClasses.size > 0 && <span class="tag">{newClasses.size} new vs Classic</span>}
     </div>
-    <h1 class="text-[2rem] leading-tight">{race}</h1>
-    <p class="mt-3 max-w-[62ch] text-ink-soft leading-relaxed">
-      {isSky
-        ? "One of the two Skyborne entries the client ships as separate playable races."
-        : (BLURB[race] ?? "A playable race in World of Warcraft: Forever.")}
+    <h1 class="text-[2rem] sm:text-[2.35rem] leading-tight">{race} Racials &amp; Classes in WoW Forever</h1>
+    <p class="mt-3 max-w-[64ch] text-ink-soft leading-relaxed">
+      {BLURB[race] ?? "A playable race in World of Warcraft: Forever."}
     </p>
   </header>
 
+  <AdBreak />
+
+  {racials.length > 0 && (
+    <section class="py-8 border-b border-rule">
+      <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+        <h2 class="text-[1.35rem]">{race} racial abilities</h2>
+        <a href="/racials/" class="text-[0.84rem] text-ink-faint hover:text-rust arrow-link">Compare all 10 races <span class="arrow">→</span></a>
+      </div>
+      <div class="grid gap-4 sm:grid-cols-2">
+        {racials.map((r) => (
+          <div class="tile p-4 flex gap-3.5 items-start">
+            {r.icon && (
+              <img src={`/icons/talents/${r.icon}.jpg`} alt="" width="40" height="40" loading="lazy" decoding="async" class="rounded-[6px] border border-rule-hard shrink-0 mt-0.5" />
+            )}
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="font-serif text-[1.02rem]">{r.name}</h3>
+                <span class={`text-[0.65rem] font-semibold border px-1.5 py-px ${r.is_active ? "border-rust text-rust" : "border-rule-hard text-ink-faint"}`}>
+                  {r.is_active ? "active" : "passive"}
+                </span>
+              </div>
+              <p class="text-[0.87rem] text-ink-soft leading-snug mt-1">{r.description}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {priestRacials.length > 0 && (
+        <div class="mt-6">
+          <h3 class="font-serif text-[1.12rem] mb-2">{race} Priest racial spells</h3>
+          <div class="grid gap-4 sm:grid-cols-2">
+            {priestRacials.map((cr) => (
+              <div class="tile p-4 flex gap-3.5 items-start">
+                {cr.icon && (
+                  <img src={`/icons/talents/${cr.icon}.jpg`} alt="" width="40" height="40" loading="lazy" decoding="async" class="rounded-[6px] border border-ochre shrink-0 mt-0.5" />
+                )}
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h4 class="font-serif text-[1.02rem]">{cr.name}</h4>
+                    <span class="text-[0.65rem] font-semibold border border-ochre text-ochre px-1.5 py-px">Priest only</span>
+                  </div>
+                  <p class="text-[0.87rem] text-ink-soft leading-snug mt-1">{cr.description}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  )}
+
   <section class="py-8 grid gap-10 lg:grid-cols-[1.25fr_1fr]">
     <div>
-      <h2 class="text-[1.3rem] mb-3">Class list</h2>
+      <h2 class="text-[1.3rem] mb-3">All {classes.length} playable {race} classes</h2>
       <table class="data">
-        <thead><tr><th>Class</th><th class="text-right">Races that share it</th><th></th></tr></thead>
+        <thead><tr><th>Combination</th><th>Status</th><th class="text-right">Races sharing class</th><th></th></tr></thead>
         <tbody>
           {
             classes.map((c) => {
               const shared = val(`SELECT COUNT(*) FROM race_class WHERE class = ?`, c.class);
+              const isNew = newClasses.has(c.class);
               return (
                 <tr>
-                  <td><a href={`/race-class/${slug(race)}-${slug(c.class)}/`} class="hover:text-rust">{c.class}</a></td>
+                  <td><a href={`/race-class/${slug(race)}-${slug(c.class)}/`} class="hover:text-rust font-medium">{race} {c.class}</a></td>
+                  <td>
+                    {isNew
+                      ? <span class="text-[0.66rem] font-semibold border border-rust text-rust px-1.5 py-px">new in Forever</span>
+                      : <span class="text-[0.78rem] text-ink-faint">Classic</span>}
+                  </td>
                   <td class="text-right font-mono text-ink-faint">{shared}</td>
                   <td class="text-right text-[0.82rem] text-ink-faint">
-                    <a href={`/classes/${slug(c.class)}/`} class="hover:text-rust arrow-link">class <span class="arrow">→</span></a>
+                    <a href={`/classes/${slug(c.class)}/`} class="hover:text-rust arrow-link">calculator <span class="arrow">→</span></a>
                   </td>
                 </tr>
               );
@@ -74,32 +146,34 @@ const BLURB = {
           }
         </tbody>
       </table>
-      <p class="mt-3 text-[0.82rem] text-ink-faint">
-        Counts on the right are how many races can play that class overall — useful for spotting the narrow ones.
-      </p>
     </div>
 
     <aside class="space-y-4">
       {
-        isSky && (
+        isSky && sibling && (
           <div class="tile p-4">
-            <h2 class="font-serif text-[1.05rem] mb-2">The other Skyborne</h2>
+            <h2 class="font-serif text-[1.05rem] mb-2">The other Skyborne faction</h2>
             <p class="text-[0.85rem] text-ink-soft">
               The client also ships <a href={`/races/${slug(sibling)}/`} class="hover:text-rust underline decoration-rule-hard underline-offset-2">{sibling}</a>
-              as a separate playable race. Blizzard's announcement described one Skyborne race, not two.
+              as a separate playable race with its own active racial and class spread. See the{" "}
+              <a href="/guides/skyborne/" class="hover:text-rust underline decoration-rule-hard underline-offset-2">Skyborne guide</a>.
             </p>
           </div>
         )
       }
       <div class="tile p-4">
-        <h2 class="font-serif text-[1.05rem] mb-2">Before you roll this</h2>
-        <p class="text-[0.85rem] text-ink-soft">
-          Check what 1&ndash;60 costs with the{" "}
-          <a href="/tools/xp-calculator/" class="hover:text-rust underline decoration-rule-hard underline-offset-2">XP calculator</a>,
-          then confirm you actually like the class by looking at its{" "}
-          <a href="/classes/" class="hover:text-rust underline decoration-rule-hard underline-offset-2">talent trees</a>.
+        <h2 class="font-serif text-[1.05rem] mb-2">Mounts &amp; leveling</h2>
+        <p class="text-[0.85rem] text-ink-soft leading-relaxed">
+          Level 40 mounts cost <strong>20g</strong> and swift level 60 mounts cost <strong>200g</strong> in Forever ({isSky ? "Galestriders for Skyborne" : "see all racial mounts"} on the{" "}
+          <a href="/mounts/" class="hover:text-rust underline decoration-rule-hard underline-offset-2">mounts page</a>). Plan your 1–60 perks with the{" "}
+          <a href="/tools/legacy-calculator/" class="hover:text-rust underline decoration-rule-hard underline-offset-2">Legacy calculator</a>.
         </p>
       </div>
+      <p class="text-[0.78rem] text-ink-faint px-1">
+        Racial tooltips from{" "}
+        <a href="https://talentsforever.com/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Talents Forever</a>{" "}
+        (<a href="https://creativecommons.org/licenses/by/4.0/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">CC BY 4.0</a>).
+      </p>
     </aside>
   </section>
 </Base>

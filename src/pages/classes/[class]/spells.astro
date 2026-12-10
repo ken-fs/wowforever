@@ -43,8 +43,8 @@ const BADGE = {
   note: ["changed", "border-ochre text-ochre"],
 };
 
-const title = `WoW Forever ${cls} spells by level: every trainer rank, 1 to 60`;
-const description = `All ${spells.length} ${cls} spell ranks in WoW Forever by the level you learn them, ${newNames.length} of them new since Classic. Read from the beta client.`;
+const title = `WoW Forever ${cls} spells by level (1–60 trainer list & new abilities)`;
+const description = `Every ${cls} spell and rank by level (1–60) in WoW Forever, including ${newNames.length} abilities new since Classic and your busiest trainer levels.`.slice(0, 165);
 ---
 <Base
   {title}
@@ -109,10 +109,10 @@ const description = `All ${spells.length} ${cls} spell ranks in WoW Forever by t
     </p>
   </section>
 
-  {bands.map((b, bi) => (
-    <>
-      {bi === 2 && <AdBreak />}
-      <section id={`levels-${b.from}`} class="py-8 border-t border-rule">
+  <AdBreak />
+
+  {bands.map((b) => (
+    <section id={`levels-${b.from}`} class="py-8 border-t border-rule">
         <h2 class="text-[1.35rem] mb-4">Levels {b.from} to {b.to}</h2>
         <table class="data">
           <thead><tr><th class="w-14">Level</th><th>Spell</th><th class="hidden sm:table-cell">School</th></tr></thead>
@@ -138,7 +138,6 @@ const description = `All ${spells.length} ${cls} spell ranks in WoW Forever by t
           </tbody>
         </table>
       </section>
-    </>
   ))}
 
   {gone.length > 0 && (
@@ -157,11 +156,11 @@ const description = `All ${spells.length} ${cls} spell ranks in WoW Forever by t
         The list and the tooltips come from{" "}
         <a href="https://talentsforever.com/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Talents Forever</a>'s
         data export (<a href="https://creativecommons.org/licenses/by/4.0/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">CC BY 4.0</a>),
-        which reads the beta and checks trainers in game. We read the learn levels out of the Forever
+        which reads the live game files and checks trainers in game. We read the learn levels out of the Forever
         client ourselves (build {build}): {verified} of {spells.length} match. The Classic side is Classic Era
         build {classicBuild}.
       </p>
-      <p class="text-[0.82rem] text-ink-faint mt-2">It's still the beta. A build can move any of this.</p>
+      <p class="text-[0.82rem] text-ink-faint mt-2">Live hotfixes can adjust mana costs or damage without a client patch — see <a href="/hotfixes/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">recent hotfixes</a>.</p>
     </div>
     <div>
       <h2 class="text-[1.15rem] mb-2">More on the {cls}</h2>

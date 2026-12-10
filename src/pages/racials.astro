@@ -1,0 +1,253 @@
+---
+import AdBreak from "../components/AdBreak.astro";
+import Base from "../layouts/Base.astro";
+import { all, slug, val } from "../data/db.ts";
+
+const build = val(`SELECT value FROM meta WHERE key='build'`);
+
+const racials = all(
+  `SELECT race, faction, ord, name, description, is_active, icon FROM racial ORDER BY faction, race, ord`,
+);
+const priestRacials = all(
+  `SELECT race, ord, name, description, icon FROM class_racial WHERE class = 'Priest' ORDER BY race, ord`,
+);
+const combos = all(`SELECT race, class FROM race_class ORDER BY race, class`);
+const newCombos = new Set(
+  all(`SELECT race || '|' || class AS k FROM race_class_new`).map((r) => r.k),
+);
+const allClasses = [...new Set(combos.map((c) => c.class))].sort();
+
+const classesByRace: Record<string, string[]> = {};
+for (const c of combos) (classesByRace[c.race] ??= []).push(c.class);
+
+const RACE_ORDER = [
+  "Human", "Dwarf", "Night Elf", "Gnome", "High Order Skyborne",
+  "Orc", "Undead", "Tauren", "Troll", "Windshaper Skyborne",
+];
+const raceGroups = RACE_ORDER
+  .filter((race) => racials.some((r) => r.race === race))
+  .map((race) => {
+    const items = racials.filter((r) => r.race === race);
+    return {
+      race,
+      faction: items[0]?.faction ?? "Azeroth",
+      isSkyborne: race.includes("Skyborne"),
+      classes: classesByRace[race] ?? [],
+      abilities: items,
+    };
+  });
+
+const priestByRace = RACE_ORDER
+  .filter((race) => priestRacials.some((p) => p.race === race))
+  .map((race) => ({
+    race,
+    faction: raceGroups.find((g) => g.race === race)?.faction ?? "",
+    isNew: newCombos.has(`${race}|Priest`),
+    spells: priestRacials.filter((p) => p.race === race),
+  }));
+
+const faq = [
+  {
+    q: "How many racials does each race get in WoW Forever?",
+    a: "Every playable race in WoW Forever has four racial traits — active cooldowns and always-on passives — tuned so weapon restrictions (like Classic's sword/mace skill) are replaced by universal stats such as Human Ruthless (+1% crit) and Dwarf Artisan's Precision (+1% hit).",
+  },
+  {
+    q: "What are the Skyborne racials in WoW Forever?",
+    a: "Both Skyborne branches share Walk on Air (slow fall), Elemental Insight (+10 Nature and Arcane Resistance) and Wind Blessed (+2% Haste). Alliance High Order Skyborne get Read Leyline, while Horde Windshaper Skyborne get Skysight — both grant 50% regen and 15% speed for 15 sec, or a 1-hour Attuned/Charged buff when cast at a Ley Line or convergence (cleared upon entering a raid).",
+  },
+  {
+    q: "Do Priests still have race-specific Priest racials in WoW Forever?",
+    a: "Yes. Every Priest race learns two exclusive Priest racial spells on top of its four base racials, including the newly unlocked Gnome Priest (Confounding Flash and Contingency Plan) alongside reworked spells like Human Divine Grace and Undead Dark Sacrifice.",
+  },
+  {
+    q: "What changed for Undead and Dwarf racials in WoW Forever?",
+    a: "Undead Cannibalize now restores 35% Mana alongside 35% Health over 10 seconds, Touch of the Grave drains up to 5% max Health on spell/attack procs, and Will of the Forsaken breaks Fear/Charm/Sleep without lingering immunity. Dwarves gain Artisan's Precision (+1% hit with spells and attacks), Big Game Hunter (+5% vs Beasts), and Stoneform now reduces Physical damage taken by 10% for 8 sec.",
+  },
+];
+
+const title = "WoW Forever Racials & Priest Racials: All 10 Races Compared";
+const desc = "Every WoW Forever racial ability across all 10 playable races (including Skyborne) and all 12 Priest-only racial spells, filterable by class with live tooltips.";
+---
+<Base {title} description={desc.slice(0, 165)} crumbs={[{ href: "/", label: "Home" }, { label: "All racials" }]} {build} {faq}>
+  <header class="pt-8 pb-6 border-b border-rule">
+    <div class="flex flex-wrap gap-2 mb-3">
+      <span class="tag">{raceGroups.length} playable races</span>
+      <span class="tag">{racials.length} racial traits</span>
+      <span class="tag">{priestRacials.length} Priest racials</span>
+    </div>
+    <h1 class="text-[2rem] sm:text-[2.4rem] leading-tight max-w-[26ch]">WoW Forever racials &amp; Priest racial spells</h1>
+    <p class="mt-3 max-w-[68ch] text-ink-soft leading-relaxed">
+      Every active and passive racial ability in World of Warcraft: Forever with its live numbers. Filter by class below
+      to compare only the races that can play your main, or jump straight to{" "}
+      <a href="#priest-racials" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">all 12 Priest racial spells ↓</a>.
+    </p>
+
+    <div class="mt-5 flex flex-wrap gap-2" role="group" aria-label="Filter races by playable class" id="class-filter">
+      <button type="button" data-filter="all" aria-pressed="true" class="rf-pill rf-on">All classes ({raceGroups.length})</button>
+      {allClasses.map((cls) => (
+        <button type="button" data-filter={cls} aria-pressed="false" class="rf-pill">{cls}</button>
+      ))}
+    </div>
+  </header>
+
+  <AdBreak />
+
+  <section class="py-8 space-y-8" id="race-cards">
+    {raceGroups.map((g) => (
+      <article
+        id={slug(g.race)}
+        class="border-b border-rule pb-8 last:border-b-0"
+        data-race-card
+        data-classes={g.classes.join(",")}
+      >
+        <div class="flex flex-wrap items-baseline justify-between gap-3 mb-4">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h2 class="text-[1.45rem]">
+              <a href={`/races/${slug(g.race)}/`} class="hover:text-rust">{g.race}</a>
+            </h2>
+            <span class="tag">{g.faction}</span>
+            {g.isSkyborne && <span class="tag" style="border-color:var(--color-rust);color:var(--color-rust)">new race</span>}
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-[0.8rem]">
+            {g.classes.map((cls) => {
+              const fresh = newCombos.has(`${g.race}|${cls}`);
+              return (
+                <a
+                  href={`/race-class/${slug(g.race)}-${slug(cls)}/`}
+                  class:list={[
+                    "px-2 py-0.5 rounded-[6px] border transition-colors",
+                    fresh ? "border-rust/70 text-rust hover:border-rust" : "border-rule-hard text-ink-soft hover:border-rust hover:text-ink",
+                  ]}
+                  title={fresh ? `New ${g.race} ${cls} combo in Forever` : `${g.race} ${cls}`}
+                >
+                  {cls}{fresh ? " ★" : ""}
+                </a>
+              );
+            })}
+          </div>
+        </div>
+
+        <div class="grid gap-3.5 sm:grid-cols-2">
+          {g.abilities.map((a) => (
+            <div class="tile p-4 flex gap-3.5 items-start">
+              {a.icon && (
+                <img src={`/icons/talents/${a.icon}.jpg`} alt="" width="40" height="40" loading="lazy" decoding="async" class="rounded-[6px] border border-rule-hard shrink-0 mt-0.5" />
+              )}
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="font-serif text-[1.02rem]">{a.name}</h3>
+                  <span class={`text-[0.65rem] font-semibold border px-1.5 py-px ${a.is_active ? "border-rust text-rust" : "border-rule-hard text-ink-faint"}`}>
+                    {a.is_active ? "active" : "passive"}
+                  </span>
+                </div>
+                <p class="text-[0.87rem] text-ink-soft leading-snug mt-1">{a.description}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </article>
+    ))}
+  </section>
+
+  <section class="py-8 border-t border-rule" id="priest-racials">
+    <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+      <h2 class="text-[1.5rem]">Priest racials in WoW Forever (all 6 races)</h2>
+      <a href="/classes/priest/" class="text-[0.86rem] text-ink-faint hover:text-rust arrow-link">Priest talent calculator <span class="arrow">→</span></a>
+    </div>
+    <p class="text-[0.92rem] text-ink-soft mb-6 max-w-[70ch]">
+      Every Priest race unlocks two unique Priest racial spells alongside its four standard racials — including{" "}
+      <a href="/race-class/gnome-priest/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Gnome Priest</a>,
+      newly playable in Forever with <strong>Confounding Flash</strong> and <strong>Contingency Plan</strong>.
+    </p>
+
+    <div class="space-y-6">
+      {priestByRace.map((pr) => (
+        <div class="tile p-5">
+          <div class="flex flex-wrap items-center gap-2.5 mb-3">
+            <h3 class="font-serif text-[1.18rem]">
+              <a href={`/race-class/${slug(pr.race)}-priest/`} class="hover:text-rust">{pr.race} Priest</a>
+            </h3>
+            <span class="tag">{pr.faction}</span>
+            {pr.isNew && <span class="tag" style="border-color:var(--color-rust);color:var(--color-rust)">new combo</span>}
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            {pr.spells.map((s) => (
+              <div class="flex gap-3.5 items-start">
+                {s.icon && (
+                  <img src={`/icons/talents/${s.icon}.jpg`} alt="" width="40" height="40" loading="lazy" decoding="async" class="rounded-[6px] border border-ochre shrink-0 mt-0.5" />
+                )}
+                <div>
+                  <h4 class="font-serif text-[1rem] text-ink">{s.name}</h4>
+                  <p class="text-[0.86rem] text-ink-soft leading-snug mt-0.5">{s.description}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="py-8 border-t border-rule max-w-[72ch]">
+    <h2 class="text-[1.3rem] mb-4">Questions people ask</h2>
+    <div class="space-y-5">
+      {faq.map((f) => (
+        <div>
+          <h3 class="font-serif text-[1.03rem]">{f.q}</h3>
+          <p class="text-[0.9rem] text-ink-soft leading-relaxed mt-1">{f.a}</p>
+        </div>
+      ))}
+    </div>
+    <p class="mt-6 text-[0.8rem] text-ink-faint">
+      Class eligibility read from the Forever client's <span class="font-mono">CharBaseInfo</span> table (build {build}, ★ marks combinations new since Classic Era).
+      Racial ability and Priest spell tooltips from{" "}
+      <a href="https://talentsforever.com/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Talents Forever</a>{" "}
+      (<a href="https://creativecommons.org/licenses/by/4.0/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">CC BY 4.0</a>).
+    </p>
+  </section>
+
+  <style>
+    .rf-pill {
+      border: 1px solid var(--color-rule-hard);
+      background: var(--color-card);
+      color: var(--color-ink-soft);
+      border-radius: 999px;
+      padding: 0.35rem 0.8rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+    }
+    .rf-pill:hover { border-color: var(--color-rust); color: var(--color-ink); }
+    .rf-pill.rf-on {
+      border-color: var(--color-rust);
+      background: color-mix(in srgb, var(--color-rust) 16%, var(--color-card));
+      color: var(--color-ink);
+    }
+  </style>
+
+  <script is:inline>
+    (function () {
+      var bar = document.getElementById("class-filter");
+      if (!bar) return;
+      var cards = document.querySelectorAll("[data-race-card]");
+      var btns = bar.querySelectorAll("button[data-filter]");
+      function apply(cls) {
+        btns.forEach(function (b) {
+          var on = b.getAttribute("data-filter") === cls;
+          b.classList.toggle("rf-on", on);
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        cards.forEach(function (c) {
+          var list = (c.getAttribute("data-classes") || "").split(",");
+          c.style.display = cls === "all" || list.indexOf(cls) !== -1 ? "" : "none";
+        });
+      }
+      bar.addEventListener("click", function (e) {
+        var btn = e.target.closest("button[data-filter]");
+        if (!btn) return;
+        apply(btn.getAttribute("data-filter"));
+      });
+    })();
+  </script>
+</Base>

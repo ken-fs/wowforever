@@ -1,0 +1,199 @@
+---
+import AdBreak from "../components/AdBreak.astro";
+import Base from "../layouts/Base.astro";
+import { all, slug, val } from "../data/db.ts";
+
+const build = val(`SELECT value FROM meta WHERE key='build'`);
+const hotfixes = all(
+  `SELECT date_iso, date_label, tags, bullet_count, html, source_url FROM hotfix ORDER BY date_iso DESC`,
+);
+
+const CLASSES = ["Druid", "Hunter", "Mage", "Paladin", "Priest", "Rogue", "Shaman", "Warlock", "Warrior"];
+const SYSTEMS = ["Dungeons", "Raids", "Professions", "PvP", "Legacy", "Items", "Quests"];
+
+const tagCounts: Record<string, number> = {};
+for (const h of hotfixes) {
+  for (const t of (h.tags ? String(h.tags).split(",") : [])) {
+    if (t) tagCounts[t] = (tagCounts[t] || 0) + 1;
+  }
+}
+
+const totalChanges = hotfixes.reduce((s, h) => s + Number(h.bullet_count || 0), 0);
+const latest = hotfixes[0];
+const earliest = hotfixes.at(-1);
+
+const faq = [
+  {
+    q: "When were the latest WoW Forever hotfixes released?",
+    a: latest
+      ? `Blizzard's most recent WoW: Forever live hotfix update was posted for ${latest.date_label} (${latest.bullet_count} change notes touching ${latest.tags.split(",").join(", ") || "live realms"}).`
+      : "Blizzard posts WoW: Forever hotfixes directly to its official Classic/Forever blue-post thread.",
+  },
+  {
+    q: "Do WoW Forever hotfixes require a client patch?",
+    a: "Most class balance passes, dungeon fixes and Stamina/consumable tuning in WoW Forever deploy server-side without changing the client build number, which is why server hotfix notes sometimes run ahead of raw DB2 tooltips.",
+  },
+  {
+    q: "What were the biggest post-launch class and stat changes in WoW Forever?",
+    a: "Major live updates since November 4 include the December 1 health pass (Stamina above 20 now grants 15 Health per point instead of 10, and food/drink/bandages/healing potions were buffed by 25%), the November 25 Balance Druid talent rework (Starlight Wrath and Moon and Stars), and the December 4 Hunter burst tuning.",
+  },
+];
+
+const title = `WoW Forever Hotfixes & Patch Notes${latest ? ` (Updated ${latest.date_label})` : ""}`;
+const desc = `Every official WoW Forever hotfix and class balance update${latest ? ` through ${latest.date_label}` : ""}: ${hotfixes.length} live patches (${totalChanges}+ changes), filterable by class, dungeon, PvP & professions.`;
+---
+<Base {title} description={desc.slice(0, 165)} crumbs={[{ href: "/", label: "Home" }, { label: "Hotfixes & patch notes" }]} {build} {faq}>
+  <header class="pt-8 pb-6 border-b border-rule">
+    <div class="flex flex-wrap gap-2 mb-3">
+      {latest && <span class="tag" style="border-color:var(--color-rust);color:var(--color-rust)">latest: {latest.date_label}</span>}
+      <span class="tag">{hotfixes.length} update days</span>
+      <span class="tag">{totalChanges}+ live changes</span>
+    </div>
+    <h1 class="text-[2rem] sm:text-[2.4rem] leading-tight max-w-[26ch]">WoW Forever hotfixes &amp; live patch notes</h1>
+    <p class="mt-3 max-w-[68ch] text-ink-soft leading-relaxed">
+      Every official live realm update Blizzard has shipped for World of Warcraft: Forever
+      {earliest && latest ? ` from ${earliest.date_label} through ${latest.date_label}` : ""}. Filter by your class or
+      system below, or compare baseline reworks on{" "}
+      <a href="/changes/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Forever vs Classic changes →</a>
+    </p>
+
+    <div class="mt-5 space-y-2" id="hf-filters">
+      <div class="flex flex-wrap gap-1.5" role="group" aria-label="Filter hotfixes by class or system">
+        <button type="button" data-tag="all" aria-pressed="true" class="hf-pill hf-on">All updates ({hotfixes.length})</button>
+        {CLASSES.filter((c) => tagCounts[c]).map((c) => (
+          <button type="button" data-tag={c} id={slug(c)} aria-pressed="false" class="hf-pill">
+            {c} <span class="font-mono text-[0.72rem] opacity-70">{tagCounts[c]}</span>
+          </button>
+        ))}
+      </div>
+      <div class="flex flex-wrap gap-1.5">
+        {SYSTEMS.filter((s) => tagCounts[s]).map((s) => (
+          <button type="button" data-tag={s} aria-pressed="false" class="hf-pill">
+            {s} <span class="font-mono text-[0.72rem] opacity-70">{tagCounts[s]}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  </header>
+
+  <AdBreak />
+
+  <section class="py-8 space-y-8" id="hf-list">
+    {hotfixes.map((h) => {
+      const tagList = h.tags ? String(h.tags).split(",").filter(Boolean) : [];
+      return (
+        <article
+          id={`hotfix-${h.date_iso}`}
+          class="tile p-5 sm:p-6"
+          data-hf-day
+          data-tags={tagList.map((x) => x.toLowerCase()).join(",")}
+        >
+          <div class="flex flex-wrap items-baseline justify-between gap-3 pb-3 mb-4 border-b border-rule">
+            <div class="flex flex-wrap items-baseline gap-3">
+              <h2 class="text-[1.35rem]">
+                <a href={`#hotfix-${h.date_iso}`} class="hover:text-rust">{h.date_label}</a>
+              </h2>
+              <span class="font-mono text-[0.78rem] text-ink-faint">{h.bullet_count} {h.bullet_count === 1 ? "note" : "notes"}</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              {tagList.map((t) =>
+                CLASSES.includes(t) ? (
+                  <a href={`/classes/${slug(t)}/`} class="tag hover:border-rust hover:text-rust transition-colors">{t}</a>
+                ) : (
+                  <span class="tag">{t}</span>
+                ),
+              )}
+            </div>
+          </div>
+          <div class="hf-body text-[0.9rem] text-ink-soft leading-relaxed max-w-[74ch]" set:html={h.html} />
+        </article>
+      );
+    })}
+  </section>
+
+  <section class="py-8 border-t border-rule max-w-[72ch]">
+    <h2 class="text-[1.3rem] mb-4">Questions people ask</h2>
+    <div class="space-y-5">
+      {faq.map((f) => (
+        <div>
+          <h3 class="font-serif text-[1.03rem]">{f.q}</h3>
+          <p class="text-[0.9rem] text-ink-soft leading-relaxed mt-1">{f.a}</p>
+        </div>
+      ))}
+    </div>
+    {latest?.source_url && (
+      <p class="mt-6 text-[0.8rem] text-ink-faint">
+        Source: Blizzard Entertainment's official{" "}
+        <a href={latest.source_url} rel="nofollow noopener" target="_blank" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">
+          WoW: Forever Hotfixes blue-post thread
+        </a>, synced alongside client build {build}.
+      </p>
+    )}
+  </section>
+
+  <style is:global>
+    .hf-pill {
+      border: 1px solid var(--color-rule-hard); background: var(--color-card); color: var(--color-ink-soft);
+      border-radius: 999px; padding: 0.32rem 0.78rem; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+      transition: border-color .15s, color .15s, background-color .15s;
+    }
+    .hf-pill:hover { border-color: var(--color-rust); color: var(--color-ink); }
+    .hf-pill.hf-on {
+      border-color: var(--color-rust); color: var(--color-ink);
+      background: color-mix(in srgb, var(--color-rust) 16%, var(--color-card));
+    }
+    .hf-body h2, .hf-body h3 {
+      font-family: var(--font-serif); font-size: 1.08rem; color: var(--color-ink);
+      margin: 1.1rem 0 0.35rem;
+    }
+    .hf-body p { margin: 0.65rem 0; }
+    .hf-body p > strong:only-child {
+      display: inline-block; font-family: var(--font-serif); font-size: 1.02rem;
+      color: var(--color-ink); margin-top: 0.45rem;
+    }
+    .hf-body strong { color: var(--color-ink); }
+    .hf-body em { color: var(--color-ochre); font-style: normal; }
+    .hf-body ul { list-style: square; margin: 0.4rem 0 0.75rem 1.25rem; }
+    .hf-body ul ul { list-style: circle; margin: 0.25rem 0 0.4rem 1.15rem; }
+    .hf-body li { margin: 0.28rem 0; }
+    .hf-body a { text-decoration: underline; text-decoration-color: var(--color-rule-hard); text-underline-offset: 2px; }
+    .hf-body a:hover { text-decoration-color: var(--color-rust); }
+  </style>
+
+  <script is:inline>
+    (function () {
+      var bar = document.getElementById("hf-filters");
+      if (!bar) return;
+      var btns = bar.querySelectorAll("button[data-tag]");
+      var days = document.querySelectorAll("[data-hf-day]");
+
+      function apply(tag) {
+        var norm = (tag || "all").toLowerCase();
+        btns.forEach(function (b) {
+          var on = b.getAttribute("data-tag").toLowerCase() === norm;
+          b.classList.toggle("hf-on", on);
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        days.forEach(function (d) {
+          var list = (d.getAttribute("data-tags") || "").split(",");
+          d.style.display = norm === "all" || list.indexOf(norm) !== -1 ? "" : "none";
+        });
+      }
+
+      bar.addEventListener("click", function (e) {
+        var btn = e.target.closest("button[data-tag]");
+        if (!btn) return;
+        var t = btn.getAttribute("data-tag");
+        apply(t);
+        if (t === "all") history.replaceState(null, "", location.pathname);
+        else history.replaceState(null, "", "#" + t.toLowerCase());
+      });
+
+      var h = location.hash.replace(/^#/, "").toLowerCase();
+      if (h && !h.startsWith("hotfix-")) {
+        var match = Array.from(btns).find(function (b) { return b.getAttribute("data-tag").toLowerCase() === h; });
+        if (match) apply(match.getAttribute("data-tag"));
+      }
+    })();
+  </script>
+</Base>

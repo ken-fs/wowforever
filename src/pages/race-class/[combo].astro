@@ -7,7 +7,7 @@ import { classIcon, specFor } from "../../data/assets.ts";
 
 const build = val(`SELECT value FROM meta WHERE key='build'`);
 
-// 56 个组合各一页
+// 56 个合法组合各一页
 export async function getStaticPaths() {
   const combos = all(`SELECT race, class, race_id, class_id, is_skyborne FROM race_class`);
   return combos.map((c) => ({
@@ -19,63 +19,191 @@ export async function getStaticPaths() {
 const { combo } = Astro.props;
 const { race, class: cls, is_skyborne } = combo;
 
-const raceRow = one(`SELECT * FROM ChrRaces WHERE CAST(ID AS INTEGER) = ?`, combo.race_id);
-const classRow = one(`SELECT * FROM ChrClasses WHERE CAST(Name_lang AS TEXT) = ?`, cls);
+const isNewCombo = Boolean(
+  one(`SELECT 1 AS ok FROM race_class_new WHERE race = ? AND class = ?`, race, cls),
+);
 
-// 同一职业的可选种族 / 同一种族的可选职业 —— 这是内链的核心
+// 种族主动/被动天赋 + 牧师种族专属法术
+const racials = all(
+  `SELECT name, description, is_active, icon FROM racial WHERE race = ? ORDER BY ord`,
+  race,
+);
+const classRacials = all(
+  `SELECT name, description, icon FROM class_racial WHERE class = ? AND race = ? ORDER BY ord`,
+  cls,
+  race,
+);
+
+// 同一职业的可选种族 / 同一种族的可选职业
 const sameClass = all(`SELECT race FROM race_class WHERE class = ? ORDER BY race`, cls);
 const sameRace = all(`SELECT class FROM race_class WHERE race = ? ORDER BY class`, race);
+const newComboSet = new Set(
+  all(`SELECT race || '|' || class AS k FROM race_class_new`).map((r) => r.k),
+);
 
-// 天赋树（这个职业的 3 系）
+// 该职业在 Forever 的 3 系天赋统计 + 新增代表天赋 + 新增训练师技能
 const talents = all(
-  `SELECT tab, COUNT(*) n, MIN(tier) minTier, MAX(tier) maxTier
-   FROM talent_full WHERE class = ? GROUP BY tab ORDER BY tab`,
+  `SELECT spec AS tab, COUNT(*) n,
+          SUM(CASE WHEN status = 'new' THEN 1 ELSE 0 END) AS new_n,
+          SUM(CASE WHEN status = 'changed' THEN 1 ELSE 0 END) AS changed_n
+     FROM talent_node WHERE class = ? GROUP BY spec, spec_order ORDER BY spec_order`,
   cls,
 );
 
-const raceClassCount = all(`SELECT COUNT(*) n FROM race_class WHERE class = ?`, cls)[0].n;
+const newTalents = all(
+  `SELECT name, spec, row, ranks FROM talent_node WHERE class = ? AND status = 'new' ORDER BY spec_order, row, col LIMIT 9`,
+  cls,
+).map((t) => ({ ...t, topText: (JSON.parse(t.ranks) as string[]).at(-1) ?? "" }));
 
-const factions = {
+const allClassSpells = all(
+  `SELECT name, MIN(level) AS learn_level, classic_status, description
+     FROM spellbook WHERE class = ? GROUP BY name ORDER BY learn_level, name`,
+  cls,
+);
+const newSpells = allClassSpells.filter((s) =>
+  all(`SELECT classic_status FROM spellbook WHERE class = ? AND name = ?`, cls, s.name)
+    .every((r) => r.classic_status === "new"),
+);
+
+const raceClassCount = sameClass.length;
+
+const factions: Record<string, string> = {
   Human: "Alliance", Dwarf: "Alliance", "Night Elf": "Alliance", Gnome: "Alliance",
+  "High Order Skyborne": "Alliance",
   Orc: "Horde", Undead: "Horde", Tauren: "Horde", Troll: "Horde",
+  "Windshaper Skyborne": "Horde",
 };
-const faction = is_skyborne ? null : factions[race] ?? null;
+const faction = factions[race] ?? (is_skyborne ? "Skyborne" : "Azeroth");
 
-const title = `${race} ${cls} in WoW Forever — talents, race count, and what it means`;
-const desc = `${race} can be a ${cls} in World of Warcraft: Forever. ${raceClassCount} races can play ${cls}. Talent trees, related combinations, and what the client says.`;
+const racialNames = racials.map((r) => r.name).join(", ");
+const faq = [
+  {
+    q: `Can ${race} be a ${cls} in WoW Forever?`,
+    a: `Yes. ${race} ${cls} is a playable ${faction} combination in World of Warcraft: Forever (${isNewCombo ? "newly unlocked in Forever — this combo wasn't available in Classic Era" : "returning from Classic with reworked racials and class trees"}).`,
+  },
+  {
+    q: `What racials does a ${race} ${cls} get in WoW Forever?`,
+    a: racials.length
+      ? `${race} gets ${racials.length} racial abilities in Forever: ${racials.map((r) => `${r.name} (${r.is_active ? "active" : "passive"})`).join(", ")}.${classRacials.length ? ` As a Priest, ${race} also learns ${classRacials.map((c) => c.name).join(" and ")}.` : ""}`
+      : `${race} racial traits are listed on our racials overview page.`,
+  },
+  ...(newSpells.length
+    ? [{
+        q: `What new spells do ${cls}s learn in WoW Forever?`,
+        a: `${cls} trainers teach ${newSpells.length} abilities that weren't in Classic Era, including ${newSpells.slice(0, 6).map((s) => `${s.name} (level ${s.learn_level})`).join(", ")}.`,
+      }]
+    : []),
+];
+
+const title = `${race} ${cls} in WoW Forever: Racials, New Spells & Talents`;
+const desc = `Yes, ${race} can play ${cls} in WoW Forever${isNewCombo ? " (new combo)" : ""}. Live ${race} racials${classRacials.length ? ", Priest racial spells," : ","} new ${cls} abilities and talent trees.`;
 ---
-<Base title={title} description={desc.slice(0, 158)} crumbs={[
+<Base title={title} description={desc.slice(0, 162)} crumbs={[
   { href: "/", label: "Home" },
   { href: "/race-class/", label: "Race × Class" },
   { label: `${race} ${cls}` },
-]} {build}>
+]} {build} {faq}>
   <header class="pt-8 pb-6 border-b border-rule">
     <div class="flex items-center gap-4 mb-3">
       {classIcon[slug(cls)] && (
         <Image src={classIcon[slug(cls)]!} alt="" width={52} height={52} format="webp"
-          class="shrink-0" aria-hidden="true" />
+          class="shrink-0 rounded-[8px]" aria-hidden="true" />
       )}
       <div class="flex flex-wrap gap-2">
-        <span class="tag">{is_skyborne ? "new race" : faction}</span>
-        <span class="tag">{raceClassCount} races can play {cls}</span>
+        <span class="tag">{faction}</span>
+        {isNewCombo
+          ? <span class="tag" style="border-color:var(--color-rust);color:var(--color-rust)">new combo in Forever</span>
+          : <span class="tag">Classic + Forever combo</span>}
+        <span class="tag">{raceClassCount} races play {cls}</span>
       </div>
     </div>
-    <h1 class="text-[2rem] leading-tight">{race} {cls}</h1>
-    <p class="mt-3 max-w-[64ch] text-ink-soft leading-relaxed">
-      Yes, this combination exists. It's in the client's <span class="font-mono text-[0.9em]">CharBaseInfo</span> table,
-      which is what the character creator reads from.
+    <h1 class="text-[2rem] sm:text-[2.35rem] leading-tight">{race} {cls} in WoW Forever</h1>
+    <p class="mt-3 max-w-[66ch] text-ink-soft leading-relaxed">
+      <strong>Yes — {race} can be a {cls}</strong> ({faction}).{" "}
+      {isNewCombo
+        ? <>This is one of Forever's <strong>16 newly added race × class combinations</strong> that wasn't playable in Classic Era.</>
+        : <>This combination returns from Classic Era, paired with Forever's reworked {race} racials and {cls} talent trees.</>}
     </p>
+    <div class="mt-5 flex flex-wrap gap-3">
+      <a href={`/classes/${slug(cls)}/#talent-calculator`} class="btn-ember">
+        Open {cls} talent calculator
+      </a>
+      <a href={`/classes/${slug(cls)}/spells/`} class="card px-4 py-2.5 text-[0.9rem]">
+        {cls} spells by level (1–60) →
+      </a>
+      <a href="/racials/" class="card px-4 py-2.5 text-[0.9rem]">
+        Compare all race traits →
+      </a>
+    </div>
   </header>
 
   <AdBreak />
 
-  <section class="py-8 grid gap-10 lg:grid-cols-[1.3fr_1fr]">
+  {racials.length > 0 && (
+    <section class="py-8 border-b border-rule">
+      <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1">
+        <h2 class="text-[1.35rem]">{race} racial abilities in Forever</h2>
+        <a href={`/races/${slug(race)}/`} class="text-[0.84rem] text-ink-faint hover:text-rust arrow-link">All {race} classes <span class="arrow">→</span></a>
+      </div>
+      <p class="text-[0.9rem] text-ink-soft mb-5 max-w-[68ch]">
+        Blizzard gave every playable race in Forever four racial traits (active cooldowns and always-on passives). Here are the live tooltips for {race}:
+      </p>
+      <div class="grid gap-4 sm:grid-cols-2">
+        {racials.map((r) => (
+          <div class="tile p-4 flex gap-3.5 items-start">
+            {r.icon ? (
+              <img src={`/icons/talents/${r.icon}.jpg`} alt="" width="40" height="40" loading="lazy" decoding="async" class="rounded-[6px] border border-rule-hard shrink-0 mt-0.5" />
+            ) : (
+              <span class="w-10 h-10 rounded-[6px] border border-rule-hard flex items-center justify-center font-mono text-[0.8rem] shrink-0">{r.name.slice(0, 2)}</span>
+            )}
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="font-serif text-[1.02rem]">{r.name}</h3>
+                <span class={`text-[0.65rem] font-semibold border px-1.5 py-px ${r.is_active ? "border-rust text-rust" : "border-rule-hard text-ink-faint"}`}>
+                  {r.is_active ? "active" : "passive"}
+                </span>
+              </div>
+              <p class="text-[0.87rem] text-ink-soft leading-snug mt-1">{r.description}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {classRacials.length > 0 && (
+        <div class="mt-6">
+          <h3 class="font-serif text-[1.12rem] mb-2">{race} Priest-only racial spells</h3>
+          <p class="text-[0.88rem] text-ink-soft mb-3 max-w-[66ch]">
+            Priests still unlock two race-specific spells on top of their four standard racials. Compare every race's pair on the{" "}
+            <a href="/racials/#priest-racials" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Priest racials table</a>.
+          </p>
+          <div class="grid gap-4 sm:grid-cols-2">
+            {classRacials.map((cr) => (
+              <div class="tile p-4 flex gap-3.5 items-start border-ochre/50">
+                {cr.icon ? (
+                  <img src={`/icons/talents/${cr.icon}.jpg`} alt="" width="40" height="40" loading="lazy" decoding="async" class="rounded-[6px] border border-ochre shrink-0 mt-0.5" />
+                ) : null}
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h4 class="font-serif text-[1.02rem]">{cr.name}</h4>
+                    <span class="text-[0.65rem] font-semibold border border-ochre text-ochre px-1.5 py-px">Priest racial</span>
+                  </div>
+                  <p class="text-[0.87rem] text-ink-soft leading-snug mt-1">{cr.description}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  )}
+
+  <section class="py-8 grid gap-10 lg:grid-cols-[1.35fr_1fr]">
     <div>
-      <h2 class="text-[1.3rem] mb-3">Talent trees for {cls}</h2>
+      <h2 class="text-[1.35rem] mb-3">{cls} talent trees &amp; new abilities</h2>
       {talents.length ? (
         <table class="data">
           <thead>
-            <tr><th>Tree</th><th class="text-right">Talents</th><th class="text-right">Rows</th><th></th></tr>
+            <tr><th>Spec</th><th class="text-right">Talents</th><th class="text-right">New / Changed</th><th></th></tr>
           </thead>
           <tbody>
             {talents.map((t) => (
@@ -90,8 +218,10 @@ const desc = `${race} can be a ${cls} in World of Warcraft: Forever. ${raceClass
                   </span>
                 </td>
                 <td class="text-right font-mono">{t.n}</td>
-                <td class="text-right font-mono text-ink-faint">{t.minTier + 1}–{t.maxTier + 1}</td>
-                <td class="text-right"><a href={`/classes/${slug(cls)}/`} class="text-[0.82rem] hover:text-rust arrow-link">all trees <span class="arrow">→</span></a></td>
+                <td class="text-right font-mono text-ink-soft">
+                  <span class="text-rust">{t.new_n} new</span> · {t.changed_n} changed
+                </td>
+                <td class="text-right"><a href={`/classes/${slug(cls)}/#talent-calculator`} class="text-[0.82rem] hover:text-rust arrow-link">build <span class="arrow">→</span></a></td>
               </tr>
             ))}
           </tbody>
@@ -99,43 +229,103 @@ const desc = `${race} can be a ${cls} in World of Warcraft: Forever. ${raceClass
       ) : (
         <p class="text-ink-faint text-[0.9rem]">No talent data recorded for this class yet.</p>
       )}
-      <ul class="mt-4 text-[0.85rem] text-ink-soft space-y-1.5">
-        <li><a href={`/classes/${slug(cls)}/talent-changes/`} class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust arrow-link">{cls} changes in Forever: talents and spells <span class="arrow">→</span></a></li>
-        <li><a href={`/classes/${slug(cls)}/spells/`} class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust arrow-link">{cls} spells by level, 1 to 60 <span class="arrow">→</span></a></li>
-        <li><a href="/tools/xp-calculator/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust arrow-link">See how fast this race/class levels <span class="arrow">→</span></a></li>
+
+      {newSpells.length > 0 && (
+        <div class="mt-6">
+          <h3 class="font-serif text-[1.08rem] mb-2">New {cls} trainer spells in Forever</h3>
+          <ul class="space-y-2 text-[0.88rem] text-ink-soft">
+            {newSpells.slice(0, 6).map((s) => (
+              <li>
+                <span class="font-mono text-ink-faint mr-1.5">Lv {s.learn_level}</span>
+                <strong class="text-ink">{s.name}</strong>
+                {s.description && <span class="text-ink-soft"> — {s.description}</span>}
+              </li>
+            ))}
+          </ul>
+          {newSpells.length > 6 && (
+            <p class="mt-2 text-[0.84rem] text-ink-faint">
+              +{newSpells.length - 6} more new abilities on the{" "}
+              <a href={`/classes/${slug(cls)}/spells/`} class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">{cls} spells by level page →</a>
+            </p>
+          )}
+        </div>
+      )}
+
+      {newTalents.length > 0 && (
+        <div class="mt-6">
+          <h3 class="font-serif text-[1.08rem] mb-2">Notable new {cls} talents</h3>
+          <ul class="space-y-2 text-[0.88rem] text-ink-soft">
+            {newTalents.slice(0, 5).map((t) => (
+              <li>
+                <strong class="text-ink">{t.name}</strong>{" "}
+                <span class="font-mono text-[0.76rem] text-ink-faint">({t.spec}, row {t.row})</span>
+                {t.topText && <span class="block text-[0.84rem] text-ink-soft">{t.topText}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <ul class="mt-6 text-[0.88rem] text-ink-soft space-y-1.5">
+        <li><a href={`/classes/${slug(cls)}/talent-changes/`} class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust arrow-link">All {cls} talent &amp; spell changes vs Classic <span class="arrow">→</span></a></li>
+        {cls === "Mage" && <li><a href="/classes/mage/portals/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust arrow-link">Mage portals, teleports &amp; Teleport: Dalaran <span class="arrow">→</span></a></li>}
+        <li><a href={`/hotfixes/#${slug(cls)}`} class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust arrow-link">Recent official {cls} hotfixes <span class="arrow">→</span></a></li>
+        <li><a href="/tools/legacy-calculator/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust arrow-link">Plan your 16 Legacy points for {race} {cls} <span class="arrow">→</span></a></li>
       </ul>
     </div>
 
-    <aside class="lg:pt-2">
+    <aside class="space-y-4">
       <div class="tile p-4">
-        <h2 class="font-serif text-[1.05rem] mb-2">{race}</h2>
-        <p class="text-[0.85rem] text-ink-soft mb-3">
-          Can be {sameRace.length} classes: {sameRace.map((r, i) => (
-            <>{i > 0 && ", "}<a href={`/race-class/${slug(race)}-${slug(r.class)}/`} class="hover:text-rust">{r.class}</a></>
-          ))}
-        </p>
-        <a href={`/races/${slug(race)}/`} class="text-[0.85rem] hover:text-rust arrow-link">All {race} details <span class="arrow">→</span></a>
+        <h2 class="font-serif text-[1.05rem] mb-2">Other {race} classes ({sameRace.length})</h2>
+        <ul class="text-[0.86rem] text-ink-soft space-y-1">
+          {sameRace.map((r) => {
+            const fresh = newComboSet.has(`${race}|${r.class}`);
+            return (
+              <li class="flex items-center justify-between gap-2">
+                <a href={`/race-class/${slug(race)}-${slug(r.class)}/`} class:list={["hover:text-rust", r.class === cls && "text-rust font-semibold"]}>
+                  {race} {r.class}
+                </a>
+                {fresh && <span class="text-[0.65rem] font-semibold border border-rust text-rust px-1">new</span>}
+              </li>
+            );
+          })}
+        </ul>
       </div>
 
-      <div class="tile p-4 mt-4">
-        <h2 class="font-serif text-[1.05rem] mb-2">{cls}</h2>
-        <p class="text-[0.85rem] text-ink-soft mb-3">
-          {raceClassCount} races: {sameClass.map((r, i) => (
-            <>{i > 0 && ", "}<a href={`/race-class/${slug(r.race)}-${slug(cls)}/`} class="hover:text-rust">{r.race}</a></>
-          ))}
-        </p>
-        <a href={`/classes/${slug(cls)}/`} class="text-[0.85rem] hover:text-rust arrow-link">All {cls} details <span class="arrow">→</span></a>
+      <div class="tile p-4">
+        <h2 class="font-serif text-[1.05rem] mb-2">Other {cls} races ({sameClass.length})</h2>
+        <ul class="text-[0.86rem] text-ink-soft space-y-1">
+          {sameClass.map((r) => {
+            const fresh = newComboSet.has(`${r.race}|${cls}`);
+            return (
+              <li class="flex items-center justify-between gap-2">
+                <a href={`/race-class/${slug(r.race)}-${slug(cls)}/`} class:list={["hover:text-rust", r.race === race && "text-rust font-semibold"]}>
+                  {r.race} {cls}
+                </a>
+                {fresh && <span class="text-[0.65rem] font-semibold border border-rust text-rust px-1">new</span>}
+              </li>
+            );
+          })}
+        </ul>
       </div>
-
-      {/* 注意：is_skyborne 是 0/1，不能直接 `{x && ...}` —— 0 会渲染成字面量 "0" */}
-      {Boolean(is_skyborne) && (
-        <div class="border-l-2 border-ochre pl-3 mt-5">
-          <p class="text-[0.85rem] text-ink-soft">
-            Skyborne split into two races in the client — <strong>High Order</strong> and{" "}
-            <strong>Windshaper</strong>. Blizzard's announcement only described one.
-          </p>
-        </div>
-      )}
     </aside>
+  </section>
+
+  <section class="py-8 border-t border-rule max-w-[72ch]">
+    <h2 class="text-[1.25rem] mb-4">Questions people ask</h2>
+    <div class="space-y-4">
+      {faq.map((f) => (
+        <div>
+          <h3 class="font-serif text-[1.02rem]">{f.q}</h3>
+          <p class="text-[0.9rem] text-ink-soft leading-relaxed mt-1">{f.a}</p>
+        </div>
+      ))}
+    </div>
+    <p class="mt-6 text-[0.8rem] text-ink-faint">
+      Playable combinations come from the Forever client's <span class="font-mono">CharBaseInfo</span> table (build {build}).
+      Racial ability and spell tooltips from{" "}
+      <a href="https://talentsforever.com/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Talents Forever</a>{" "}
+      (<a href="https://creativecommons.org/licenses/by/4.0/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">CC BY 4.0</a>).
+    </p>
   </section>
 </Base>

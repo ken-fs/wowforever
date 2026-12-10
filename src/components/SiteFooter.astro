@@ -8,7 +8,7 @@ const year = new Date().getFullYear();
     <div class="grid gap-6 sm:grid-cols-[2fr_1fr_1fr]">
       <div class="max-w-[46ch] leading-relaxed">
         <p>
-          Data read from the game client. Talent and spell text partly from{" "}
+          Data read from the live game client and Blizzard's official hotfix posts. Talent, spell, racial and Legacy text partly from{" "}
           <a href="https://talentsforever.com/" class="underline decoration-rule-hard underline-offset-2 hover:text-rust">talentsforever.com</a>{" "}
           (<a href="https://creativecommons.org/licenses/by/4.0/" class="underline decoration-rule-hard underline-offset-2 hover:text-rust">CC BY 4.0</a>).{" "}
           {build && <>Current build: <span class="font-mono text-ink-soft">{build}</span>.</>}
@@ -22,19 +22,24 @@ const year = new Date().getFullYear();
         </p>
       </div>
       <div>
-        <p class="tag mb-2">Data</p>
+        <p class="tag mb-2">Data &amp; Tools</p>
         <ul class="space-y-1">
-          <li><a href="/tools/" class="hover:text-rust">Tools</a></li>
+          <li><a href="/tools/talent-calculator/" class="hover:text-rust">Talent calculator</a></li>
+          <li><a href="/tools/legacy-calculator/" class="hover:text-rust">Legacy calculator</a></li>
+          <li><a href="/tools/xp-calculator/" class="hover:text-rust">XP &amp; leveling buffs</a></li>
           <li><a href="/race-class/" class="hover:text-rust">Race × Class</a></li>
-          <li><a href="/changes/" class="hover:text-rust">What changed</a></li>
-          <li><a href="/tools/xp-calculator/" class="hover:text-rust">XP buffs</a></li>
+          <li><a href="/racials/" class="hover:text-rust">All racials</a></li>
           <li><a href="/mounts/" class="hover:text-rust">Mounts</a></li>
         </ul>
       </div>
       <div>
-        <p class="tag mb-2">Reading</p>
+        <p class="tag mb-2">Updates &amp; Reading</p>
         <ul class="space-y-1">
+          <li><a href="/hotfixes/" class="hover:text-rust">Live hotfixes</a></li>
+          <li><a href="/changes/" class="hover:text-rust">What changed vs Classic</a></li>
           <li><a href="/guides/" class="hover:text-rust">Guides</a></li>
+          <li><a href="/screenshots/" class="hover:text-rust">Official artwork</a></li>
+          <li><a href="/videos/" class="hover:text-rust">Videos</a></li>
           <li><a href="/about/" class="hover:text-rust">About &amp; sources</a></li>
           <li><a href="/privacy/" class="hover:text-rust">Privacy</a></li>
         </ul>

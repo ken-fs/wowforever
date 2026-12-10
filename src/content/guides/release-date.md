@@ -1,35 +1,33 @@
 ---
-title: "WoW Forever release date: November 4, and what happens before it"
-description: "WoW Forever launches November 4, 2026 at 3:00 p.m. PST for everyone at once. The beta ends October 21, name reservation runs October 27 to November 3."
+title: "WoW Forever release date: launched November 4, 2026 (live timeline)"
+description: "WoW Forever launched globally on November 4, 2026 at 3:00 p.m. PST. Subscription access rules, Skyborne editions, and when the Forever Collection retires."
 facts:
-  - k: "launch"
+  - k: "status"
+    v: "Live now"
+  - k: "launched"
     v: "Nov 4"
-  - k: "launch hour"
-    v: "3 p.m. PST"
-  - k: "beta ends"
-    v: "Oct 21"
-  - k: "name reservation"
-    v: "Oct 27"
-updated: 2026-11-03
-build: "1.60.1.70450"
+  - k: "collection ends"
+    v: "Jan 11"
+  - k: "box price"
+    v: "$0 (sub)"
+updated: 2026-12-10
+build: "1.60.1.71091"
 sources:
   - label: "Blizzard — Pre-Purchase World of Warcraft: Forever Upgrades and Begin Your Next Journey in Azeroth"
     url: "https://worldofwarcraft.blizzard.com/en-us/news/24301508"
   - label: "Blizzard — Claim Your World of Warcraft: Forever Character Names (Oct 20)"
     url: "https://worldofwarcraft.blizzard.com/en-us/news/24303866"
   - label: "Blizzard — Forever Deep Dive and What's Next panel recaps"
-  - label: "Client data — meta table, build 1.60.1.70450 (the last beta build this site has read)"
+  - label: "Client data — live WoW Forever build"
 ---
 
-**World of Warcraft: Forever launches on November 4, 2026 at 3:00 p.m. PST.**
+**World of Warcraft: Forever launched globally on November 4, 2026 at 3:00 p.m. PST.**
 
-It's one global launch. No region gets it first. A **subscription or game time** covers access.
-There is no box price.
+Realms are live right now across all regions. A standard **WoW subscription or game time** gives you full access. There is no box price.
 
-**Status on November 3:** launch is tomorrow. Today is the last day of name reservation, so reserve your names now if you haven't. The beta has already closed.
+Tracking live balance updates since launch? Check the [official WoW Forever hotfixes log](/hotfixes/).
 
-Everything below comes from Blizzard's own pre-purchase announcement. Nothing here is a leak or a
-countdown site.
+Everything below comes from Blizzard's pre-purchase announcement. Nothing here is a rumor.
 
 ## The hour, where you are
 
@@ -90,23 +88,18 @@ The paid upgrades add cosmetics. Two of them also add things you cannot get late
 it expires on October 21. The other is 30 days of game time. Name reservation comes with any upgrade
 purchase. Blizzard lists the current editions and regional prices on the Battle.net Shop.
 
-## The beta is nearly over
+## Post-launch data and hotfixes
 
-The beta runs through **October 21**. This site is built by reading the beta client, so that date matters
-here too. **1.60.1.70450** is the last build we have data for. Once the beta closes, there is nothing new
-to read until the game is live.
+The beta closed on **October 21**, and live realms opened on **November 4**. This site now reads the live client on every patch and tracks Blizzard's [live hotfixes](/hotfixes/).
 
-The [comparison page](/changes/) holds everything the client changed since Classic. That's 16 new race
-and class combinations and 466 talents. Every spell rank sits next to its Classic counterpart.
+The [comparison page](/changes/) holds everything the client changed since Classic. That's 16 new race and class combinations and 467 talents. Every spell rank sits next to its Classic counterpart.
 
-Want to see the beta played at its best before it ends? The [Forever Open final](/guides/forever-open/)
-is a $100,000 duel tournament on the beta weekend.
+Missed the pre-launch tournament? The [Forever Open final](/guides/forever-open/) recap covers the $100,000 duel weekend.
 
-## What to do with the next two weeks
+## Where to start right now
 
-- **Pick a main.** [First 40 hours](/guides/first-40-hours/) is ordered by decision, not by topic.
+- **Pick a main.** [First 40 hours](/guides/first-40-hours/) walks through your early choices in order.
+- **Plan your 16 Legacy points.** Open the [Legacy perk calculator](/tools/legacy-calculator/) to test builds and browse all 65 challenges.
 - **Check the leveling math.** The [XP calculator](/tools/xp-calculator/) prices every buff you can stack.
-- **Plan the talents now.** The [talent calculator](/tools/talent-calculator/) runs on the client's own
-  466 talent entries, and each class page has its [spells by level](/classes/warrior/spells/) list.
-- **Read the changes that bite.** [Ten things Forever does differently](/guides/whats-different/) covers
-  the habits from Classic that cost people levels.
+- **Plan your class talents.** The [talent calculator](/tools/talent-calculator/) runs on the live client's talent trees, and each class page has its [spells by level](/classes/warrior/spells/) list.
+- **Read the changes that bite.** [Ten things Forever does differently](/guides/whats-different/) covers the Classic habits that cost people levels.

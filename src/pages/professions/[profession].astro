@@ -1,7 +1,7 @@
 ---
 import AdBreak from "../../components/AdBreak.astro";
 import Base from "../../layouts/Base.astro";
-import { all, one, slug, val } from "../../data/db.ts";
+import { all, slug, val } from "../../data/db.ts";
 
 const build = val(`SELECT value FROM meta WHERE key='build'`);
 
@@ -12,33 +12,30 @@ export async function getStaticPaths() {
 
 const { prof } = Astro.props;
 
-// 一条配方一行，材料用子查询聚合成一行 —— 8083 条材料行，别在前端 join
 const recipes = all(
   `SELECT r.spell_id, r.spell_name, CAST(r.trivial_at AS INTEGER) AS tier, r.category_id,
           (SELECT group_concat(x, ' · ') FROM (
-             SELECT i.name || ' ×' || rr.count AS x
+             SELECT i.name || ' ×' || rr.count AS x, SUM(rr.count) AS cnt
              FROM recipe_reagent rr
              JOIN reagent_name i ON CAST(i.id AS INTEGER) = rr.reagent_id
              WHERE rr.spell_id = r.spell_id
+             GROUP BY rr.slot
              ORDER BY rr.slot
-          )) AS mats
+          )) AS mats,
+          (SELECT SUM(rr.count) FROM recipe_reagent rr WHERE rr.spell_id = r.spell_id) AS total_mats
    FROM recipe r
    WHERE r.profession = ?
    ORDER BY CAST(r.trivial_at AS INTEGER), r.spell_name`,
   prof,
 );
 
-// 按 tier 分档，做出"练级顺序"的感觉
-const tiers = [];
+const tiers: { tier: number; rows: any[] }[] = [];
 for (const r of recipes) {
   let g = tiers[tiers.length - 1];
   if (!g || g.tier !== r.tier) { g = { tier: r.tier, rows: [] }; tiers.push(g); }
   g.rows.push(r);
 }
 
-// 这个专业能做哪些营地道具（只有做得到时才显示）
-// ⚠️ 用 camp_object 对照表，不用 camping_spell 的名字模糊匹配 ——
-// 后者按 LIKE '%camp%' 只能捞到 4/16 个道具（Sharpening Wheel 之类都不含 camp）。
 const campObjects = all(
   `SELECT o.object, o.tier, o.recipe,
           (SELECT group_concat(x, ' · ') FROM (
@@ -54,37 +51,194 @@ const campObjects = all(
   prof,
 );
 
+// 从官方公布特性（见 guides/professions.md）整理各专业的被动收益、营地效果与搭配建议
+const PROF_INFO: Record<string, { bonus: string; campRole: string; pair: string; summary: string }> = {
+  Blacksmithing: {
+    bonus: "Belt buckle bonus slot",
+    campRole: "Attack Power / Strength camp buff (Sharpening Wheel, Anvil, Master Forge)",
+    pair: "Mining (feeds Copper, Bronze, Iron, Mithril & Thorium bars + gives +5% max Health)",
+    summary: "Crafts plate and mail armor, melee weapons, sharpening stones, belt buckles and physical Attack Power camp objects.",
+  },
+  Mining: {
+    bonus: "+5% total maximum Health (always-on passive, scales with gear)",
+    campRole: "Blessing of Might variant camp buff",
+    pair: "Blacksmithing, Engineering, or dual-gathering with Herbalism (Forever lets you track ore and herbs at the same time)",
+    summary: "Smelts ore into bars while granting +5% total Health — one of the strongest combat passives in WoW Forever.",
+  },
+  Alchemy: {
+    bonus: "Mixology — longer duration and stronger effect on elixirs and flasks you know",
+    campRole: "Mana regeneration camp buff (Mana Well tiers)",
+    pair: "Herbalism (supplies herbs plus Frilled Lyken; Alchemy also crafts Cerulean Dye and Sulfuric Acid for other crafters)",
+    summary: "Brews potions, elixirs, flasks, transmutations and cross-profession reagents like Cerulean Dye and Sulfuric Acid.",
+  },
+  Engineering: {
+    bonus: "Engineer-only gadgets, rocket boots, grenades and utility summons",
+    campRole: "Field repair and reagent bots at camp",
+    pair: "Mining (bars, stone and blasting powder) — Gnome Engineers also get +15 skill from Engineering Specialization",
+    summary: "Builds bombs, scopes, goggles, trinkets and camp utility bots. Highest quality-of-life profession for PvP and dungeons.",
+  },
+  Tailoring: {
+    bonus: "5-tier Cloth Embroidery cloak enchant (Spell Power, Attack Power, or Stamina — stacks with regular enchants)",
+    campRole: "Spirit camp buff",
+    pair: "Enchanting (no gathering node needed; note some Forever patterns use Alchemist-made Cerulean Dye)",
+    summary: "Sews bags, cloth gear and Forever's 5-tier Cloth Embroidery cloak upgrade, useful even for non-cloth classes.",
+  },
+  Leatherworking: {
+    bonus: "Crafted armor kits and leather/mail specialization gear",
+    campRole: "Camp Tent — tops up Rested XP at a campfire once per hour",
+    pair: "Skinning (hides, leather and +2% crit camp buff)",
+    summary: "Crafts leather and mail gear, armor kits, and Forever's Camp Tent — the only crafted item that generates Rested XP.",
+  },
+  Enchanting: {
+    bonus: "Disenchanting unneeded greens/blues and ring/gear enchants",
+    campRole: "Armor, all-stats and resistance camp buffs",
+    pair: "Tailoring or any dungeon-farming character",
+    summary: "Turns unwanted gear into dust and shards to enchant weapons and armor, plus defensive and all-stat camp objects.",
+  },
+  Herbalism: {
+    bonus: "Trainable right in starting zones + simultaneous herb & ore minimap tracking",
+    campRole: "Intellect camp buff",
+    pair: "Alchemy, or Mining for a dual-gathering gold maker",
+    summary: "Gathers herbs and cross-profession drops like Frilled Lyken. In Forever you can learn it in your starter zone.",
+  },
+  Skinning: {
+    bonus: "Trainable right in starting zones",
+    campRole: "+2% Critical Strike camp buff",
+    pair: "Leatherworking, or Mining/Herbalism while grinding beasts",
+    summary: "Skins beasts for leather and hides while unlocking a +2% crit camp object for your party.",
+  },
+  Cooking: {
+    bonus: "Secondary skill (doesn't take a primary slot) + group Feasts and Well Fed buffs",
+    campRole: "Places the Campfire itself — required anchor for every other camp object",
+    pair: "Fishing (supplies cheap fish for leveling Cooking without buying meat)",
+    summary: "Secondary profession everyone can take. Builds the campfire anchor and cooks Well Fed food and group feasts.",
+  },
+  Fishing: {
+    bonus: "Secondary skill (doesn't take a primary slot)",
+    campRole: "+8% all-stats camp buff (Fishbowl)",
+    pair: "Cooking + Luremaster Legacy perk (extra fish procs)",
+    summary: "Secondary profession that feeds Cooking/Alchemy and brings one of Forever's strongest camp buffs (+8% stats).",
+  },
+  "First Aid": {
+    bonus: "Secondary skill (doesn't take a primary slot) — boosted +25% bandage healing since the Dec 1 hotfix",
+    campRole: "Power Word: Fortitude (Stamina) variant camp buff",
+    pair: "Any class, especially Warriors, Rogues and Hunters; pairs with Field Medicine Legacy perk",
+    summary: "Secondary profession turning cloth into bandages and antivenoms — buffed by +25% healing in the December 1 hotfix.",
+  },
+};
+
+const meta = PROF_INFO[prof] ?? {
+  bonus: "See professions guide",
+  campRole: campObjects.length ? `${campObjects.length} camp objects` : "Utility crafts",
+  pair: "Complementary gathering or crafting skill",
+  summary: `All ${recipes.length} ${prof} recipes and reagent lists read from the WoW Forever client.`,
+};
+
+// 前期冲级（trivial <= 110）最省材料的起步配方：每个早期档位挑总材料数最少的一条有材料的配方
+const earlyStarters = tiers
+  .filter((g) => g.tier > 0 && g.tier <= 115)
+  .map((g) => {
+    const withM = g.rows.filter((r) => r.mats);
+    if (!withM.length) return null;
+    withM.sort((a, b) => (a.total_mats ?? 999) - (b.total_mats ?? 999));
+    return { tier: g.tier, pick: withM[0], count: g.rows.length };
+  })
+  .filter(Boolean)
+  .slice(0, 6);
+
 const withMats = recipes.filter((r) => r.mats).length;
+const minTier = tiers[0]?.tier ?? 1;
+const maxTier = tiers[tiers.length - 1]?.tier ?? 300;
+
+const faq = [
+  {
+    q: `What bonus does ${prof} give in WoW Forever?`,
+    a: `${prof} grants: ${meta.bonus}. At a campfire, its camp role is: ${meta.campRole}.`,
+  },
+  {
+    q: `How many ${prof} recipes are in WoW Forever?`,
+    a: `The live WoW Forever client (build ${build}) lists ${recipes.length} ${prof} entries spanning trivial skill ${minTier} to ${maxTier}, with exact reagent lists on ${withMats} crafted recipes.`,
+  },
+  {
+    q: `What profession pairs best with ${prof} in WoW Forever?`,
+    a: `Best pairing: ${meta.pair}. You can also boost skill-up procs and extra gathers with Working Overtime and Bountiful Harvest in the Legacy Professions tree.`,
+  },
+];
+
+const title = `${prof} Guide & All ${recipes.length} Recipes in WoW Forever: Bonus & Leveling`;
+const desc = `WoW Forever ${prof} guide and full ${recipes.length}-recipe list: passive bonus (${meta.bonus.slice(0, 48)}), camp items, cheap early skill-ups and reagents.`.slice(0, 165);
 ---
 <Base
-  title={`${prof} in WoW Forever — all ${recipes.length} recipes`}
-  description={`Every ${prof} recipe in World of Warcraft: Forever: ${recipes.length} of them, with skill tiers and the materials each one takes, read from the game client.`}
+  {title}
+  description={desc}
   crumbs={[{ href: "/", label: "Home" }, { href: "/professions/", label: "Professions" }, { label: prof }]}
   {build}
+  {faq}
 >
   <header class="pt-8 pb-6 border-b border-rule">
     <div class="flex flex-wrap gap-2 mb-3">
       <span class="tag">{recipes.length} recipes</span>
-      <span class="tag">tiers {tiers[0]?.tier}&ndash;{tiers[tiers.length - 1]?.tier}</span>
+      <span class="tag">trivial {minTier}&ndash;{maxTier}</span>
       {campObjects.length > 0 && <span class="tag">{campObjects.length} camp objects</span>}
     </div>
-    <h1 class="text-[2rem] leading-tight">{prof}</h1>
-    <p class="mt-3 max-w-[64ch] text-ink-soft leading-relaxed">
-      Grouped by the skill level where each recipe goes trivial, so the order below is the order you'd
-      actually level in. {withMats} of them list materials.
+    <h1 class="text-[2rem] sm:text-[2.35rem] leading-tight">{prof} Guide &amp; Recipes in WoW Forever</h1>
+    <p class="mt-3 max-w-[66ch] text-ink-soft leading-relaxed">
+      {meta.summary}
     </p>
+
+    <div class="mt-6 grid gap-4 sm:grid-cols-3">
+      <div class="tile p-4">
+        <p class="text-[0.74rem] font-semibold text-ink-faint">Passive perk</p>
+        <p class="text-[0.9rem] text-ink mt-1 leading-snug">{meta.bonus}</p>
+      </div>
+      <div class="tile p-4">
+        <p class="text-[0.74rem] font-semibold text-ink-faint">Campfire buff</p>
+        <p class="text-[0.9rem] text-ink mt-1 leading-snug">{meta.campRole}</p>
+      </div>
+      <div class="tile p-4">
+        <p class="text-[0.74rem] font-semibold text-ink-faint">Best pairing</p>
+        <p class="text-[0.9rem] text-ink mt-1 leading-snug">{meta.pair}</p>
+      </div>
+    </div>
   </header>
+
+  <AdBreak />
+
+  {earlyStarters.length > 0 && (
+    <section class="py-8 border-b border-rule">
+      <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1">
+        <h2 class="text-[1.35rem]">Cheap early {prof} skill-ups (1–100 starter picks)</h2>
+        <a href="/guides/professions/" class="text-[0.84rem] text-ink-faint hover:text-rust arrow-link">Compare all 12 professions <span class="arrow">→</span></a>
+      </div>
+      <p class="text-[0.9rem] text-ink-soft mb-4 max-w-[68ch]">
+        Lowest-material recipes in each early bracket from the client data. Craft each one <em>before</em> your skill hits its
+        trivial number (when it turns grey and stops giving points), and pair with{" "}
+        <a href="/tools/legacy-calculator/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Working Overtime</a>{" "}
+        in the Legacy tree for bonus skill-up procs.
+      </p>
+      <table class="data">
+        <thead><tr><th class="w-28">Goes grey at</th><th>Cheapest recipe in bracket</th><th>Materials</th></tr></thead>
+        <tbody>
+          {earlyStarters.map((s) => s && (
+            <tr>
+              <td class="font-mono text-ochre">skill {s.tier}</td>
+              <td class="font-medium">{s.pick.spell_name}</td>
+              <td class="text-[0.86rem] text-ink-soft">{s.pick.mats}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  )}
 
   {
     campObjects.length > 0 && (
       <section class="py-8 border-b border-rule">
-        <h2 class="text-[1.3rem] mb-2">The camp objects this profession makes</h2>
+        <h2 class="text-[1.3rem] mb-2">Camp objects {prof} crafts</h2>
         <p class="text-[0.9rem] text-ink-soft mb-4 max-w-[68ch]">
-          Camp objects are consumable and share an hourly cooldown, which makes them the recipes with
-          ongoing demand rather than a one-off craft. Names come from{" "}
+          Camp objects are consumable and share an hourly cooldown, giving crafters steady repeat demand. Full rules are in{" "}
           <a href="/guides/camping/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">the camping guide</a>;
-          materials come from the client. Where the client ships no recipe under that name, the row says so
-          rather than guessing.
+          where the client stores no recipe under that name yet, the row says so rather than guessing.
         </p>
         <table class="data">
           <thead><tr><th>Object</th><th>Materials</th></tr></thead>
@@ -106,18 +260,33 @@ const withMats = recipes.filter((r) => r.mats).length;
     )
   }
 
-<AdBreak />
-
   <section class="py-8">
-    <h2 class="text-[1.3rem] mb-4">All {recipes.length} recipes</h2>
-    <div class="space-y-8">
+    <div class="flex flex-wrap items-end justify-between gap-4 mb-5">
+      <div>
+        <h2 class="text-[1.35rem]">All {recipes.length} {prof} recipes by skill tier</h2>
+        <p class="text-[0.86rem] text-ink-faint mt-0.5">
+          Ordered by the skill level where each recipe goes trivial ({withMats} list exact reagents).
+        </p>
+      </div>
+      <div class="w-full sm:w-72">
+        <label for="recipe-filter" class="sr-only">Filter recipes or materials</label>
+        <input
+          id="recipe-filter"
+          type="search"
+          placeholder={`Search ${prof} recipes or mats…`}
+          class="w-full bg-card border border-rule-hard rounded-[10px] px-3.5 py-2 text-[0.88rem] text-ink placeholder:text-ink-faint focus:outline-none focus:border-rust"
+        />
+      </div>
+    </div>
+
+    <div class="space-y-8" id="recipe-tiers">
       {
         tiers.map((g) => (
-          <div>
+          <div data-tier-group>
             <h3 class="flex items-baseline gap-3 mb-2">
               <span class="font-mono text-[0.9rem] text-ochre">trivial {g.tier}</span>
               <span class="h-px flex-1 bg-rule" aria-hidden="true" />
-              <span class="font-mono text-[0.78rem] text-ink-faint">{g.rows.length}</span>
+              <span class="font-mono text-[0.78rem] text-ink-faint" data-tier-count>{g.rows.length}</span>
             </h3>
             <table class="data">
               <thead>
@@ -125,7 +294,7 @@ const withMats = recipes.filter((r) => r.mats).length;
               </thead>
               <tbody>
                 {g.rows.map((r) => (
-                  <tr>
+                  <tr data-recipe-row data-q={`${r.spell_name || ""} ${r.mats || ""}`.toLowerCase()}>
                     <td class="whitespace-nowrap">{r.spell_name || "—"}</td>
                     <td class="text-[0.86rem] text-ink-soft">{r.mats ?? <span class="text-rule-hard">—</span>}</td>
                   </tr>
@@ -138,10 +307,42 @@ const withMats = recipes.filter((r) => r.mats).length;
     </div>
   </section>
 
-  <footer class="py-6 border-t border-rule">
-    <p class="text-[0.82rem] text-ink-faint max-w-[70ch]">
-      Recipe names, tiers and reagents read from the game client for build {build}. Where the client
+  <section class="py-8 border-t border-rule max-w-[72ch]">
+    <h2 class="text-[1.25rem] mb-4">Questions people ask</h2>
+    <div class="space-y-4">
+      {faq.map((f) => (
+        <div>
+          <h3 class="font-serif text-[1.02rem]">{f.q}</h3>
+          <p class="text-[0.9rem] text-ink-soft leading-relaxed mt-1">{f.a}</p>
+        </div>
+      ))}
+    </div>
+    <p class="text-[0.82rem] text-ink-faint mt-6">
+      Recipe names, trivial skill tiers and reagents read from the live game client for build {build}. Where the client
       stores no material list, the row shows a dash rather than a guess.
     </p>
-  </footer>
+  </section>
+
+  <script is:inline>
+    (function () {
+      var input = document.getElementById("recipe-filter");
+      if (!input) return;
+      var groups = document.querySelectorAll("[data-tier-group]");
+      input.addEventListener("input", function () {
+        var q = input.value.trim().toLowerCase();
+        groups.forEach(function (g) {
+          var rows = g.querySelectorAll("[data-recipe-row]");
+          var shown = 0;
+          rows.forEach(function (r) {
+            var match = !q || r.getAttribute("data-q").indexOf(q) !== -1;
+            r.style.display = match ? "" : "none";
+            if (match) shown++;
+          });
+          g.style.display = shown ? "" : "none";
+          var cnt = g.querySelector("[data-tier-count]");
+          if (cnt) cnt.textContent = String(shown);
+        });
+      });
+    })();
+  </script>
 </Base>

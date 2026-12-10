@@ -16,6 +16,10 @@ const TABLES = {
   mount: "name IS NULL",
   xp_curve: "level IS NULL OR xp IS NULL",
   xp_source: "name IS NULL",
+  racial: "race IS NULL OR name IS NULL",
+  legacy_perk: "tree_name IS NULL OR name IS NULL",
+  legacy_challenge: "name IS NULL",
+  hotfix: "date_iso IS NULL OR html IS NULL",
   Map: null,
   DungeonEncounter: null,
 };
@@ -27,8 +31,9 @@ function query(db, sql) {
 
 function snapshot(db) {
   if (!existsSync(db)) return null;
+  const existing = new Set(query(db, "SELECT name FROM sqlite_master WHERE type='table'").map((r) => r.name));
   const build = query(db, "SELECT value FROM meta WHERE key='build'")[0]?.value ?? null;
-  const tables = Object.fromEntries(Object.keys(TABLES).map((table) => {
+  const tables = Object.fromEntries(Object.keys(TABLES).filter((t) => existing.has(t)).map((table) => {
     const row = query(db, `SELECT COUNT(*) AS n FROM "${table}"`)[0];
     const emptyNames = TABLES[table] ? query(db, `SELECT COUNT(*) AS n FROM "${table}" WHERE ${TABLES[table]}`)[0].n : 0;
     return [table, { count: Number(row.n), emptyNames: Number(emptyNames) }];
@@ -39,13 +44,14 @@ function snapshot(db) {
 export function validate(before, after) {
   if (!after?.build) return ["新数据库没有 build 号"];
   const problems = [];
-  for (const [table, now] of Object.entries(after.tables)) {
-    if (!now.count) problems.push(`${table} 是空表`);
+  for (const table of Object.keys(TABLES)) {
+    const now = after.tables?.[table];
+    if (!now || !now.count) { problems.push(`${table} 是空表`); continue; }
     if (now.emptyNames) problems.push(`${table} 有 ${now.emptyNames} 行关键名称为空`);
     const old = before?.tables?.[table]?.count;
     if (old && now.count < old * 0.8) problems.push(`${table} 从 ${old} 行缩到 ${now.count} 行（超过 20%）`);
   }
-  if (after.tables.xp_curve.count !== 60) problems.push(`xp_curve 应有 60 行，实际 ${after.tables.xp_curve.count}`);
+  if (after.tables.xp_curve?.count !== 60) problems.push(`xp_curve 应有 60 行，实际 ${after.tables.xp_curve?.count}`);
   return problems;
 }
 

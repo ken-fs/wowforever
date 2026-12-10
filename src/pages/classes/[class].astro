@@ -41,7 +41,7 @@ const ROLE = {
 ---
 <Base
   title={`WoW Forever ${cls} talent calculator, races and spells`}
-  description={`Free WoW Forever ${cls} talent calculator with all ${talents.length} talents from the beta client. Share a build, see the ${races.length} races that can play ${cls}.`.slice(0, 165)}
+  description={`Free WoW Forever ${cls} talent calculator with all ${talents.length} live talents and hotfixes. Share a build, see all ${races.length} playable ${cls} races and trainer spells.`.slice(0, 165)}
   crumbs={[{ href: "/", label: "Home" }, { href: "/classes/", label: "Classes" }, { label: cls }]}
   {build}
 >
@@ -77,11 +77,13 @@ const ROLE = {
   <section class="py-8" id="talent-calculator">
     <h2 class="text-[1.4rem] mb-1">{cls} talent calculator</h2>
     <p class="text-[0.9rem] text-ink-soft mb-5 max-w-[66ch]">
-      All {talents.length} {cls} talents from the beta, in their real spots. Plan a build, then copy the
+      All {talents.length} {cls} talents in their live spots. Plan a build, then copy the
       link to share it.
     </p>
     <TalentCalculator {cls} />
   </section>
+
+  <AdBreak />
 
   <section class="py-8 grid gap-10 lg:grid-cols-[1.3fr_1fr] border-t border-rule">
     <div>
@@ -90,9 +92,11 @@ const ROLE = {
         {changed} of the {talents.length} talents are new or different from Classic, and the trainer list moved
         too. <a href={`/classes/${slug(cls)}/talent-changes/`} class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Every change, talent by talent →</a>
       </p>
+      <p class="text-[0.9rem] text-ink-soft leading-relaxed mt-3">
+        Tracking live balance passes? Filter <a href={`/hotfixes/#${slug(cls)}`} class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">official {cls} hotfixes →</a>
+        {cls === "Priest" && <> or compare all <a href="/racials/#priest-racials" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">12 Priest racial spells →</a></>}
+      </p>
     </div>
-
-<AdBreak />
 
     <aside>
       <h2 class="text-[1.15rem] mb-3">Races that can be a {cls}</h2>

@@ -1,4 +1,5 @@
 ---
+import AdBreak from "../components/AdBreak.astro";
 import Base from "../layouts/Base.astro";
 import { all, val } from "../data/db.ts";
 
@@ -32,7 +33,7 @@ const newOnes = mounts.filter((m) => m.in_classic === 0);
 const faq = [
   {
     q: "What level can you get a mount in WoW Forever?",
-    a: "Level 40 for a normal mount and level 60 for a swift one, the same as Classic. Every regular mount item in the beta client asks for level 40 or 60.",
+    a: "Level 40 for a normal mount and level 60 for a swift one, the same as Classic. Every regular mount item in the game client asks for level 40 or 60.",
   },
   {
     q: "How much does a mount cost in WoW Forever?",
@@ -48,8 +49,8 @@ const faq = [
   },
 ];
 
-const title = "WoW Forever mounts: level 40 and 60, now 20g and 200g";
-const desc = "WoW Forever mount level and cost from the beta client: still level 40 and 60, but 20g and 200g instead of Classic's 80g and 1,000g. Every mount listed.";
+const title = "WoW Forever mounts: level 40 & 60 cost (20g & 200g) and full list";
+const desc = "WoW Forever mount level and vendor cost: ride at level 40 for 20g (was 80g in Classic) and go swift at 60 for 200g (was 1,000g). Includes Skyborne Galestriders.";
 ---
 <Base {title} description={desc.slice(0, 165)} crumbs={[{ href: "/", label: "Home" }, { label: "Mounts" }]} {build}>
   <header class="pt-8 pb-6 border-b border-rule">
@@ -87,6 +88,8 @@ const desc = "WoW Forever mount level and cost from the beta client: still level
       training costs extra, and that price isn't in the client.
     </p>
   </section>
+
+  <AdBreak />
 
   <section class="py-8 border-t border-rule">
     <h2 class="text-[1.35rem] mb-1">Every race's mounts</h2>
@@ -158,8 +161,8 @@ const desc = "WoW Forever mount level and cost from the beta client: still level
 
   <section class="py-8 border-t border-rule">
     <p class="text-[0.85rem] text-ink-soft max-w-[70ch]">
-      Read from the Forever beta client (build {build}): every item the game files as a mount, its level and its
-      vendor price. Prices can change before launch. <a href="/tools/xp-calculator/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">How fast you'll get to 40 →</a>
+      Read from the WoW Forever client (build {build}): every item the game files as a mount, its level and its
+      vendor price. <a href="/tools/xp-calculator/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">How fast you'll get to 40 →</a>
     </p>
   </section>
 

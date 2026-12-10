@@ -28,6 +28,8 @@ the whole "horizontal progression" pitch.
 Short version: you earn points from achievements. Each character can spend **16** of them. That cap does
 more work than any single perk.
 
+Want to test a 16-point split right now? Open the [interactive Legacy perk calculator](/tools/legacy-calculator/) for exact per-rank tooltips and all 65 challenges.
+
 ## How to unlock it
 
 Three triggers. Whichever you hit first:

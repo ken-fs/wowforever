@@ -12,10 +12,40 @@ interface Props {
   crumbs?: { href?: string; label: string }[];
   /** 页面最后更新的 build 号 */
   build?: string;
+  /** 可选问答列表，传入即自动生成 FAQPage JSON-LD（页面已自带则别重复传） */
+  faq?: { q: string; a: string }[];
 }
-const { title, description, crumbs = [], build } = Astro.props;
+const { title, description, crumbs = [], build, faq = [] } = Astro.props;
 const canonical = new URL(Astro.url.pathname.replace(/\/$/, "") + "/", Astro.site).href;
 const fullTitle = title.includes("WoW Forever") ? title : `${title} — WoW Forever`;
+
+const breadcrumbLd = crumbs.length > 1
+  ? {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: crumbs.map((c, idx) => {
+        const itemUrl = c.href ? new URL(c.href, Astro.site).href : canonical;
+        return {
+          "@type": "ListItem",
+          position: idx + 1,
+          name: c.label,
+          item: itemUrl,
+        };
+      }),
+    }
+  : null;
+
+const faqLd = faq.length > 0
+  ? {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: faq.map((f) => ({
+        "@type": "Question",
+        name: f.q,
+        acceptedAnswer: { "@type": "Answer", text: f.a },
+      })),
+    }
+  : null;
 
 // GA 走同意门控（见 CookieConsent.astro）。没设这个变量 = 零 JS、无 cookie。
 const gaId = import.meta.env.PUBLIC_GA_ID as string | undefined;
@@ -43,6 +73,12 @@ const gaId = import.meta.env.PUBLIC_GA_ID as string | undefined;
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="theme-color" content="#0b0c0b" />
+    {breadcrumbLd && (
+      <script type="application/ld+json" is:inline set:html={JSON.stringify(breadcrumbLd)} />
+    )}
+    {faqLd && (
+      <script type="application/ld+json" is:inline set:html={JSON.stringify(faqLd)} />
+    )}
   </head>
   <body class="min-h-screen flex flex-col" data-ga={gaId}>
     <SiteHeader />

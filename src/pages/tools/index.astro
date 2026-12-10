@@ -9,9 +9,12 @@ const raceCount = [...new Set(combos.map((c) => c.race))].length;
 const talents = val(`SELECT COUNT(*) FROM talent_full`);
 const recipes = val(`SELECT COUNT(*) FROM recipe`);
 const xpBuffs = val(`SELECT COUNT(*) FROM xp_source WHERE kind <> 'rested' AND readable = 1`);
+const legacyPerks = val(`SELECT COUNT(*) FROM legacy_perk WHERE placeholder = 0`);
+const legacyChals = val(`SELECT COUNT(*) FROM legacy_challenge`);
+const hotfixDays = val(`SELECT COUNT(*) FROM hotfix`);
 const dungeons = count("dungeons");
 ---
-<Base title="WoW Forever tools — calculators and sortable data" description="Every World of Warcraft: Forever calculator and lookup table on this site, in one place. XP math, race and class combinations, talents and professions." crumbs={[{ href: "/", label: "Home" }, { label: "Tools" }]} {build}>
+<Base title="WoW Forever tools — talent & Legacy calculators and live tables" description="Every World of Warcraft: Forever calculator and lookup table in one place: talent trees, 16-point Legacy perk planner, XP buffs, racials, mounts and hotfixes." crumbs={[{ href: "/", label: "Home" }, { label: "Tools" }]} {build}>
   <header class="pt-8 pb-6 border-b border-rule">
     <h1 class="text-[2rem] leading-tight">Tools</h1>
     <p class="mt-3 max-w-[62ch] text-ink-soft leading-relaxed">
@@ -46,10 +49,13 @@ const dungeons = count("dungeons");
       </a>
 
       {[
-        { t: "Talent calculator", d: `All ${Number(talents).toLocaleString()} talents in their real spots for all nine classes. Plan a build, share the link.`, href: "/tools/talent-calculator/" },
+        { t: "Talent calculator", d: `All ${Number(talents).toLocaleString()} talents in their live spots for all nine classes. Plan a build, share the link.`, href: "/tools/talent-calculator/" },
+        { t: "Legacy perk calculator & challenges", d: `Spend your 16 account-wide Legacy points across ${legacyPerks} live perks in Adventure, Resourcefulness and Professions, and filter all ${legacyChals} challenges.`, href: "/tools/legacy-calculator/" },
+        { t: "All racials (incl. Priest racials)", d: `Every active and passive racial across ${raceCount} playable races, plus all 12 Priest-only racial spells.`, href: "/racials/" },
+        { t: "Live hotfixes", d: `${hotfixDays} official Blizzard hotfix updates since launch, filterable by class and system.`, href: "/hotfixes/" },
         { t: "Class changes vs Classic", d: "Every talent and every spell's top rank next to its Classic version, class by class.", href: "/changes/" },
-        { t: "Mounts", d: "Mount level and vendor price for every mount in the client, next to Classic's.", href: "/mounts/" },
-        { t: "Professions & recipes", d: `${Number(recipes).toLocaleString()} recipes with their reagents.`, href: "/professions/" },
+        { t: "Mounts", d: "Mount level and vendor price (20g at 40, 200g at 60) for every mount in the client, next to Classic's.", href: "/mounts/" },
+        { t: "Professions & recipes", d: `${Number(recipes).toLocaleString()} recipes with their reagents, passive bonuses and camp items.`, href: "/professions/" },
       ].map((x) => (
         <a href={x.href} class="block tile p-5 hover:border-rust transition-colors">
           <div class="flex flex-wrap items-baseline gap-3">

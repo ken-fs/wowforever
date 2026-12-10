@@ -1,0 +1,534 @@
+---
+import AdBreak from "../../components/AdBreak.astro";
+import Base from "../../layouts/Base.astro";
+import { all, val } from "../../data/db.ts";
+
+const build = val(`SELECT value FROM meta WHERE key='build'`);
+const cap = Number(val(`SELECT value FROM meta WHERE key='legacy_cap'`) ?? 16);
+
+const perkRows = all(
+  `SELECT tree_id, tree_name, tree_order, tree_icon, ord, name, row, col, max_ranks, ranks, gate, req, placeholder, icon
+     FROM legacy_perk ORDER BY tree_order, row, col`,
+);
+const challenges = all(
+  `SELECT ord, category, name, description, points FROM legacy_challenge ORDER BY ord`,
+);
+
+const treeNames = [...new Set(perkRows.map((p) => p.tree_name))];
+const trees = treeNames.map((tName) => {
+  const rows = perkRows.filter((p) => p.tree_name === tName);
+  return {
+    name: tName,
+    icon: rows[0]?.tree_icon ?? null,
+    perks: rows.map((r) => ({
+      n: r.name,
+      r: r.row,
+      c: r.col,
+      m: r.max_ranks,
+      d: JSON.parse(r.ranks) as string[],
+      g: r.gate,
+      req: r.req,
+      ph: Boolean(r.placeholder),
+      ic: r.icon,
+    })),
+  };
+});
+
+// 计算前置连线 [treeIdx, preIdx, depIdx]
+const edges: [number, number, number][] = [];
+trees.forEach((tr, ti) => {
+  tr.perks.forEach((p, bi) => {
+    if (!p.req) return;
+    const ai = tr.perks.findIndex((x) => x.n === p.req);
+    if (ai >= 0) edges.push([ti, ai, bi]);
+  });
+});
+
+const livePerkCount = perkRows.filter((p) => !p.placeholder).length;
+const totalChallengePts = challenges.reduce((s, c) => s + Number(c.points), 0);
+const categories = [...new Set(challenges.map((c) => c.category))];
+
+const PITCH = 64, ICON = 46, COLS = 4, ROWS = 4;
+const W = COLS * PITCH, H = ROWS * PITCH;
+const cx = (c: number) => (c - 1) * PITCH + PITCH / 2;
+const cy = (r: number) => (r - 1) * PITCH + PITCH / 2;
+const calcData = { cap, trees, edges };
+
+const faq = [
+  {
+    q: "What is the Legacy point cap in WoW Forever?",
+    a: `At launch, each character can spend up to ${cap} Legacy points across the three trees (Adventure, Resourcefulness and Professions), even though your account can earn up to ${totalChallengePts} points across all ${challenges.length} Legacy challenges.`,
+  },
+  {
+    q: "Are Legacy points shared across your account?",
+    a: "Yes. Legacy points earned from challenges are Battle.net account-wide across all non-Hardcore characters, and every character gets its own independent 16-point pool to spend.",
+  },
+  {
+    q: "How do you unlock the Legacy tree in WoW Forever?",
+    a: "Hit any one of three triggers on your account: reach level 25 on a character, reach 150 skill in a non-gathering primary profession, or explore the full world map. Once unlocked, press Y to open the Legacy interface.",
+  },
+  {
+    q: "How do column gates work in the Legacy calculator?",
+    a: "Unlike class talent trees that unlock top to bottom, Legacy trees unlock left to right: column 1 perks need 0 points, column 2 perks require 5 points invested in that tree, and column 3 capstones (Frequent Flier, Reagent Economy, Dedicated Study) require 10 points in that tree plus their connected prerequisite maxed.",
+  },
+];
+
+const title = `WoW Forever Legacy Talent Calculator (${cap}-Point Planner & 65 Challenges)`;
+const desc = `Interactive WoW Forever Legacy calculator: plan your ${cap} points across Adventure, Resourcefulness & Professions, read rank tooltips and browse all ${challenges.length} challenges.`;
+---
+<Base
+  {title}
+  description={desc.slice(0, 165)}
+  crumbs={[{ href: "/", label: "Home" }, { href: "/tools/", label: "Tools" }, { label: "Legacy calculator" }]}
+  {build}
+  {faq}
+>
+  <header class="pt-8 pb-6 border-b border-rule">
+    <div class="flex flex-wrap gap-2 mb-3">
+      <span class="tag">{cap}-point spend cap</span>
+      <span class="tag">{livePerkCount} active perks · 3 trees</span>
+      <span class="tag">{challenges.length} challenges ({totalChallengePts} pts)</span>
+    </div>
+    <h1 class="text-[2rem] sm:text-[2.4rem] leading-tight max-w-[26ch]">WoW Forever Legacy perk calculator</h1>
+    <p class="mt-3 max-w-[68ch] text-ink-soft leading-relaxed">
+      Every non-Hardcore character on your account gets the same pool of Legacy points and can spend up to{" "}
+      <strong>{cap} points</strong> at launch. Trees unlock <strong>left to right</strong> (column 2 needs 5 points in
+      that tree; column 3 needs 10). Need system mechanics first? Read the{" "}
+      <a href="/guides/legacy-system/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Legacy System guide →</a>
+    </p>
+  </header>
+
+  <section class="py-8" id="legacy-calculator">
+    <div class="lcalc" data-lcalc>
+      <div class="flex flex-wrap items-end justify-between gap-4 mb-4">
+        <div class="flex flex-wrap gap-x-7 gap-y-2 items-end">
+          <div>
+            <p class="text-[0.72rem] font-semibold text-ink-faint">Points left</p>
+            <p class="font-mono text-[1.6rem] text-rust leading-none mt-1" data-left>{cap}</p>
+          </div>
+          <div>
+            <p class="text-[0.72rem] font-semibold text-ink-faint">Tree split</p>
+            <p class="font-mono text-[1.6rem] leading-none mt-1" data-split>0/0/0</p>
+          </div>
+          <div>
+            <p class="text-[0.72rem] font-semibold text-ink-faint">Spent</p>
+            <p class="font-mono text-[1.6rem] leading-none mt-1"><span data-spent-total>0</span>/{cap}</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="lc-btn" data-preset="leveling" title="Well Rested 5, Talented 5, Field Guide 3, Frequent Flier 1, Gourmand 2">Leveling preset</button>
+          <button type="button" class="lc-btn" data-preset="crafting" title="Working Overtime 5, Bountiful Harvest 5, Dedicated Study 1, Bartering 2, Performance Bonus 3">Crafter preset</button>
+          <button type="button" class="lc-btn" data-reset>Reset</button>
+          <button type="button" class="btn-ember" data-copy>Copy build link</button>
+        </div>
+      </div>
+
+      <div class="tile p-5 mb-6 min-h-[7rem]" data-info aria-live="polite">
+        <p class="text-[0.9rem] text-ink-soft">
+          <span class="hidden sm:inline">Click a perk to add a point, right-click or Shift+click to remove one.</span>
+          <span class="sm:hidden">Tap a perk to add a point, or tap its − badge to take one back.</span>{" "}
+          Column 2 opens at 5 points in a tree; column 3 opens at 10 points. Slots marked <strong>?</strong> are Blizzard's future placeholders.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap gap-x-8 gap-y-8 justify-center lg:justify-between">
+        {trees.map((tree, t) => (
+          <div class="lc-tree tile p-4" data-tree={t}>
+            <div class="flex items-center justify-between mb-2" style={`width:${W}px`}>
+              <div class="flex items-center gap-2">
+                {tree.icon && <img src={`/icons/talents/${tree.icon}.jpg`} alt="" width="24" height="24" class="rounded-[4px] border border-rule-hard" />}
+                <h2 class="font-serif text-[1.08rem]">{tree.name}</h2>
+              </div>
+              <span class="font-mono text-[0.85rem] text-ink-faint"><span data-spent={t}>0</span> pts</span>
+            </div>
+            <div class="grid grid-cols-4 text-center font-mono text-[0.66rem] text-ink-faint mb-1" style={`width:${W}px`}>
+              <span>0+</span><span>5+ pts</span><span>10+ pts</span><span>future</span>
+            </div>
+            <div class="relative" style={`width:${W}px;height:${H}px`}>
+              <svg class="absolute inset-0 pointer-events-none" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+                {edges.filter((e) => e[0] === t).map(([, a, b]) => {
+                  const p = tree.perks[a], q = tree.perks[b];
+                  const sameRow = p.r === q.r;
+                  const x1 = cx(p.c), y1 = cy(p.r), x2 = cx(q.c), y2 = cy(q.r);
+                  const ex = sameRow ? x2 - Math.sign(x2 - x1) * (ICON / 2 + 4) : x2;
+                  const ey = sameRow ? y2 : y2 - Math.sign(y2 - y1) * (ICON / 2 + 4);
+                  const path = sameRow || p.c === q.c
+                    ? `M${x1},${y1} L${ex},${ey}`
+                    : `M${x1},${y1} L${x2},${y1} L${ex},${ey}`;
+                  return <path d={path} class="lc-arrow" data-edge={`${a}-${b}`} marker-end={`url(#lc-head-${t})`} />;
+                })}
+                <defs>
+                  <marker id={`lc-head-${t}`} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                    <path d="M0,0 L8,4 L0,8 z" fill="#3a3f3a" />
+                  </marker>
+                  <marker id={`lc-head-on-${t}`} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                    <path d="M0,0 L8,4 L0,8 z" fill="#e2a35f" />
+                  </marker>
+                </defs>
+              </svg>
+
+              {tree.perks.map((x, i) => (
+                <div class="lc-cell absolute" style={`left:${cx(x.c) - ICON / 2}px;top:${cy(x.r) - ICON / 2}px`} data-cell={`${t}-${i}`}>
+                  <button
+                    type="button"
+                    class="lc-perk"
+                    data-t={t}
+                    data-i={i}
+                    data-ph={x.ph ? "1" : undefined}
+                    aria-label={x.ph ? "Future placeholder slot" : `${x.n}, 0 of ${x.m}`}
+                  >
+                    {x.ph ? (
+                      <span class="lc-fallback text-ink-faint">?</span>
+                    ) : x.ic ? (
+                      <img src={`/icons/talents/${x.ic}.jpg`} alt="" width={ICON} height={ICON} loading="lazy" decoding="async" />
+                    ) : (
+                      <span class="lc-fallback">{x.n.slice(0, 2)}</span>
+                    )}
+                    {!x.ph && <span class="lc-rank" data-rank>0/{x.m}</span>}
+                  </button>
+                  {!x.ph && (
+                    <button type="button" class="lc-minus" data-minus data-t={t} data-i={i} aria-label={`Remove a point from ${x.n}`}>−</button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <script type="application/json" data-lcalc-data set:html={JSON.stringify(calcData)}></script>
+    </div>
+  </section>
+
+  <AdBreak />
+
+  <section class="py-8 border-t border-rule">
+    <h2 class="text-[1.4rem] mb-2">All {livePerkCount} Legacy perks &amp; max-rank numbers</h2>
+    <p class="text-[0.9rem] text-ink-soft mb-6 max-w-[68ch]">
+      Full tooltip reference for every active Legacy perk in the game client so you can compare exact values side by side.
+    </p>
+    <div class="space-y-8">
+      {trees.map((tr) => (
+        <div>
+          <h3 class="font-serif text-[1.2rem] mb-3">{tr.name} tree</h3>
+          <table class="data">
+            <thead>
+              <tr><th>Perk</th><th class="w-20">Ranks</th><th class="w-28">Unlock gate</th><th>Max-rank effect</th></tr>
+            </thead>
+            <tbody>
+              {tr.perks.filter((p) => !p.ph).map((p) => (
+                <tr>
+                  <td class="font-medium whitespace-nowrap">{p.n}</td>
+                  <td class="font-mono text-ink-faint">{p.m}</td>
+                  <td class="font-mono text-[0.8rem] text-ink-faint">
+                    {p.g ? `${p.g} pts` : "0 pts"}{p.req ? ` + ${p.req}` : ""}
+                  </td>
+                  <td class="text-[0.87rem] text-ink-soft">{p.d.at(-1) ?? "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="py-8 border-t border-rule" id="challenges">
+    <div class="flex flex-wrap items-end justify-between gap-4 mb-4">
+      <div>
+        <h2 class="text-[1.4rem]">All {challenges.length} Legacy challenges ({totalChallengePts} total points)</h2>
+        <p class="text-[0.88rem] text-ink-soft mt-0.5">
+          Completing any challenge once adds its points to every non-Hardcore character on your account.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-1.5" id="chal-cats">
+        <button type="button" data-cat="all" class="lc-pill lc-on">All ({challenges.length})</button>
+        {categories.map((cat) => {
+          const cnt = challenges.filter((c) => c.category === cat).length;
+          return <button type="button" data-cat={cat} class="lc-pill">{cat} ({cnt})</button>;
+        })}
+      </div>
+    </div>
+
+    <table class="data">
+      <thead>
+        <tr><th>Challenge</th><th class="hidden sm:table-cell">Category</th><th>Requirement</th><th class="text-right w-16">Pts</th></tr>
+      </thead>
+      <tbody id="chal-rows">
+        {challenges.map((c) => (
+          <tr data-chal-cat={c.category}>
+            <td class="font-medium">{c.name}</td>
+            <td class="hidden sm:table-cell text-[0.82rem] text-ink-faint whitespace-nowrap">{c.category}</td>
+            <td class="text-[0.87rem] text-ink-soft">{c.description}</td>
+            <td class="text-right font-mono text-rust">+{c.points}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="py-8 border-t border-rule max-w-[72ch]">
+    <h2 class="text-[1.3rem] mb-4">Questions people ask</h2>
+    <div class="space-y-5">
+      {faq.map((f) => (
+        <div>
+          <h3 class="font-serif text-[1.03rem]">{f.q}</h3>
+          <p class="text-[0.9rem] text-ink-soft leading-relaxed mt-1">{f.a}</p>
+        </div>
+      ))}
+    </div>
+    <p class="mt-6 text-[0.8rem] text-ink-faint">
+      Legacy perk tooltips, gates and challenge descriptions from{" "}
+      <a href="https://talentsforever.com/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Talents Forever</a>'s
+      client data export (<a href="https://creativecommons.org/licenses/by/4.0/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">CC BY 4.0</a>)
+      and Blizzard's official Legacy System overview.
+    </p>
+  </section>
+
+  <style>
+    .lc-btn {
+      border: 1px solid var(--color-rule-hard); padding: 0.55rem 0.9rem; font-size: 0.84rem; font-weight: 600;
+      background: var(--color-card); border-radius: 10px; cursor: pointer;
+    }
+    .lc-btn:hover { border-color: var(--color-rust); color: var(--color-ember-lite); }
+    .lc-cell { width: 46px; height: 46px; }
+    .lc-perk {
+      position: relative; display: block; width: 46px; height: 46px; padding: 0;
+      border: 2px solid var(--color-rule-hard); background: var(--color-paper-edge); cursor: pointer; border-radius: 8px; overflow: visible;
+      transition: border-color .15s, filter .15s, opacity .15s;
+    }
+    .lc-perk[data-ph="1"] { cursor: default; opacity: .3; border-style: dashed; }
+    .lc-perk img, .lc-fallback { display: block; width: 42px; height: 42px; border-radius: 6px; }
+    .lc-fallback { line-height: 42px; text-align: center; font-family: var(--font-mono, monospace); font-size: .9rem; }
+    .lc-perk[data-state="locked"] { filter: grayscale(1); opacity: .45; }
+    .lc-perk[data-state="open"] { border-color: var(--color-ink-faint); }
+    .lc-perk[data-state="part"] { border-color: var(--color-moss); box-shadow: 0 0 14px -6px color-mix(in srgb, var(--color-moss) 80%, transparent); }
+    .lc-perk[data-state="max"] { border-color: var(--color-ochre); box-shadow: 0 0 18px -4px color-mix(in srgb, var(--color-ochre) 70%, transparent); }
+    .lc-perk:focus-visible { outline: 2px solid var(--color-rust); outline-offset: 2px; }
+    .lc-rank {
+      position: absolute; right: -7px; bottom: -7px; font: 600 .62rem/1 var(--font-mono, monospace);
+      background: var(--color-ink); color: var(--color-paper); padding: 2px 3px; border-radius: 3px;
+    }
+    .lc-perk[data-state="locked"] .lc-rank { background: var(--color-ink-faint); }
+    .lc-perk[data-state="max"] .lc-rank { background: var(--color-ochre); }
+    .lc-minus {
+      position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; line-height: 16px;
+      font-size: .8rem; background: var(--color-card); border: 1px solid var(--color-rule-hard);
+      display: none; padding: 0; border-radius: 4px;
+    }
+    .lc-cell[data-has] .lc-minus { display: block; }
+    @media (hover: hover) { .lc-cell[data-has] .lc-minus { display: none; } }
+    .lc-arrow { fill: none; stroke: var(--color-rule-hard); stroke-width: 2.5; }
+    .lc-arrow[data-on] { stroke: var(--color-ochre); }
+    .lc-pill {
+      border: 1px solid var(--color-rule-hard); background: var(--color-card); color: var(--color-ink-soft);
+      border-radius: 999px; padding: 0.3rem 0.75rem; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+    }
+    .lc-pill:hover { border-color: var(--color-rust); color: var(--color-ink); }
+    .lc-pill.lc-on { border-color: var(--color-rust); color: var(--color-ink); background: color-mix(in srgb, var(--color-rust) 16%, var(--color-card)); }
+  </style>
+
+  <script is:inline>
+  (() => {
+    const root = document.querySelector("[data-lcalc]");
+    if (!root) return;
+    const D = JSON.parse(root.querySelector("[data-lcalc-data]").textContent);
+    const T = D.trees;
+    const pts = T.map((t) => t.perks.map(() => 0));
+    const pre = T.map((t) => t.perks.map(() => []));
+    const dep = T.map((t) => t.perks.map(() => []));
+    for (const [t, a, b] of D.edges) { pre[t][b].push(a); dep[t][a].push(b); }
+
+    const $ = (s) => root.querySelector(s);
+    const total = () => pts.flat().reduce((a, b) => a + b, 0);
+    const spent = (t) => pts[t].reduce((a, b) => a + b, 0);
+    const belowGate = (t, gate) => T[t].perks.reduce((a, x, i) => a + (x.g < gate ? pts[t][i] : 0), 0);
+    const maxed = (t, i) => pts[t][i] >= T[t].perks[i].m;
+
+    function canAdd(t, i) {
+      const x = T[t].perks[i];
+      if (x.ph) return false;
+      return total() < D.cap && pts[t][i] < x.m && spent(t) >= x.g && pre[t][i].every((a) => maxed(t, a));
+    }
+
+    function treeValid(t) {
+      // 检查树内所有已点 perk 的 gate 和前置是否满足（防撤回低阶点导致高阶悬空）
+      return T[t].perks.every((x, j) => {
+        if (!pts[t][j]) return true;
+        if (x.g > 0 && belowGate(t, x.g) < x.g && spent(t) - pts[t][j] < x.g) return false;
+        return pre[t][j].every((a) => maxed(t, a));
+      });
+    }
+
+    function canRemove(t, i) {
+      if (!pts[t][i]) return false;
+      if (dep[t][i].some((b) => pts[t][b] > 0)) return false;
+      pts[t][i]--;
+      const ok = treeValid(t);
+      pts[t][i]++;
+      return ok;
+    }
+
+    function why(t, i) {
+      const x = T[t].perks[i];
+      if (x.ph) return "Placeholder slot reserved by Blizzard for a future update.";
+      if (pts[t][i] >= x.m) return "";
+      const lack = x.g - spent(t);
+      if (lack > 0) return `Needs ${x.g} points in ${T[t].name} (${lack} more).`;
+      const miss = pre[t][i].filter((a) => !maxed(t, a)).map((a) => T[t].perks[a].n);
+      if (miss.length) return `Needs ${miss.join(" and ")} maxed first.`;
+      if (total() >= D.cap) return `Character spend cap reached (${D.cap}/${D.cap}).`;
+      return "";
+    }
+
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    let shown = null;
+
+    function info(t, i) {
+      shown = [t, i];
+      const x = T[t].perks[i], p = pts[t][i], w = why(t, i);
+      if (x.ph) {
+        $("[data-info]").innerHTML =
+          `<p class="font-serif text-[1.08rem]">Locked placeholder slot</p>` +
+          `<p class="text-[0.88rem] text-ink-soft mt-1">${esc(w)}</p>`;
+        return;
+      }
+      const cur = p > 0 ? x.d[p - 1] : null, next = p < x.m ? x.d[p] : null;
+      $("[data-info]").innerHTML =
+        `<div class="flex flex-wrap items-baseline gap-x-3"><p class="font-serif text-[1.1rem]">${esc(x.n)}</p>` +
+        `<p class="font-mono text-[0.8rem] text-ink-faint">Rank ${p}/${x.m} · ${esc(T[t].name)}${x.g ? ` · ${x.g}+ gate` : ""}</p></div>` +
+        (cur ? `<p class="text-[0.9rem] mt-1.5"><span class="font-mono text-[0.72rem] text-ink-faint mr-1.5">Now</span>${esc(cur)}</p>` : "") +
+        (next ? `<p class="text-[0.9rem] mt-1 ${cur ? "text-ink-soft" : ""}"><span class="font-mono text-[0.72rem] text-ink-faint mr-1.5">${p ? "Next rank" : "Rank 1"}</span>${esc(next)}</p>` : "") +
+        (w ? `<p class="text-[0.82rem] text-rust mt-1.5">${esc(w)}</p>` : "");
+    }
+
+    function render() {
+      const tot = total();
+      $("[data-left]").textContent = D.cap - tot;
+      $("[data-spent-total]").textContent = tot;
+      $("[data-split]").textContent = T.map((_, t) => spent(t)).join("/");
+      T.forEach((tree, t) => {
+        root.querySelector(`[data-spent="${t}"]`).textContent = spent(t);
+        tree.perks.forEach((x, i) => {
+          const cell = root.querySelector(`[data-cell="${t}-${i}"]`);
+          const btn = cell.querySelector(".lc-perk");
+          if (x.ph) return;
+          const p = pts[t][i];
+          btn.dataset.state = p >= x.m ? "max" : p > 0 ? "part" : canAdd(t, i) ? "open" : "locked";
+          const rk = btn.querySelector("[data-rank]");
+          if (rk) rk.textContent = `${p}/${x.m}`;
+          btn.setAttribute("aria-label", `${x.n}, ${p} of ${x.m}`);
+          cell.toggleAttribute("data-has", p > 0);
+        });
+      });
+      for (const [t, a, b] of D.edges) {
+        const el = root.querySelector(`[data-tree="${t}"] [data-edge="${a}-${b}"]`);
+        if (!el) continue;
+        el.toggleAttribute("data-on", maxed(t, a));
+        el.setAttribute("marker-end", `url(#lc-head-${maxed(t, a) ? "on-" : ""}${t})`);
+      }
+      const code = pts.map((r) => r.join("").replace(/0+$/, "")).join("-").replace(/-+$/, "");
+      if (tot || /^#l=/.test(location.hash)) {
+        history.replaceState(null, "", tot ? `#l=${code}` : location.pathname + location.search);
+      }
+      if (shown) info(...shown);
+    }
+
+    function applyPlan(plan) {
+      pts.forEach((r) => r.fill(0));
+      for (const [tName, pName, count] of plan) {
+        const ti = T.findIndex((x) => x.name === tName);
+        if (ti < 0) continue;
+        const pi = T[ti].perks.findIndex((x) => x.n === pName);
+        if (pi < 0) continue;
+        for (let k = 0; k < count; k++) if (canAdd(ti, pi)) pts[ti][pi]++;
+      }
+      render();
+    }
+
+    const PRESETS = {
+      leveling: [
+        ["Adventure", "Well Rested", 5],
+        ["Adventure", "Talented", 5],
+        ["Adventure", "Field Guide", 3],
+        ["Adventure", "Frequent Flier", 1],
+        ["Resourcefulness", "The Quick and the Dead", 2],
+      ],
+      crafting: [
+        ["Professions", "Working Overtime", 5],
+        ["Professions", "Bountiful Harvest", 5],
+        ["Professions", "Bartering", 2],
+        ["Professions", "Dedicated Study", 1],
+        ["Professions", "Performance Bonus", 3],
+      ],
+    };
+
+    function add(t, i) { if (canAdd(t, i)) { pts[t][i]++; render(); } info(t, i); }
+    function remove(t, i) { if (canRemove(t, i)) { pts[t][i]--; render(); } info(t, i); }
+
+    root.addEventListener("click", (e) => {
+      const pr = e.target.closest("[data-preset]");
+      if (pr) {
+        const list = PRESETS[pr.dataset.preset];
+        if (list) applyPlan(list);
+        return;
+      }
+      const m = e.target.closest("[data-minus]");
+      if (m) { remove(+m.dataset.t, +m.dataset.i); return; }
+      const b = e.target.closest(".lc-perk");
+      if (!b) return;
+      (e.shiftKey ? remove : add)(+b.dataset.t, +b.dataset.i);
+    });
+    root.addEventListener("contextmenu", (e) => {
+      const b = e.target.closest(".lc-perk");
+      if (!b) return;
+      e.preventDefault();
+      remove(+b.dataset.t, +b.dataset.i);
+    });
+    root.addEventListener("mouseover", (e) => {
+      const b = e.target.closest(".lc-perk");
+      if (b) info(+b.dataset.t, +b.dataset.i);
+    });
+    root.addEventListener("focusin", (e) => {
+      const b = e.target.closest(".lc-perk");
+      if (b) info(+b.dataset.t, +b.dataset.i);
+    });
+    $("[data-reset]").addEventListener("click", () => { pts.forEach((r) => r.fill(0)); shown = null; render(); });
+    $("[data-copy]").addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      try { await navigator.clipboard.writeText(location.href); btn.textContent = "Copied"; }
+      catch { btn.textContent = "Copy the address bar"; }
+      setTimeout(() => (btn.textContent = "Copy build link"), 1800);
+    });
+
+    const m = /#l=([0-9-]+)/.exec(location.hash);
+    if (m) {
+      const parts = m[1].split("-");
+      let progress = true;
+      while (progress) {
+        progress = false;
+        T.forEach((tree, t) => tree.perks.forEach((x, i) => {
+          const want = Math.min(x.m, +(parts[t]?.[i] ?? 0));
+          while (pts[t][i] < want && canAdd(t, i)) { pts[t][i]++; progress = true; }
+        }));
+      }
+    }
+    render();
+
+    // 挑战分类筛选
+    const catBar = document.getElementById("chal-cats");
+    const chalRows = document.querySelectorAll("#chal-rows tr[data-chal-cat]");
+    if (catBar) {
+      catBar.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-cat]");
+        if (!btn) return;
+        const cat = btn.dataset.cat;
+        catBar.querySelectorAll("button[data-cat]").forEach((b) => b.classList.toggle("lc-on", b === btn));
+        chalRows.forEach((r) => {
+          r.style.display = cat === "all" || r.dataset.chalCat === cat ? "" : "none";
+        });
+      });
+    }
+  })();
+  </script>
+</Base>

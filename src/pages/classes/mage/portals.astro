@@ -1,4 +1,5 @@
 ---
+import AdBreak from "../../../components/AdBreak.astro";
 import Base from "../../../layouts/Base.astro";
 import { all, val } from "../../../data/db.ts";
 
@@ -12,54 +13,108 @@ const spells = all(
 );
 const teleports = spells.filter((s) => s.name.startsWith("Teleport:"));
 const portals = spells.filter((s) => s.name.startsWith("Portal:"));
-const city = (n) => n.replace(/^(Teleport|Portal): /, "");
+const city = (n: string) => n.replace(/^(Teleport|Portal): /, "");
 const ALLIANCE = new Set(["Stormwind", "Ironforge", "Darnassus"]);
 const HORDE = new Set(["Orgrimmar", "Undercity", "Thunder Bluff"]);
-// Dalaran：文件里只挂了 Alliance 种族（和 Teleport: Stormwind 同一份名单），文件里还有两个同名法术
-// 没挂上种族，可能是 Horde 版 —— 没确认前不写「两边都有」
-const side = (n) => (ALLIANCE.has(city(n)) ? "Alliance" : HORDE.has(city(n)) ? "Horde" : "Alliance, per the files");
+// Dalaran：客户端主词条只挂了 Alliance 种族（和 Teleport: Stormwind 同一份名单），另有两条无种族掩码的同名法术
+const side = (n: string) => (ALLIANCE.has(city(n)) ? "Alliance" : HORDE.has(city(n)) ? "Horde" : "Alliance (per client mask)");
 const newOnes = spells.filter((s) => s.classic_status === "new");
-const money = (c) => (c == null ? "—" : c >= 10000 ? `${c / 10000}g` : c >= 100 ? `${c / 100}s` : `${c}c`);
-const rune = (list) => list.find((s) => s.item);
+const money = (c: number | null) => (c == null ? "—" : c >= 10000 ? `${c / 10000}g` : c >= 100 ? `${c / 100}s` : `${c}c`);
+const tpRune = teleports.find((s) => s.item);
+const ptRune = portals.find((s) => s.item);
+const dalaranLevel = newOnes[0]?.level ?? 50;
 
-const title = "WoW Forever mage portals and teleports: levels, runes, Dalaran";
-const desc = `Every mage teleport and portal in WoW Forever: the level you learn each one, the rune it costs, and the new Teleport: Dalaran${newOnes.length ? " at level " + newOnes[0].level : ""}. From the beta client.`;
+const faq = [
+  {
+    q: "Is there a Mage Portal to Dalaran in WoW Forever?",
+    a: `No. WoW Forever only includes the personal spell Teleport: Dalaran (learned at level ${dalaranLevel}), which moves just the Mage. There is no group Portal: Dalaran in the game client.`,
+  },
+  {
+    q: "What level do Mages get teleports and portals in WoW Forever?",
+    a: `Self teleports unlock at level 20 (Stormwind, Ironforge, Orgrimmar, Undercity) and level 30 (Darnassus, Thunder Bluff), plus Teleport: Dalaran at level ${dalaranLevel}. Group portals unlock at level 40 (Stormwind, Ironforge, Orgrimmar, Undercity) and level 50 (Darnassus, Thunder Bluff).`,
+  },
+  {
+    q: "Where do Mages train portals and teleports in WoW Forever?",
+    a: "Regular Mage class trainers don't sell travel spells. You learn each city's teleport and portal from the Portal Trainer standing inside that specific capital city.",
+  },
+  {
+    q: "What reagents do Mage teleports and portals cost?",
+    a: `Each self teleport consumes 1 ${tpRune?.item ?? "Rune of Teleportation"} (${tpRune ? money(tpRune.price) : "10s"} at Reagent Vendors). Each group portal consumes 1 ${ptRune?.item ?? "Rune of Portals"} (${ptRune ? money(ptRune.price) : "20s"} at Reagent Vendors).`,
+  },
+  {
+    q: "Can Horde Mages learn Teleport: Dalaran?",
+    a: "In the client files, the main Teleport: Dalaran spell entry carries the Alliance race mask (matching Teleport: Stormwind). Two extra Teleport: Dalaran spell IDs sit in the files with no race mask attached, so Horde availability isn't confirmed from client data alone.",
+  },
+];
+
+const title = `WoW Forever Mage Portals & Teleports: Levels, Dalaran (${dalaranLevel}) & Trainers`;
+const desc = `All Mage teleports (levels 20 & 30) and portals (40 & 50) in WoW Forever: Teleport: Dalaran at ${dalaranLevel}, why there is no Portal: Dalaran, rune costs & Portal Trainers.`;
 ---
 <Base {title} description={desc.slice(0, 165)} crumbs={[
   { href: "/", label: "Home" },
   { href: "/classes/", label: "Classes" },
   { href: "/classes/mage/", label: "Mage" },
   { label: "Portals and teleports" },
-]} {build}>
+]} {build} {faq}>
   <header class="pt-8 pb-6 border-b border-rule">
-    <p class="tag mb-3">Mage</p>
-    <h1 class="text-[2rem] sm:text-[2.4rem] leading-tight max-w-[24ch]">Mage portals and teleports in WoW Forever</h1>
-    <div class="mt-4 max-w-[66ch] text-ink-soft leading-relaxed space-y-2">
-      <p><strong>Short version.</strong> Teleports at 20 and 30, portals at 40 and 50, same as Classic.{" "}
-        {newOnes.length > 0 && <>The one new spell is <strong>{newOnes.map((s) => s.name).join(", ")}</strong>, at level {newOnes[0].level}.</>}</p>
-      <p>Teleports take you. Portals take your group. Each cast eats one rune.</p>
-      <p><strong>Is there a mage portal to Dalaran?</strong> No. The beta files only have <span class="font-mono">Teleport: Dalaran</span>, which moves just you. There's no group <span class="font-mono">Portal: Dalaran</span>.</p>
+    <div class="flex flex-wrap gap-2 mb-3">
+      <span class="tag">Mage travel spells</span>
+      <span class="tag">{teleports.length} teleports · {portals.length} portals</span>
+      {newOnes.length > 0 && <span class="tag">Dalaran at level {dalaranLevel}</span>}
+    </div>
+    <h1 class="text-[2rem] sm:text-[2.4rem] leading-tight max-w-[26ch]">WoW Forever Mage portals, teleports &amp; Dalaran</h1>
+    <div class="mt-4 max-w-[68ch] text-ink-soft leading-relaxed space-y-2.5">
+      <p>
+        <strong>Short answer:</strong> Mages learn personal <strong>Teleports at levels 20 and 30</strong> and group{" "}
+        <strong>Portals at levels 40 and 50</strong> — both from city <strong>Portal Trainers</strong>, not regular class trainers.
+      </p>
+      <p>
+        <strong>What about Dalaran?</strong> Forever adds <strong>Teleport: Dalaran at level {dalaranLevel}</strong> (personal cast only).
+        There is <strong>no group Portal: Dalaran</strong> in the live client, so Mages cannot open a Dalaran portal for party members.
+      </p>
+    </div>
+
+    <div class="mt-6 grid gap-4 grid-cols-2 sm:grid-cols-4">
+      <div class="border-t-2 border-rule-hard pt-2.5">
+        <p class="font-serif text-[1.75rem] tracking-[-0.04em]">20 / 30</p>
+        <p class="text-[0.82rem] text-ink-soft">city Teleport levels</p>
+      </div>
+      <div class="border-t-2 border-rule-hard pt-2.5">
+        <p class="font-serif text-[1.75rem] tracking-[-0.04em]">40 / 50</p>
+        <p class="text-[0.82rem] text-ink-soft">group Portal levels</p>
+      </div>
+      <div class="border-t-2 border-rust pt-2.5">
+        <p class="font-serif text-[1.75rem] tracking-[-0.04em] text-rust">Lv {dalaranLevel}</p>
+        <p class="text-[0.82rem] text-ink-soft">Teleport: Dalaran (self only)</p>
+      </div>
+      <div class="border-t-2 border-rule-hard pt-2.5">
+        <p class="font-serif text-[1.75rem] tracking-[-0.04em]">{tpRune ? money(tpRune.price) : "10s"} / {ptRune ? money(ptRune.price) : "20s"}</p>
+        <p class="text-[0.82rem] text-ink-soft">rune cost per cast</p>
+      </div>
     </div>
   </header>
 
+  <AdBreak />
+
   <section class="py-8 grid gap-10 lg:grid-cols-2">
-    {[["Teleports", teleports], ["Portals", portals]].map(([label, list]) => (
+    {([["Personal Teleports (self only)", teleports, tpRune], ["Group Portals (party & raid)", portals, ptRune]] as const).map(([label, list, rune]) => (
       <div>
         <h2 class="text-[1.35rem] mb-1">{label}</h2>
-        {rune(list) && (
+        {rune && (
           <p class="text-[0.85rem] text-ink-faint mb-3">
-            Costs {rune(list).count} {rune(list).item} per cast ({money(rune(list).price)} each at the vendor).
+            Reagent: {rune.count} × <strong class="text-ink-soft">{rune.item}</strong> ({money(rune.price)} each from Reagent Vendors; reduced by the{" "}
+            <a href="/tools/legacy-calculator/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Bartering / Reagent Economy Legacy perks</a>).
           </p>
         )}
         <table class="data">
-          <thead><tr><th class="w-14">Level</th><th>Spell</th><th>Faction</th></tr></thead>
+          <thead><tr><th class="w-14">Level</th><th>Destination &amp; Spell</th><th>Faction</th></tr></thead>
           <tbody>
             {list.map((s) => (
               <tr>
                 <td class="font-mono text-ink-faint align-top">{s.level}</td>
                 <td class="align-top">
-                  {s.name}
-                  {s.classic_status === "new" && <span class="ml-1.5 text-[0.62rem] font-semibold border border-rust text-rust px-1">new</span>}
+                  <span class="font-medium">{s.name}</span>
+                  {s.classic_status === "new" && <span class="ml-1.5 text-[0.62rem] font-semibold border border-rust text-rust px-1">new in Forever</span>}
                   {s.description && <span class="block text-[0.8rem] text-ink-soft mt-0.5">{s.description}</span>}
                 </td>
                 <td class="align-top text-[0.85rem] text-ink-faint">{side(s.name)}</td>
@@ -71,23 +126,44 @@ const desc = `Every mage teleport and portal in WoW Forever: the level you learn
     ))}
   </section>
 
-  <section class="py-8 border-t border-rule max-w-[70ch]">
-    <h2 class="text-[1.25rem] mb-2">What the client doesn't tell you</h2>
-    <p class="text-[0.92rem] text-ink-soft leading-relaxed">
-      Training prices and which trainer teaches each city live on Blizzard's servers.
-    </p>
-    <p class="text-[0.92rem] text-ink-soft leading-relaxed mt-3">
-      <strong>Can Horde mages learn Teleport: Dalaran?</strong> Not settled. The files give it to Alliance
-      races, the same list as Teleport: Stormwind. Two more spells named Teleport: Dalaran sit in the files with
-      no race attached, so a Horde version may exist. Nobody has confirmed it on a Horde mage yet.
-    </p>
-    <p class="text-[0.92rem] text-ink-soft leading-relaxed mt-3">
-      There's no <span class="font-mono">Portal: Dalaran</span> for groups in the beta files, only the teleport.
-    </p>
-    <p class="text-[0.88rem] text-ink-soft mt-4">
-      <a href="/classes/mage/spells/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Every mage spell by level →</a>
-      {" "}·{" "}
-      <a href="/classes/mage/talent-changes/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Mage changes vs Classic →</a>
-    </p>
+  <section class="py-8 border-t border-rule grid gap-8 lg:grid-cols-[1.2fr_1fr]">
+    <div>
+      <h2 class="text-[1.35rem] mb-4">Questions people ask</h2>
+      <div class="space-y-5">
+        {faq.map((f) => (
+          <div>
+            <h3 class="font-serif text-[1.03rem]">{f.q}</h3>
+            <p class="text-[0.9rem] text-ink-soft leading-relaxed mt-1">{f.a}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <aside class="space-y-4">
+      <div class="tile p-5">
+        <h2 class="font-serif text-[1.08rem] mb-2">Portal Trainer tip</h2>
+        <p class="text-[0.88rem] text-ink-soft leading-relaxed">
+          You have to visit a city in person before you can learn its teleport or portal. For example,
+          <strong> Teleport: Darnassus</strong> (level 30) and <strong>Portal: Darnassus</strong> (level 50) are only sold
+          by the Portal Trainer in the Temple of the Moon inside Darnassus.
+        </p>
+        <p class="text-[0.85rem] text-ink-faint mt-3">
+          Other class travel spell: Druids learn{" "}
+          <a href="/classes/druid/spells/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Teleport: Moonglade</a>{" "}
+          at level 10.
+        </p>
+      </div>
+
+      <div class="tile p-5">
+        <h2 class="font-serif text-[1.08rem] mb-2">More Mage tools</h2>
+        <ul class="text-[0.88rem] space-y-1.5">
+          <li><a href="/classes/mage/" class="hover:text-rust arrow-link">Mage talent calculator <span class="arrow">→</span></a></li>
+          <li><a href="/classes/mage/spells/" class="hover:text-rust arrow-link">Every Mage spell by level (1–60) <span class="arrow">→</span></a></li>
+          <li><a href="/classes/mage/talent-changes/" class="hover:text-rust arrow-link">Mage talent &amp; spell changes vs Classic <span class="arrow">→</span></a></li>
+          <li><a href="/racials/" class="hover:text-rust arrow-link">Best Mage racials (incl. Orc, Undead &amp; Skyborne) <span class="arrow">→</span></a></li>
+          <li><a href="/hotfixes/#mage" class="hover:text-rust arrow-link">Official Mage hotfixes <span class="arrow">→</span></a></li>
+        </ul>
+      </div>
+    </aside>
   </section>
 </Base>

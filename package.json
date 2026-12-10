@@ -8,6 +8,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "data": "node pipeline/build.mjs",
+    "enrich": "node pipeline/enrich.mjs",
     "deploy": "npx wrangler deploy",
     "indexnow": "node scripts/submit-indexnow.mjs --live"
   },
