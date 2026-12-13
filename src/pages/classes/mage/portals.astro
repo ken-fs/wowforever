@@ -22,7 +22,7 @@ const newOnes = spells.filter((s) => s.classic_status === "new");
 const money = (c: number | null) => (c == null ? "—" : c >= 10000 ? `${c / 10000}g` : c >= 100 ? `${c / 100}s` : `${c}c`);
 const tpRune = teleports.find((s) => s.item);
 const ptRune = portals.find((s) => s.item);
-const dalaranLevel = newOnes[0]?.level ?? 50;
+const dalaranLevel = teleports.find((s) => city(s.name) === "Dalaran")?.level ?? 50;
 
 const faq = [
   {
@@ -65,12 +65,19 @@ const desc = `All Mage teleports (levels 20 & 30) and portals (40 & 50) in WoW F
     <h1 class="text-[2rem] sm:text-[2.4rem] leading-tight max-w-[26ch]">WoW Forever Mage portals, teleports &amp; Dalaran</h1>
     <div class="mt-4 max-w-[68ch] text-ink-soft leading-relaxed space-y-2.5">
       <p>
-        <strong>Short answer:</strong> Mages learn personal <strong>Teleports at levels 20 and 30</strong> and group{" "}
-        <strong>Portals at levels 40 and 50</strong> — both from city <strong>Portal Trainers</strong>, not regular class trainers.
+        WoW Forever Mages learn group portals at levels 40 and 50. Personal city teleports start at level 20.
+        Visit the Portal Trainer in your destination city.
       </p>
       <p>
-        <strong>What about Dalaran?</strong> Forever adds <strong>Teleport: Dalaran at level {dalaranLevel}</strong> (personal cast only).
-        There is <strong>no group Portal: Dalaran</strong> in the live client, so Mages cannot open a Dalaran portal for party members.
+        <strong>No group portal goes to Dalaran.</strong> Teleport: Dalaran takes only the Mage at level {dalaranLevel}.
+        The client data doesn't confirm Horde access.
+      </p>
+      <h2 class="font-serif text-[1.25rem]">Mage portal destinations by faction</h2>
+      {([['Horde', HORDE], ['Alliance', ALLIANCE]] as const).map(([label, cities]) => (
+        <p><strong>{label}:</strong> {portals.filter(s => cities.has(city(s.name))).map(s => `${city(s.name)} (level ${s.level})`).join(', ')}</p>
+      ))}
+      <p>
+        For solo travel, check the teleport levels below.
       </p>
     </div>
 
