@@ -1,6 +1,6 @@
 ---
-title: "Playing Dwarf Paladin in WoW Forever: leveling & spec tips"
-description: "How Dwarf racials play on a Paladin in WoW Forever: Artisan's Precision (+1% hit), Stoneform (-10% Physical damage), and spec tips."
+title: "When to use Stoneform as a Paladin in WoW Forever"
+description: "Choose when to use Stoneform on dungeon pulls. Compare its Physical damage reduction with its Bleed, Poison and Disease removal."
 facts:
   - k: "hit bonus"
     v: "+1%"
@@ -8,9 +8,11 @@ facts:
     v: "-10%"
   - k: "beast damage"
     v: "+5%"
-updated: 2026-12-10
+updated: 2026-12-14
 build: "1.60.1.71091"
 sources:
+  - label: "Blizzard — Forever Deep Dive Panel Recap"
+    url: "https://worldofwarcraft.blizzard.com/en-us/news/24303313"
   - label: "Blizzard — Racial tuning development notes (Oct 26)"
     url: "https://us.forums.blizzard.com/en/wow/t/2360696/7"
   - label: "Talents Forever — live client racial tooltips (CC BY 4.0)"
@@ -18,7 +20,15 @@ sources:
   - label: "Client data — CharBaseInfo & Paladin trees, build 1.60.1.71091"
 ---
 
-Looking for full combo stats and talent trees? Start on the [Dwarf Paladin data page](/race-class/dwarf-paladin/). This guide covers how Dwarf traits play during leveling and dungeon runs.
+Use Stoneform before heavy Physical hits or right after a Bleed lands. Check the [Dwarf Paladin data page](/race-class/dwarf-paladin/) for stats and talent trees.
+
+## Stoneform timing on dungeon pulls
+
+Forever swaps the old Armor bonus for direct Physical damage reduction.
+
+- **Several enemies hit you at once:** Use Stoneform early to cover the first hits.
+- **An enemy keeps applying Poison:** Clear the first Poison. The immunity also blocks repeat applications during Stoneform.
+- **Only spell damage comes in:** Save Stoneform unless you need to clear a Bleed, Poison or Disease.
 
 ## Live Dwarf racials on a Paladin
 

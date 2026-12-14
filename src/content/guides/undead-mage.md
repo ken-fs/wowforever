@@ -1,6 +1,6 @@
 ---
-title: "Playing Undead Mage in WoW Forever: Cannibalize & PvP tips"
-description: "How Undead Mage plays in WoW Forever: 35% Mana from Cannibalize, 30% caster proc on Touch of the Grave, and Will of the Forsaken timing."
+title: "Cannibalize Mana recovery and Fear breaks for Mages in WoW Forever"
+description: "See how much Mana Cannibalize restores between pulls and when to use Will of the Forsaken against Fear, Charm or Sleep."
 facts:
   - k: "Cannibalize mana"
     v: "35%"
@@ -8,9 +8,11 @@ facts:
     v: "30%"
   - k: "WotF cooldown"
     v: "2 min"
-updated: 2026-12-10
+updated: 2026-12-14
 build: "1.60.1.71091"
 sources:
+  - label: "Blizzard — Forever Deep Dive Panel Recap"
+    url: "https://worldofwarcraft.blizzard.com/en-us/news/24303313"
   - label: "Blizzard — Racial tuning development notes (Oct 26–27)"
     url: "https://us.forums.blizzard.com/en/wow/t/2360696/7"
   - label: "Talents Forever — live client racial tooltips (CC BY 4.0)"
@@ -18,7 +20,21 @@ sources:
   - label: "Client data — CharBaseInfo & Mage spellbook, build 1.60.1.71091"
 ---
 
-Looking for the full combo breakdown and Mage trees? Visit the [Undead Mage data page](/race-class/undead-mage/). This guide focuses on leveling pace and PvP use.
+Cannibalize now restores Mana alongside Health in Forever. See the [Undead Mage data page](/race-class/undead-mage/) for the full combo and talent trees.
+
+## How long should you spend on Cannibalize?
+
+Compare your missing Mana with the time until your next pull.
+
+| Time | Mana gain (% of maximum) |
+| --- | --- |
+| 2 sec | 7% |
+| 6 sec | 21% |
+| 10 sec | 35% |
+
+At 80% Mana, three ticks cover the gap. Stay longer if you still need Health.
+
+For PvP, wait until Fear hits before you use Will of the Forsaken. It clears Fear but won't prevent the next one.
 
 ## Exact Undead racial numbers for Mages
 
