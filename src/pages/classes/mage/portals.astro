@@ -47,7 +47,7 @@ const faq = [
   },
 ];
 
-const title = `WoW Forever Mage Portals & Teleports: Levels, Dalaran (${dalaranLevel}) & Trainers`;
+const title = `WoW Forever Dalaran Mage Portal? Teleport at ${dalaranLevel} & City Portal Levels`;
 const desc = `All Mage teleports (levels 20 & 30) and portals (40 & 50) in WoW Forever: Teleport: Dalaran at ${dalaranLevel}, why there is no Portal: Dalaran, rune costs & Portal Trainers.`;
 ---
 <Base {title} description={desc.slice(0, 165)} crumbs={[
@@ -62,15 +62,18 @@ const desc = `All Mage teleports (levels 20 & 30) and portals (40 & 50) in WoW F
       <span class="tag">{teleports.length} teleports · {portals.length} portals</span>
       {newOnes.length > 0 && <span class="tag">Dalaran at level {dalaranLevel}</span>}
     </div>
-    <h1 class="text-[2rem] sm:text-[2.4rem] leading-tight max-w-[26ch]">WoW Forever Mage portals, teleports &amp; Dalaran</h1>
+    <h1 class="text-[2rem] sm:text-[2.4rem] leading-tight max-w-[26ch]">WoW Forever Dalaran Mage portal vs. Teleport: Dalaran</h1>
     <div class="mt-4 max-w-[68ch] text-ink-soft leading-relaxed space-y-2.5">
       <p>
-        WoW Forever Mages learn group portals at levels 40 and 50. Personal city teleports start at level 20.
-        Visit the Portal Trainer in your destination city.
+        <strong>WoW Forever has no Mage portal to Dalaran.</strong> At level {dalaranLevel}, Teleport: Dalaran takes only the caster.
+        Your party can’t follow you through it.
       </p>
       <p>
-        <strong>No group portal goes to Dalaran.</strong> Teleport: Dalaran takes only the Mage at level {dalaranLevel}.
-        The client data doesn't confirm Horde access.
+        The main spell entry lists Alliance races. The client doesn’t confirm Horde access.
+      </p>
+      <p>
+        Personal teleports start at level {teleports[0]?.level}. For group travel, pick a capital below.
+        Group portals start at level {portals[0]?.level}.
       </p>
       <h2 class="font-serif text-[1.25rem]">Mage portal destinations by faction</h2>
       {([['Horde', HORDE], ['Alliance', ALLIANCE]] as const).map(([label, cities]) => (
