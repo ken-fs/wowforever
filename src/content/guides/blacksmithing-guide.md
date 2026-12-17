@@ -15,7 +15,9 @@ sources:
   - label: "Blizzard: Forever Deep Dive Panel Recap (profession bonuses, camp objects)"
 ---
 
-Need the searchable 507-recipe table and reagent list? Open the [Blacksmithing recipes & bonus page](/professions/blacksmithing/). This short guide covers the cheapest way through your first 85 points.
+Start with Rough Sharpening Stones to save Copper Bars. Make a Sharpening Wheel if your party needs Attack Power at camp.
+
+Use the [Blacksmithing recipe table](/professions/blacksmithing/) to check materials before you craft. Search for Runed Copper Belt and compare its cost with Bronze chain pieces at skill 75.
 
 ## The three Blacksmithing camp objects
 
@@ -29,9 +31,9 @@ Camp objects go down next to a campfire. They act as party buff variants and do 
 
 The Sharpening Wheel adds Attack Power and only takes one stone and one Copper Bar. Keep a stack in your bags while leveling.
 
-## Cheapest first 85 skill points
+## Blacksmithing leveling route: skill 1–85
 
-Save your Copper Bars by using Rough Stone first. Each number below is where the craft turns grey.
+The ranges below show when to switch recipes. The wheel turns grey at 25, but Rough Sharpening Stones last until 55.
 
 - **Skill 1–25:** Rough Sharpening Stone (1 Rough Stone, grey at 55) and Sharpening Wheel (grey at 25).
 - **Skill 25–55:** Finish on Rough Sharpening Stones or Rough Grinding Stones.

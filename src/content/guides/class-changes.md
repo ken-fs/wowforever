@@ -90,7 +90,8 @@ Warlocks are consistently rated a top leveling class in the beta. Unchanged is a
 ## Druid
 
 - **Skyborne Druids get their own forms.** First new shapeshift set added to Classic-era Azeroth.
-- Want the trainer list? See [Druid spells by level](/classes/druid/spells/), every rank from 1 to 60.
+- Check [Druid spells by level](/classes/druid/spells/) for each rank from 1 to 60. Look for the first rank to see when you learn a spell.
+- Comparing Classic and Forever? Check Revive and Lacerate first. The [beta spell comparison](/guides/forever-open/) lists Revive at 12 and Druid Lacerate at 42.
 - Night Elf Druid is still an option. Its [talent page](/race-class/night-elf-druid/) shows the trees.
 - Feral has a design problem that isn't about tuning. There's a long forum thread making that case.
 
