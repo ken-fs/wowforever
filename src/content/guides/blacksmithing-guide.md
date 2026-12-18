@@ -8,14 +8,14 @@ facts:
     v: "Belt buckle"
   - k: "total recipes"
     v: "507"
-updated: 2026-12-10
+updated: 2026-12-18
 build: "1.60.1.71091"
 sources:
   - label: "Client data: recipe, recipe_reagent and camp_object tables"
   - label: "Blizzard: Forever Deep Dive Panel Recap (profession bonuses, camp objects)"
 ---
 
-Start with Rough Sharpening Stones to save Copper Bars. Make a Sharpening Wheel if your party needs Attack Power at camp.
+Start with Rough Sharpening Stones to save Copper Bars. Each stone costs one Rough Stone. Switch to a Sharpening Wheel for camp Attack Power before skill 25.
 
 Use the [Blacksmithing recipe table](/professions/blacksmithing/) to check materials before you craft. Search for Runed Copper Belt and compare its cost with Bronze chain pieces at skill 75.
 
@@ -39,6 +39,12 @@ The ranges below show when to switch recipes. The wheel turns grey at 25, but Ro
 - **Skill 25–55:** Finish on Rough Sharpening Stones or Rough Grinding Stones.
 - **Skill 55–75:** Coarse Grinding Stone (2 Coarse Stone) — keep every stone for Bronze crafts later.
 - **Skill 75–85:** Runed Copper Belt or Bronze chain pieces.
+
+## What to save for your first Anvil
+
+Set aside **4 Coarse Stone** during the 55–75 stretch. Make two Coarse Grinding Stones with them. Save those for the Anvil alongside 5 Bronze Bars and 2 Medium Leather.
+
+For two Anvils, double the shopping list: 8 Coarse Stone, 10 Bronze Bars and 4 Medium Leather.
 
 Put points into **Working Overtime** in the [Legacy perk calculator](/tools/legacy-calculator/) for extra skill-up procs on every craft.
 
