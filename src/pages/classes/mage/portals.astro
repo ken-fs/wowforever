@@ -34,8 +34,8 @@ const faq = [
     a: `Self teleports unlock at level 20 (Stormwind, Ironforge, Orgrimmar, Undercity) and level 30 (Darnassus, Thunder Bluff), plus Teleport: Dalaran at level ${dalaranLevel}. Group portals unlock at level 40 (Stormwind, Ironforge, Orgrimmar, Undercity) and level 50 (Darnassus, Thunder Bluff).`,
   },
   {
-    q: "Where do Mages train portals and teleports in WoW Forever?",
-    a: "Regular Mage class trainers don't sell travel spells. You learn each city's teleport and portal from the Portal Trainer standing inside that specific capital city.",
+    q: "Where is the portal trainer in Dalaran in WoW Forever?",
+    a: `The spellbook doesn't list a trainer location. For solo travel, look for Teleport: Dalaran at level ${dalaranLevel}. For group travel, no trainer can teach Portal: Dalaran.`, 
   },
   {
     q: "What reagents do Mage teleports and portals cost?",
@@ -70,6 +70,7 @@ const desc = `All Mage teleports (levels 20 & 30) and portals (40 & 50) in WoW F
       </p>
       <p>
         The main spell entry lists Alliance races. The client doesn’t confirm Horde access.
+        It also gives no trainer location for Teleport: Dalaran.
       </p>
       <p>
         Personal teleports start at level {teleports[0]?.level}. For group travel, pick a capital below.
@@ -154,9 +155,8 @@ const desc = `All Mage teleports (levels 20 & 30) and portals (40 & 50) in WoW F
         <h2 class="font-serif text-[1.08rem] mb-2">Can a Portal Trainer teach Portal: Dalaran?</h2>
         <p>No. Look for <strong>Teleport: Dalaran</strong> instead. The spell data doesn’t identify its trainer or location.</p>
         <p class="text-[0.88rem] text-ink-soft leading-relaxed">
-          You have to visit a city in person before you can learn its teleport or portal. For example,
-          <strong> Teleport: Darnassus</strong> (level 30) and <strong>Portal: Darnassus</strong> (level 50) are only sold
-          by the Portal Trainer in the Temple of the Moon inside Darnassus.
+          Compare Darnassus: the spellbook lists both <strong>Teleport: Darnassus</strong> (level 30)
+          and <strong>Portal: Darnassus</strong> (level 50). Dalaran appears only in the personal travel list.
         </p>
         <p class="text-[0.85rem] text-ink-faint mt-3">
           Other class travel spell: Druids learn{" "}

@@ -19,6 +19,8 @@ sources:
 
 Forever has 10 playable races. That's the 8 classic races plus 2 Skyborne races. Together they make 56 race and class combos.
 
+Can't pick Horde on PvP? See [when to wait or try Alliance](/guides/horde-pvp/) before deleting a character.
+
 ## Races and the classes they can play
 
 | Race | Classes |
