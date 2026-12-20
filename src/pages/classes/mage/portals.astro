@@ -47,8 +47,8 @@ const faq = [
   },
 ];
 
-const title = `WoW Forever Mage Portal to Dalaran? Teleport at Level ${dalaranLevel}`;
-const desc = `All Mage teleports (levels 20 & 30) and portals (40 & 50) in WoW Forever: Teleport: Dalaran at ${dalaranLevel}, why there is no Portal: Dalaran, rune costs & Portal Trainers.`;
+const title = `Dalaran Portal Trainer in WoW Forever: Teleport vs. Portal`;
+const desc = `No trainer teaches Portal: Dalaran in WoW Forever. Check Teleport: Dalaran at level ${dalaranLevel} for solo travel, or compare group portals by faction.`;
 ---
 <Base {title} description={desc.slice(0, 165)} crumbs={[
   { href: "/", label: "Home" },
@@ -62,19 +62,22 @@ const desc = `All Mage teleports (levels 20 & 30) and portals (40 & 50) in WoW F
       <span class="tag">{teleports.length} teleports · {portals.length} portals</span>
       {newOnes.length > 0 && <span class="tag">Dalaran at level {dalaranLevel}</span>}
     </div>
-    <h1 class="text-[2rem] sm:text-[2.4rem] leading-tight max-w-[26ch]">Do Mages get a portal to Dalaran in WoW Forever?</h1>
+    <h1 class="text-[2rem] sm:text-[2.4rem] leading-tight max-w-[26ch]">Dalaran portal trainer in WoW Forever: what can you learn?</h1>
     <div class="mt-4 max-w-[68ch] text-ink-soft leading-relaxed space-y-2.5">
       <p>
-        <strong>WoW Forever has no Mage portal to Dalaran.</strong> At level {dalaranLevel}, Teleport: Dalaran takes only the caster.
-        Your party can’t follow you through it.
+        <strong>No trainer teaches Portal: Dalaran in WoW Forever.</strong> The Mage spell list has no group portal for that city.
+      </p>
+      <p>
+        <strong>Traveling alone?</strong> Look for Teleport: Dalaran at level {dalaranLevel}.
+        It takes only you, even if you’re in a party.
       </p>
       <p>
         The main spell entry lists Alliance races. The client doesn’t confirm Horde access.
         It also gives no trainer location for Teleport: Dalaran.
       </p>
       <p>
-        Personal teleports start at level {teleports[0]?.level}. For group travel, pick a capital below.
-        Group portals start at level {portals[0]?.level}.
+        <strong>Moving a party?</strong> Pick a capital from your faction’s list below.
+        Check the Portal level, not the Teleport level. Group portals start at level {portals[0]?.level}.
       </p>
       <h2 class="font-serif text-[1.25rem]">Mage portal destinations by faction</h2>
       {([['Horde', HORDE], ['Alliance', ALLIANCE]] as const).map(([label, cities]) => (
