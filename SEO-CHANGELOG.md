@@ -31,3 +31,16 @@
 - **复查日期与指标**：`2026-12-24`
   - 查 GSC（12-11 ～ 12-24 vs 11-25 ～ 12-08）：总点击、总曝光、全站 CTR；`/classes/mage/portals/`、`/professions/blacksmithing/`、`/race-class/*` 的 CTR 与排名；`/racials/`、`/tools/legacy-calculator/`、`/hotfixes/` 的收录状态与展示/点击。
 - **复查结果**：待填（📅 2026-12-24）
+
+## 2026-12-21 — 升级全 9 职业技能页 `/classes/[class]/spells/`（Title/Desc + 筛选器 + FAQ JSON-LD + Mage 传送门强内链）
+
+- **为什么改（GSC 28 天 2026-11-22 ～ 12-19）**：
+  - `/classes/druid/spells/`（1,170 曝光 / 5 点击 / p11.5）、`/classes/mage/spells/`（1,149 曝光 / 2 点击 / p10.8）、`/classes/shaman/spells/`（574 曝光 / 2 点击 / p13.1）、`/classes/warlock/spells/`（231 曝光 / 4 点击 / p14.5）合计 **3,124 曝光仅 13 点击**，卡在首页底部/第二页开头，且 `autopilot` 因动态模板权限限制无法修改该页。
+- **做了什么**：
+  1. 重写 Title / Description，加入具体技能数与新技能数，突出 `spells by level (1–60)`。
+  2. 首屏补充「新技能首次学习等级」速查；`Mage` 页首屏加精准锚文本内链指向 `/classes/mage/portals/`（全站 42% 曝光页）。
+  3. 新增纯前端零依赖筛选条（关键词、状态 `New/Changed`、学派 `School`），实时显示匹配条数。
+  4. 新增按职业真实数据生成的 `FAQ` 区块与 `FAQPage` JSON-LD（保留原有 `talentsforever.com` CC BY 4.0 署名与 `<AdBreak />`）。
+- **预期效果**：`druid/mage/shaman/warlock` 技能页从 p10.8–14.5 推进至前 7，CTR 从 ~0.4% 提升至 1.5%+。
+- **复查日期与指标**：`2027-01-04`（对比 GSC 12-22 ～ 01-04 vs 12-08 ～ 12-21 这 4 个职业技能页的曝光、点击、CTR、排名）。
+- **复查结果**：待填（📅 2027-01-04）

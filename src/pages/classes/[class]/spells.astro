@@ -30,6 +30,12 @@ const busiest = [...levels]
   .sort((a, b) => b.n - a.n)
   .slice(0, 3);
 const verified = spells.filter((s) => s.verified).length;
+const changedNames = names.filter((n) =>
+  !newNames.includes(n) && spells.some((s) => s.name === n && ["changed", "level", "note"].includes(s.classic_status))
+);
+const newFirstLevels = newNames
+  .map((n) => ({ name: n, level: Math.min(...spells.filter((s) => s.name === n).map((s) => s.level)) }))
+  .sort((a, b) => a.level - b.level);
 
 // 每 10 级一段，读起来像训练师的节奏
 const bands = [1, 11, 21, 31, 41, 51].map((from) => ({
@@ -43,8 +49,31 @@ const BADGE = {
   note: ["changed", "border-ochre text-ochre"],
 };
 
-const title = `WoW Forever ${cls} spells by level (1–60 trainer list & new abilities)`;
-const description = `Every ${cls} spell and rank by level (1–60) in WoW Forever, including ${newNames.length} abilities new since Classic and your busiest trainer levels.`.slice(0, 165);
+const faq = [
+  {
+    q: `How many ${cls} spells are in WoW Forever?`,
+    a: `The WoW Forever ${cls} trainer list includes ${abilities} abilities across ${spells.length} trainable ranks from level 1 to 60 (build ${build}).${newNames.length ? ` ${newNames.length} abilities are new since Classic Era.` : ""}`,
+  },
+  ...(newFirstLevels.length > 0 ? [{
+    q: `What new ${cls} spells were added in WoW Forever?`,
+    a: `New ${cls} abilities in WoW Forever include ${newFirstLevels.slice(0, 8).map((x) => `${x.name} (level ${x.level})`).join(", ")}${newFirstLevels.length > 8 ? `, and ${newFirstLevels.length - 8} more` : ""}.`,
+  }] : []),
+  {
+    q: `Which levels have the most ${cls} spells to train?`,
+    a: `Your busiest trainer levels for ${cls} are ${busiest.map((b) => `level ${b.l} (${b.n} ranks)`).join(", ")}.`,
+  },
+  ...(gone.length > 0 ? [{
+    q: `Were any Classic ${cls} spells removed in WoW Forever?`,
+    a: `Yes, ${gone.length} Classic Era trainer spells aren't on the WoW Forever ${cls} list: ${gone.slice(0, 8).map((g) => g.name).join(", ")}${gone.length > 8 ? `, and ${gone.length - 8} more` : ""}.`,
+  }] : []),
+  ...(cls === "Mage" ? [{
+    q: "What level do Mages learn Teleport: Dalaran and portals in WoW Forever?",
+    a: "Capital teleports unlock at levels 20 and 30, group portals unlock at levels 40 and 50, and Teleport: Dalaran (personal only, no group portal) unlocks at level 50.",
+  }] : []),
+];
+
+const title = `WoW Forever ${cls} Spells by Level (1–60): ${abilities} Abilities${newNames.length ? `, ${newNames.length} New` : ""}`;
+const description = `Complete WoW Forever ${cls} spells by level list (${abilities} abilities, ${spells.length} ranks, 1–60). Filter by level, school, or ${newNames.length} new spells since Classic.`.slice(0, 165);
 ---
 <Base
   {title}
@@ -56,6 +85,7 @@ const description = `Every ${cls} spell and rank by level (1–60) in WoW Foreve
     { label: "Spells by level" },
   ]}
   {build}
+  {faq}
 >
   <header class="pt-8 pb-6 border-b border-rule">
     <div class="flex items-center gap-3 mb-3">
@@ -95,13 +125,42 @@ const description = `Every ${cls} spell and rank by level (1–60) in WoW Foreve
         <strong>Busiest trips to the trainer:</strong>{" "}
         {busiest.map((b, i) => <>{i > 0 && ", "}level {b.l} ({b.n} ranks)</>)}. Bring gold.
       </p>
-      {newNames.length > 0 && (
+      {newFirstLevels.length > 0 && (
         <p class="text-[0.92rem] text-ink-soft leading-relaxed">
-          <strong>New to the {cls}:</strong> {newNames.slice(0, 8).join(", ")}{newNames.length > 8 ? `, and ${newNames.length - 8} more` : ""}.
+          <strong>New {cls} spells (first rank):</strong>{" "}
+          {newFirstLevels.slice(0, 8).map((x) => `${x.name} (${x.level})`).join(", ")}
+          {newFirstLevels.length > 8 ? `, and ${newFirstLevels.length - 8} more` : ""}.
         </p>
       )}
     </div>
-    <p class="mt-5 text-[0.9rem] text-ink-soft">
+    {cls === "Mage" && (
+      <p class="mt-4 text-[0.92rem] text-ink-soft">
+        Looking for travel spells? See the{" "}
+        <a href="/classes/mage/portals/" class="underline decoration-rust underline-offset-2 text-rust font-medium hover:opacity-80">
+          Mage portals &amp; Teleport: Dalaran level guide
+        </a>.
+      </p>
+    )}
+    <div class="mt-6 flex flex-wrap items-center gap-3">
+      <input
+        id="spell-search"
+        type="search"
+        placeholder={`Filter ${cls} spells, ranks, or effects…`}
+        aria-label={`Filter ${cls} spells`}
+        class="w-full sm:w-72 border border-rule-hard bg-transparent px-3 py-1.5 text-[0.88rem] focus:outline-none focus:border-rust"
+      />
+      <select id="spell-status" aria-label="Filter by Classic status" class="border border-rule-hard bg-transparent px-2.5 py-1.5 text-[0.86rem]">
+        <option value="">All statuses</option>
+        <option value="new">New since Classic ({newNames.length})</option>
+        <option value="changed">Changed / moved ({changedNames.length})</option>
+      </select>
+      <select id="spell-school" aria-label="Filter by school" class="border border-rule-hard bg-transparent px-2.5 py-1.5 text-[0.86rem]">
+        <option value="">All schools</option>
+        {schools.map((sc) => <option value={sc}>{sc}</option>)}
+      </select>
+      <span id="spell-count" class="text-[0.82rem] text-ink-faint">Showing {spells.length} of {spells.length} ranks</span>
+    </div>
+    <p class="mt-4 text-[0.9rem] text-ink-soft">
       Jump to:{" "}
       {bands.map((b, i) => (
         <>{i > 0 && " · "}<a href={`#levels-${b.from}`} class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">{b.from}–{b.to}</a></>
@@ -112,13 +171,18 @@ const description = `Every ${cls} spell and rank by level (1–60) in WoW Foreve
   <AdBreak />
 
   {bands.map((b) => (
-    <section id={`levels-${b.from}`} class="py-8 border-t border-rule">
+    <section id={`levels-${b.from}`} data-spell-band class="py-8 border-t border-rule">
         <h2 class="text-[1.35rem] mb-4">Levels {b.from} to {b.to}</h2>
         <table class="data">
           <thead><tr><th class="w-14">Level</th><th>Spell</th><th class="hidden sm:table-cell">School</th></tr></thead>
           <tbody>
             {b.rows.map((s) => (
-              <tr>
+              <tr
+                data-spell-row
+                data-text={`${s.name} ${s.rank ?? ""} ${s.description ?? ""} ${s.school ?? ""} level ${s.level}`.toLowerCase()}
+                data-status={s.classic_status === "new" ? "new" : ["changed", "level", "note"].includes(s.classic_status) ? "changed" : "classic"}
+                data-school={s.school ?? ""}
+              >
                 <td class="font-mono text-ink-faint align-top">{s.level}</td>
                 <td class="align-top">
                   <span class="font-medium">{s.name}</span>
@@ -173,4 +237,50 @@ const description = `Every ${cls} spell and rank by level (1–60) in WoW Foreve
       </ul>
     </div>
   </section>
+
+  <section class="py-8 border-t border-rule max-w-[72ch]">
+    <h2 class="text-[1.25rem] mb-4">FAQ</h2>
+    <dl class="space-y-4">
+      {faq.map((item) => (
+        <div>
+          <dt class="font-medium text-[0.96rem]">{item.q}</dt>
+          <dd class="text-[0.88rem] text-ink-soft leading-relaxed mt-1">{item.a}</dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+
+  <script is:inline>
+    (() => {
+      const q = document.getElementById("spell-search");
+      const st = document.getElementById("spell-status");
+      const sc = document.getElementById("spell-school");
+      const count = document.getElementById("spell-count");
+      const rows = Array.from(document.querySelectorAll("[data-spell-row]"));
+      const bands = Array.from(document.querySelectorAll("[data-spell-band]"));
+      if (!q || !st || !sc || !count) return;
+      const total = rows.length;
+      const apply = () => {
+        const term = q.value.trim().toLowerCase();
+        const status = st.value;
+        const school = sc.value;
+        let shown = 0;
+        for (const r of rows) {
+          const ok = (!term || r.dataset.text.includes(term))
+            && (!status || r.dataset.status === status)
+            && (!school || r.dataset.school === school);
+          r.style.display = ok ? "" : "none";
+          if (ok) shown++;
+        }
+        for (const b of bands) {
+          const any = b.querySelector('[data-spell-row]:not([style*="display: none"])');
+          b.style.display = any ? "" : "none";
+        }
+        count.textContent = `Showing ${shown} of ${total} ranks`;
+      };
+      q.addEventListener("input", apply);
+      st.addEventListener("change", apply);
+      sc.addEventListener("change", apply);
+    })();
+  </script>
 </Base>
