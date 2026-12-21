@@ -65,7 +65,8 @@ const desc = `No trainer teaches Portal: Dalaran in WoW Forever. Check Teleport:
     <h1 class="text-[2rem] sm:text-[2.4rem] leading-tight max-w-[26ch]">Dalaran portal trainer in WoW Forever: what can you learn?</h1>
     <div class="mt-4 max-w-[68ch] text-ink-soft leading-relaxed space-y-2.5">
       <p>
-        <strong>No trainer teaches Portal: Dalaran in WoW Forever.</strong> The Mage spell list has no group portal for that city.
+        <strong>The WoW Forever spellbook gives no location for a portal trainer in Dalaran.</strong>
+        If you want to send a party there, no trainer teaches Portal: Dalaran.
       </p>
       <p>
         <strong>Traveling alone?</strong> Look for Teleport: Dalaran at level {dalaranLevel}.
@@ -73,7 +74,7 @@ const desc = `No trainer teaches Portal: Dalaran in WoW Forever. Check Teleport:
       </p>
       <p>
         The main spell entry lists Alliance races. The client doesn’t confirm Horde access.
-        It also gives no trainer location for Teleport: Dalaran.
+        The level tells you when to look for the spell, not where to learn it.
       </p>
       <p>
         <strong>Moving a party?</strong> Pick a capital from your faction’s list below.
@@ -84,7 +85,9 @@ const desc = `No trainer teaches Portal: Dalaran in WoW Forever. Check Teleport:
         <p><strong>{label}:</strong> {portals.filter(s => cities.has(city(s.name))).map(s => `${city(s.name)} (level ${s.level})`).join(', ')}</p>
       ))}
       <p>
-        For solo travel, check the teleport levels below.
+        <strong>Taking a group at level {dalaranLevel}?</strong> Compare the spells at that level:
+        {portals.filter(s => s.level === dalaranLevel).map(s => s.name).join(' and ')} take a party.
+        Teleport: Dalaran takes only the caster.
       </p>
     </div>
 
