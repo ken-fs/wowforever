@@ -8,21 +8,19 @@ facts:
     v: "quests"
   - k: "one dungeon"
     v: "up to 2 levels"
-updated: 2026-09-28
-build: "1.60.1.70009"
+updated: 2026-12-22
+build: "1.60.2.71567"
 sources:
-  - label: "Client data — DungeonEncounter and Map tables, build 1.60.1.70009"
+  - label: "Client data — DungeonEncounter and Map tables, build 1.60.2.71567"
   - label: "Creator dungeon walkthroughs: Ruins of Lordaeron, Hall of Thanes (~10,000 words)"
   - label: "Blizzard — Forever Deep Dive Panel Recap"
 ---
 
 Dungeons aren't optional any more.
 
-Blizzard moved the XP out of dungeon trash and into dungeon quests. So an hour in an instance beats an
-hour in the open world. That turns "where do I pick up the quests" into a routing question, not a
-completionist one.
+Blizzard moved the XP out of dungeon trash and into dungeon quests. So an hour in an instance beats an hour in the open world. That turns "where do I pick up the quests" into a routing question, not a completionist one.
 
-## The two new ones
+## The two new early dungeons
 
 | Dungeon | Level range | Bosses | Quests (Horde / Alliance) |
 |---|---|---|---|
@@ -33,11 +31,9 @@ completionist one.
 
 Alliance's answer to Ragefire Chasm. The intro dungeon for that side.
 
-Mobs run **13 to 15**. One boss sits at **16**. It's tuned gently, but take a tank of **17 or higher**.
-Groups wipe on the first pull, not the last.
+Mobs run **13 to 15**. One boss sits at **16**. It's tuned gently, but take a tank of **17 or higher**. Groups wipe on the first pull, not the last.
 
-Three quests. **Two sit right outside the entrance.** The third comes from a side quest in Dun Morogh,
-from **Belden Steelgrill**. He wants you to check a campsite overlooking the Gol'Bolar Quarry.
+Three quests. **Two sit right outside the entrance.** The third comes from a side quest in Dun Morogh, from **Belden Steelgrill**. He wants you to check a campsite overlooking the Gol'Bolar Quarry.
 
 ### Ruins of Lordaeron
 
@@ -61,47 +57,54 @@ This is the change that reshaped leveling.
 - **Dungeon quests pay a fortune** — the reported ceiling is **two levels per dungeon**
 - **Every dungeon has quests**, not just the new ones
 
-Two people in the beta, same story:
+Two tester reports told the exact same story:
 
 - A warrior gained **two levels from one Ruins of Lordaeron quest run**
-- A Horde character went **14 to 20** across Ragefire Chasm, Ruins of Lordaeron and Wailing Caverns.
-  That was the whole route.
+- A Horde character went **14 to 20** across Ragefire Chasm, Ruins of Lordaeron and Wailing Caverns. That was the whole route.
 
-In Classic, speed levelers skipped dungeons. Grouping cost more than the instance gave back. That's
-backwards now.
+In Classic, speed levelers skipped dungeons. Grouping cost more than the instance gave back. That's backwards now.
 
-## What it does to your route
+## What it does to your leveling route
 
-Classic routing was zone-chaining. Finish a zone, move to the next, skip instances unless a group was
-already waiting.
+Classic routing was zone-chaining. Finish a zone, move to the next, skip instances unless a group was already waiting.
 
-Forever routing is dungeon-threading. Pick a few zones. Use the dungeons between them as the backbone.
-You cover fewer zones for the same levels.
+Forever routing is dungeon-threading. Pick a few zones. Use the dungeons between them as the backbone. You cover fewer zones for the same levels.
 
 Three consequences:
 
 - **Filling a group matters more than optimising a route.** A dungeon you can't fill isn't a route.
 - **Tanks and healers are the bottleneck.** The XP change makes the tank shortage worse, not better.
-  There's a long beta thread saying exactly that.
-- **Blueprints drop from dungeon bosses.** The runs that level you fastest also unlock your profession
-  recipes. [Professions](/professions/) and dungeons are the same activity now.
+- **Blueprints drop from dungeon bosses.** The runs that level you fastest also unlock your profession recipes. [Professions](/guides/professions/) and dungeons are the same activity now.
 
-## Build a camp before you go in
+## Prep checklist before stepping inside
 
-Camp buffs last **one hour**. A group that builds a camp first carries a pile of stats into the instance
-for free.
+A five-minute setup before the first pull saves half an hour of wiped runs and town trips.
 
-Repair bots and reagent bots also cover the two most common reasons people leave a run early.
+1. **Confirm everyone holds every quest.** One missing turn-in kills half the XP value of the run.
+2. **Build a camp outside or at the start.** Camp buffs last **one hour**. A group that builds a camp first carries a pile of stats into the instance for free. See the [camping guide](/guides/camping/).
+3. **Pack repair and reagent bots if you have Engineering.** They cover the two most common reasons players leave a run early.
+4. **Pick a tank who matches the boss level.** Especially on Hall of Thanes, bring a level 17+ tank so the opening pull stays clean.
 
-If you're the one organising, the camp matters more than your route.
+## Build synergy inside early groups
+
+Group racials and utility matter more when every run carries big quest rewards.
+
+- **Dwarf tanks** can press Stoneform on heavy Physical pulls or right after a Bleed lands. See [Dwarf Paladin Stoneform timing](/guides/dwarf-paladin/).
+- **Undead casters** save drinking time on Humanoid and Undead trash with Cannibalize Mana recovery. See [Undead Mage Cannibalize timing](/guides/undead-mage/).
+- **Mages** save the group travel time between hubs once capital portals unlock at levels 40 and 50. See [Mage portals and teleports](/classes/mage/portals/).
+
+## Questions players ask
+
+### Should I spam dungeon trash to level fast?
+
+No. Trash XP is low in Forever. Run each dungeon with a full quest log for the massive quest turn-ins instead.
+
+### How many new dungeons exist in total?
+
+Creators report nine new dungeons across the game. The client carries 42 dungeon encounter maps total, and separating new maps from returning ones is ongoing work.
 
 ## What this page can't tell you
 
-**Which quest gives what.** Quest text and rewards live on Blizzard's servers, not in the client. Anyone
-with quest pages typed them up from playing the beta.
+**Which quest gives what exact XP.** Quest text and rewards live on Blizzard's servers, not in the client. Check your [XP curve](/tools/xp-calculator/) to see how many total XP points each level takes.
 
-**The full list of new dungeons.** Creators say **nine**. The client carries **42 dungeon encounter maps**
-in total, and telling the new ones from the returning ones is ongoing work.
-
-**Loot tables.** Boss data is in the client (342 `DungeonEncounter` entries). Mapping drops to bosses
-isn't done yet.
+**Complete boss loot tables.** Boss entries are in the client (`DungeonEncounter` has 403 rows now). Mapping every drop to its exact boss is still ongoing work. See the [gear guide](/guides/gear/) for what we know about rewritten dungeon drops.

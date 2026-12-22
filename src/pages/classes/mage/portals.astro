@@ -172,6 +172,36 @@ const desc = `No trainer teaches Portal: Dalaran in WoW Forever. Check Teleport:
       </div>
 
       <div class="tile p-5">
+        <h2 class="font-serif text-[1.08rem] mb-2">How Teleport and Portal progression feels while leveling</h2>
+        <ul class="text-[0.88rem] text-ink-soft leading-relaxed space-y-2 list-square ml-4">
+          <li><strong>Level 20:</strong> Pick up your first two capital teleports so you stop relying on Hearthstone cooldowns between dungeon runs.</li>
+          <li><strong>Level 30:</strong> Add your third capital teleport (Darnassus for Alliance, Thunder Bluff for Horde).</li>
+          <li><strong>Level 40:</strong> Unlock your first group portals. Now you can move dungeon parties straight back to Stormwind, Ironforge, Orgrimmar, or Undercity.</li>
+          <li><strong>Level 50:</strong> Unlock the final capital group portals and personal <strong>Teleport: Dalaran</strong>. Remind party members it only moves the caster.</li>
+        </ul>
+      </div>
+
+      <div class="tile p-5">
+        <h2 class="font-serif text-[1.08rem] mb-2">Cutting reagent costs on travel spells</h2>
+        <p class="text-[0.88rem] text-ink-soft leading-relaxed">
+          Every self teleport spends 1 {tpRune?.item ?? "Rune of Teleportation"} ({tpRune ? money(tpRune.price) : "10s"}).
+          Every group portal spends 1 {ptRune?.item ?? "Rune of Portals"} ({ptRune ? money(ptRune.price) : "20s"}).
+          If you teleport often between quest hubs and raids, keep a spare stack in your bags and check the{" "}
+          <a href="/tools/legacy-calculator/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Legacy calculator</a>{" "}
+          for economy perks that reduce vendor costs.
+        </p>
+      </div>
+
+      <div class="tile p-5">
+        <h2 class="font-serif text-[1.08rem] mb-2">Why players still search for a Dalaran portal trainer</h2>
+        <p class="text-[0.88rem] text-ink-soft leading-relaxed">
+          In later expansions, players expected a dedicated Dalaran hub with a matching group portal.
+          In WoW Forever (build {build}), only the personal <strong>Teleport: Dalaran</strong> entry exists in the client spellbook.
+          There is no <strong>Portal: Dalaran</strong> spell to train at any NPC, and the client files do not confirm Horde access for the personal spell.
+        </p>
+      </div>
+
+      <div class="tile p-5">
         <h2 class="font-serif text-[1.08rem] mb-2">More Mage tools</h2>
         <ul class="text-[0.88rem] space-y-1.5">
           <li><a href="/classes/mage/" class="hover:text-rust arrow-link">Mage talent calculator <span class="arrow">→</span></a></li>

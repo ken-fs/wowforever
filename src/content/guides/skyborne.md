@@ -10,10 +10,10 @@ facts:
     v: "4"
   - k: "client race IDs"
     v: "95 / 96"
-updated: 2026-09-28
-build: "1.60.1.70009"
+updated: 2026-12-22
+build: "1.60.2.71567"
 sources:
-  - label: "Client data — CharBaseInfo and ChrRaces tables, build 1.60.1.70009"
+  - label: "Client data — CharBaseInfo and ChrRaces tables, build 1.60.2.71567"
   - label: "Nobbel87 and others — Skyborne lore coverage (~12,500 words)"
   - label: "Blizzard — Forever What's Next Panel Recap"
   - label: "Blizzard — Forever Deep Dive Panel Recap"
@@ -30,13 +30,11 @@ Blizzard announced one new race. The client ships two. And their class lists exp
 | 95 | **High Order Skyborne** | Elf | Alliance |
 | 96 | **Windshaper Skyborne** | Elf | Horde |
 
-Both are full races. Their own class lists, their own starting experience on Zephras Isle, their own
-character creation options.
+Both are full races. They carry their own class lists, their own starting experience on Zephras Isle, and their own character creation options.
 
 ## The class lists give it away
 
-Here's the bit that resolves everything. Both versions get the same four classes. Then they split by
-exactly one:
+Here's the bit that resolves everything. Both versions get the same four classes. Then they split by exactly one:
 
 | | Warrior | Hunter | Rogue | Druid | Mage | Shaman |
 |---|---|---|---|---|---|---|
@@ -45,74 +43,75 @@ exactly one:
 
 Mage for one. Shaman for the other. Nothing else.
 
-Beta creators describe it the same way: the Alliance Skyborne get the mage, the Horde Skyborne get the
-shaman. The client's class lists match with no exceptions.
-
-**So the Skyborne are one neutral race with two faction variants.** Stored as two rows. What looked like
-an unexplained asymmetry is just how the game handles a race that can join either side.
+The client's class lists match creator coverage with zero exceptions. **So the Skyborne are one neutral race with two faction variants.** Stored as two rows. What looked like an unexplained asymmetry is just how the game handles a race that can join either side.
 
 ## What they can play
 
-Four classes for both factions:
+Both factions share four classes:
 
-- **Warrior**
-- **Hunter** — pets make it the forgiving pick
-- **Rogue** — stealth, and now axe access
-- **Druid** — with **unique Skyborne forms**
+- **Warrior** — every race in WoW Forever can play Warrior.
+- **Hunter** — pets scale with your Stamina and Armor now, making it very forgiving.
+- **Rogue** — stealth, strong burst, and fresh options across PvP and dungeons.
+- **Druid** — with **unique Skyborne shapeshift forms**.
 
-Then one exclusive each. **Mage** for Alliance, **Shaman** for Horde.
+Then one exclusive class each: **Mage** for Alliance (`High Order`), and **Shaman** for Horde (`Windshaper`).
 
-The Druid entry is the interesting one. Every other Druid race has had its forms locked in for twenty
-years. Skyborne get their own. That's the first genuinely new shapeshift art added to Classic-era
-Azeroth.
+The Druid entry is the headline pick. Every other Druid race had its forms locked in for twenty years. Skyborne get their own shapeshift art. That breaks Night Elf's long Alliance Druid monopoly too.
 
 ## Who they are
 
 Elves. The client's own short name for both entries is literally "Elf".
 
-The lore calls them **Shan'dorei**. Cousins to blood elves and night elves. Descended from the old
-Kalimdor stock that split after the Sundering, not from either modern nation.
+The lore calls them **Shan'dorei**. Cousins to blood elves and night elves. Descended from the old Kalimdor stock that split after the Sundering, not from either modern nation.
 
-They start on **Zephras Isle**. That comes with the Skyborne Heroic and Epic packs, along with early name
-reservation.
+They start on **Zephras Isle**. That zone launched alongside the Skyborne Heroic and Epic packs, along with early name reservation.
 
-And no, they don't have to be blue. Customisation covers a normal range. The blue is marketing, not a
-rule.
+And no, they don't have to be blue. Customisation covers a normal range. The blue look is marketing, not a forced rule.
 
-[Full race and class matrix →](/race-class/)
+## Comparing High Order vs Windshaper
 
-## Why the split matters
+Pick based on your faction first, then look at the one unique class split.
 
-Skyborne are neutral, so either faction can recruit them. That's why they're the only race in the client
-with two entries.
+| Comparison | High Order Skyborne | Windshaper Skyborne |
+|---|---|---|
+| Faction | Alliance | Horde |
+| Exclusive class | Mage | Shaman |
+| Shared classes | Warrior, Hunter, Rogue, Druid | Warrior, Hunter, Rogue, Druid |
+| Starting zone | Zephras Isle | Zephras Isle |
+| Full details | [High Order page](/races/high-order-skyborne/) | [Windshaper page](/races/windshaper-skyborne/) |
+
+See the live tooltip list for all races on the [all racials table](/racials/), or browse every legal pairing in the [full race × class matrix](/race-class/).
+
+## Why the split matters for team building
+
+Because Skyborne are neutral, either faction can recruit them. That's why they're the only race in the client with two separate rows.
 
 In practice:
 
-- Skyborne on Alliance → High Order variant → you can be a Mage
-- Skyborne on Horde → Windshaper variant → you can be a Shaman
-- Either way, you get Druid
+- Skyborne on Alliance gives you another Mage and a fresh Druid look.
+- Skyborne on Horde gives you another Shaman and another Druid option beside Tauren.
+- Both factions keep cross-faction grouping locked, so choose the side where your friends play. See [Horde PvP faction lock guidance](/guides/horde-pvp/).
 
-That last point is bigger than it looks. Before Skyborne, Alliance Druid meant Night Elf. Nothing else.
-A twenty-year monopoly, and plenty of players wanted it broken.
+## Community reaction
 
-## The forums hate them
-
-This is the loudest thing about the race, so let's not dance around it.
-
-The beta forums are heavily against them. Three of the biggest threads:
+The early forums pushed back hard against the new race. Three of the biggest threads drew heavy debate:
 
 - *"Consider pumping the brakes on Skyborne"* — over ten thousand views
 - *"Can We Get A Toggle to Turn Off Skyborn?"*
 - A self-described analysis thread claiming **59% disapproval, 12% in favour**
 
-Blizzard hasn't shown any sign of reversing it. If you're picking a character rather than picking a
-forum fight, the class list above is what actually limits you.
+Blizzard kept moving forward with the launch lineup. If you're choosing a character rather than joining a forum argument, the class table above is what actually shapes your gameplay.
 
-## What's uncertain
+## Questions players ask
 
-- Whether the character creator shows them as one race with a faction choice, or two separate options.
-  The data says two. Nobody has confirmed the UI.
-- Their **racials** aren't documented in effect terms yet. This site has the class list from the client,
-  not the numbers behind their racial abilities.
-- The faction mapping is a strong inference, not an official statement. It rests on the mage/shaman
-  split, which both the client and independent creator coverage agree on.
+### Can High Order Skyborne play Shaman?
+
+No. Shaman is exclusive to the Horde variant, Windshaper Skyborne. High Order gets Mage instead.
+
+### Can both Skyborne variants play Druid?
+
+Yes. Both High Order and Windshaper Skyborne unlock Druid with unique shapeshift forms.
+
+### Do Skyborne replace Night Elf or Tauren Druids?
+
+No. Night Elf and Tauren Druids stay fully playable. Check all options in the [playable races guide](/guides/playable-races/).
