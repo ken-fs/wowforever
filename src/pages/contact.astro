@@ -1,0 +1,53 @@
+---
+import Base from "../layouts/Base.astro";
+import { val } from "../data/db.ts";
+const build = val(`SELECT value FROM meta WHERE key='build'`);
+---
+<Base
+  title="Contact — wowforever.one"
+  description="How to reach wowforever.one to report a data mismatch, suggest a WoW Forever tool or guide, or send a general inquiry."
+  crumbs={[{ href: "/", label: "Home" }, { label: "Contact" }]}
+  {build}
+>
+  <header class="pt-8 pb-6 border-b border-rule">
+    <h1 class="text-[2rem] leading-tight">Contact</h1>
+    <p class="mt-3 max-w-[62ch] text-ink-soft leading-relaxed">
+      Spotted a spell rank, talent tooltip, mount price, or hotfix note that doesn't match the live game?
+      Send us a note and we'll check it against the latest client build.
+    </p>
+  </header>
+
+  <section class="py-8 max-w-[70ch] space-y-6 text-ink-soft leading-relaxed">
+    <div>
+      <h2 class="font-serif text-[1.3rem] text-ink mb-2">Email</h2>
+      <p>
+        Reach the site maintainer directly at{" "}
+        <a href="mailto:hello@wowforever.one" class="underline decoration-rust underline-offset-2 text-rust font-medium hover:opacity-80">
+          hello@wowforever.one
+        </a>.
+      </p>
+      <p class="mt-2 text-[0.9rem] text-ink-faint">
+        We usually reply within 2–3 business days. Please include the page URL and, if reporting a data issue,
+        the exact spell/item name or screenshot from your current build.
+      </p>
+    </div>
+
+    <div>
+      <h2 class="font-serif text-[1.3rem] text-ink mb-2">What we can help with</h2>
+      <ul class="list-square ml-5 space-y-1.5 text-[0.94rem]">
+        <li>Data corrections for spells, talents, racials, Legacy perks, recipes, mounts, or XP curves.</li>
+        <li>Requests for missing WoW Forever calculators or reference tables.</li>
+        <li>Attribution, copyright, or trademark questions regarding public game assets.</li>
+        <li>Privacy or advertising inquiries.</li>
+      </ul>
+    </div>
+
+    <div>
+      <h2 class="font-serif text-[1.3rem] text-ink mb-2">What we cannot help with</h2>
+      <p class="text-[0.94rem]">
+        wowforever.one is an unofficial fan reference site and is not affiliated with Blizzard Entertainment.
+        For Battle.net accounts, bans, billing, or in-game bug reports, please contact official Blizzard Support.
+      </p>
+    </div>
+  </section>
+</Base>

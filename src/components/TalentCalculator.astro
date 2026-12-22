@@ -208,15 +208,22 @@ const data = { cls, cap: 51, changes: `/classes/${slug(cls)}/talent-changes/`, t
     shown = [t, i];
     const x = T[t].talents[i], p = pts[t][i], w = why(t, i);
     const cur = p > 0 ? x.d[p - 1] : null, next = p < x.m ? x.d[p] : null;
-    $("[data-info]").innerHTML =
-      `<div class="flex flex-wrap items-baseline gap-x-3"><p class="font-serif text-[1.1rem]">${esc(x.n)}</p>` +
+    const infoEl = $("[data-info]");
+    infoEl.innerHTML =
+      `<div class="flex flex-wrap items-baseline gap-x-3" data-info-head><p class="font-serif text-[1.1rem]">${esc(x.n)}</p>` +
       `<p class="font-mono text-[0.8rem] text-ink-faint">Rank ${p}/${x.m} · row ${x.r}</p>` +
-      (TAG[x.s] ? `<a class="text-[0.75rem] underline decoration-rule-hard underline-offset-2 hover:text-rust" href="${D.changes}#${T[t].name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}">${TAG[x.s]}</a>` : "") +
       `</div>` +
       (cur ? `<p class="text-[0.9rem] mt-1.5"><span class="font-mono text-[0.72rem] text-ink-faint mr-1.5">Now</span>${esc(cur)}</p>` : "") +
       (next ? `<p class="text-[0.9rem] mt-1 ${cur ? "text-ink-soft" : ""}"><span class="font-mono text-[0.72rem] text-ink-faint mr-1.5">${p ? "Next rank" : "Rank 1"}</span>${esc(next)}</p>` : "") +
       (!x.d.length ? `<p class="text-[0.85rem] text-ink-faint mt-1">Tooltip text not available for this build.</p>` : "") +
       (w ? `<p class="text-[0.82rem] text-rust mt-1.5">${esc(w)}</p>` : "");
+    if (TAG[x.s]) {
+      const a = document.createElement("a");
+      a.className = "text-[0.75rem] underline decoration-rule-hard underline-offset-2 hover:text-rust";
+      a.href = D.changes + "#" + T[t].name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      a.textContent = TAG[x.s];
+      infoEl.querySelector("[data-info-head]")?.appendChild(a);
+    }
   }
 
   function render() {

@@ -1,0 +1,90 @@
+---
+import Base from "../layouts/Base.astro";
+import { val } from "../data/db.ts";
+const build = val(`SELECT value FROM meta WHERE key='build'`);
+const UPDATED = "22 December 2026";
+---
+<Base
+  title="Terms of Service — wowforever.one"
+  description="Terms of service for using wowforever.one, an unofficial World of Warcraft: Forever fan data and calculator site."
+  crumbs={[{ href: "/", label: "Home" }, { label: "Terms" }]}
+  {build}
+>
+  <header class="pt-8 pb-6 border-b border-rule">
+    <h1 class="text-[2rem] leading-tight">Terms of Service</h1>
+    <p class="mt-2 text-[0.88rem] text-ink-faint">Last updated {UPDATED}</p>
+    <p class="mt-3 max-w-[64ch] text-ink-soft leading-relaxed">
+      By accessing or using wowforever.one, you agree to these simple terms. If you do not agree, please do not use the site.
+    </p>
+  </header>
+
+  <section class="py-8 max-w-[72ch] space-y-6 text-ink-soft leading-relaxed">
+    <div>
+      <h2 class="font-serif text-[1.3rem] text-ink mb-2">1. About the site</h2>
+      <p>
+        wowforever.one is a free, unofficial fan resource providing World of Warcraft: Forever data tables,
+        calculators (such as talent, Legacy, and XP calculators), official hotfix summaries, and player guides.
+        This site is not affiliated with, endorsed by, or sponsored by Blizzard Entertainment, Inc.
+      </p>
+    </div>
+
+    <div>
+      <h2 class="font-serif text-[1.3rem] text-ink mb-2">2. Accuracy of game data</h2>
+      <p>
+        Figures are pulled from public game client builds and official Blizzard hotfix posts. Live server tuning
+        can change values without a client patch. Content is provided "as is" for informational purposes without
+        any warranty of completeness or accuracy.
+      </p>
+    </div>
+
+    <div>
+      <h2 class="font-serif text-[1.3rem] text-ink mb-2">3. Intellectual property &amp; attribution</h2>
+      <p>
+        World of Warcraft, Warcraft, and all associated names, icons, and press artwork are trademarks or
+        copyrights of Blizzard Entertainment, Inc. Selected talent tooltips, spell lists, racial ability text,
+        and Legacy perk data are derived from{" "}
+        <a href="https://talentsforever.com/" class="underline decoration-rule-hard underline-offset-2 hover:text-rust" rel="noopener" target="_blank">talentsforever.com</a>{" "}
+        under{" "}
+        <a href="https://creativecommons.org/licenses/by/4.0/" class="underline decoration-rule-hard underline-offset-2 hover:text-rust" rel="noopener" target="_blank">CC BY 4.0</a>.
+      </p>
+    </div>
+
+    <div>
+      <h2 class="font-serif text-[1.3rem] text-ink mb-2">4. Acceptable use</h2>
+      <p>
+        You may browse, share links to, and use the calculators on wowforever.one for personal, non-commercial use.
+        Please do not attempt to disrupt the site, abuse automated scraping at excessive rates, or copy our original
+        guides in bulk without attribution.
+      </p>
+    </div>
+
+    <div>
+      <h2 class="font-serif text-[1.3rem] text-ink mb-2">5. External links &amp; ads</h2>
+      <p>
+        Pages may contain third-party advertisements and links to external websites (such as official Blizzard posts
+        or reference sources). We do not control those external sites and are not responsible for their content or
+        privacy practices. See our{" "}
+        <a href="/privacy/" class="underline decoration-rule-hard underline-offset-2 hover:text-rust">Privacy Policy</a>{" "}
+        for details on cookies and ads.
+      </p>
+    </div>
+
+    <div>
+      <h2 class="font-serif text-[1.3rem] text-ink mb-2">6. Limitation of liability</h2>
+      <p>
+        To the fullest extent permitted by law, wowforever.one and its maintainer shall not be liable for any direct
+        or indirect losses arising from your use of the site or reliance on its content.
+      </p>
+    </div>
+
+    <div>
+      <h2 class="font-serif text-[1.3rem] text-ink mb-2">7. Contact</h2>
+      <p>
+        Questions about these terms can be sent to{" "}
+        <a href="mailto:hello@wowforever.one" class="underline decoration-rust underline-offset-2 text-rust hover:opacity-80">
+          hello@wowforever.one
+        </a>.
+      </p>
+    </div>
+  </section>
+</Base>

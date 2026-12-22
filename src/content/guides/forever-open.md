@@ -39,7 +39,7 @@ have the final word on anything that changes.
 | Finals | Oct 18, time set by the organizers |
 
 Raider.IO publishes the key times in Pacific, Central and Central European time. The finals start time was
-still listed as TBD when this page was written. Check the organizers' channels on the day.
+not yet announced when this page was written. Check the organizers' channels on the day.
 
 ## The rules that shape the bracket
 

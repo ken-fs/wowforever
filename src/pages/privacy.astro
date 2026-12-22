@@ -34,12 +34,47 @@ const build = val(`SELECT value FROM meta WHERE key='build'`);
       come back. IP addresses are anonymised before they reach Google.
     </p>
 
-    <h2 class="font-serif text-[1.35rem] mt-8 mb-2">Ads</h2>
+    <h2 class="font-serif text-[1.35rem] mt-8 mb-2">Ads and Cookies</h2>
     <p class="text-ink-soft leading-relaxed mb-3">
-      Some pages show a banner from <strong>Adsterra</strong>, an ad network. Ads load whether or not you
-      allow analytics. Each banner runs in its own sandboxed frame, so the ad code can't read this page or
-      what you do on it. Adsterra may use cookies or similar tech to pick which ad to show; see Adsterra's
-      own privacy policy for details. Blocking ads in your browser doesn't break anything here.
+      Ads help keep this site free. Some pages show banners from third-party advertising networks (including
+      <strong>Adsterra</strong>, and this site uses or may use <strong>Google AdSense</strong>). Ad partners may
+      use cookies, web beacons, IP addresses, and similar technologies to display ads, limit frequency, measure
+      performance, and prevent fraud.
+    </p>
+    <h3 class="font-serif text-[1.1rem] mt-5 mb-2">Google AdSense</h3>
+    <ul class="text-ink-soft leading-relaxed space-y-1.5 list-disc ml-5 mb-3">
+      <li>
+        Third-party vendors, including Google, use cookies to serve ads based on a user's prior visits to this
+        website or other websites.
+      </li>
+      <li>
+        Google's use of advertising cookies enables it and its partners to serve ads to users based on their visit
+        to this site and/or other sites on the internet.
+      </li>
+      <li>
+        You may opt out of personalised advertising by visiting{" "}
+        <a href="https://adssettings.google.com/" class="underline decoration-rule-hard underline-offset-2 hover:text-rust" rel="nofollow noopener" target="_blank">Google Ads Settings</a>.
+        You can also opt out of some third-party vendors' use of cookies for personalised advertising at{" "}
+        <a href="https://optout.aboutads.info/" class="underline decoration-rule-hard underline-offset-2 hover:text-rust" rel="nofollow noopener" target="_blank">aboutads.info</a>,
+        or in Europe at{" "}
+        <a href="https://www.youronlinechoices.eu/" class="underline decoration-rule-hard underline-offset-2 hover:text-rust" rel="nofollow noopener" target="_blank">youronlinechoices.eu</a>.
+      </li>
+      <li>
+        Read{" "}
+        <a href="https://policies.google.com/technologies/partner-sites" class="underline decoration-rule-hard underline-offset-2 hover:text-rust" rel="nofollow noopener" target="_blank">how Google uses information from sites that use its services</a>{" "}
+        and{" "}
+        <a href="https://policies.google.com/technologies/ads" class="underline decoration-rule-hard underline-offset-2 hover:text-rust" rel="nofollow noopener" target="_blank">how Google uses cookies in advertising</a>.
+      </li>
+    </ul>
+    <p class="text-ink-soft leading-relaxed mb-3">
+      Visitors in the European Economic Area (EEA), the UK, and Switzerland will be asked for consent through a
+      Google-certified consent message before Google uses cookies for personalised ads. If you do not consent,
+      non-personalised ads may still be shown using cookies strictly for frequency capping, measurement, and fraud
+      prevention.
+    </p>
+    <p class="text-ink-soft leading-relaxed mb-3">
+      Adsterra banners run in sandboxed frames, so the ad code cannot read this page. Blocking ads in your browser
+      does not break any calculator or data table on wowforever.one.
     </p>
 
     <h2 class="font-serif text-[1.35rem] mt-8 mb-2">What the site doesn't do</h2>
@@ -67,6 +102,13 @@ const build = val(`SELECT value FROM meta WHERE key='build'`);
     <p class="text-ink-soft leading-relaxed">
       Unofficial fan resource. World of Warcraft, Warcraft and all associated assets are trademarks of
       Blizzard Entertainment, Inc. This site is not affiliated with, endorsed by, or sponsored by Blizzard.
+    </p>
+
+    <h2 class="font-serif text-[1.35rem] mt-8 mb-2">Contact</h2>
+    <p class="text-ink-soft leading-relaxed">
+      If you have questions about this policy, email{" "}
+      <a href="mailto:hello@wowforever.one" class="underline decoration-rust underline-offset-2 text-rust hover:opacity-80">hello@wowforever.one</a>{" "}
+      or visit our <a href="/contact/" class="underline decoration-rule-hard underline-offset-2 hover:text-rust">Contact page</a>.
     </p>
   </section>
 </Base>
