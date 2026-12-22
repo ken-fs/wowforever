@@ -32,16 +32,23 @@ Blizzard announced one new race. The client ships two. And their class lists exp
 
 Both are full races. They carry their own class lists, their own starting experience on Zephras Isle, and their own character creation options.
 
-## The class lists give it away
+## Which Skyborne Warrior should you pick in WoW Forever?
 
-Here's the bit that resolves everything. Both versions get the same four classes. Then they split by exactly one:
+You can play a Skyborne Warrior on either side. Pick the faction your friends play.
+
+- Alliance: choose [High Order Skyborne Warrior](/race-class/high-order-skyborne-warrior/).
+- Horde: choose [Windshaper Skyborne Warrior](/race-class/windshaper-skyborne-warrior/).
+
+### Skyborne classes by faction
+
+Only Mage and Shaman depend on your faction.
 
 | | Warrior | Hunter | Rogue | Druid | Mage | Shaman |
 |---|---|---|---|---|---|---|
 | **High Order** (Alliance) | ● | ● | ● | ● | ● | — |
 | **Windshaper** (Horde) | ● | ● | ● | ● | — | ● |
 
-Mage for one. Shaman for the other. Nothing else.
+If your friend wants a Skyborne Mage, choose Alliance together. For a Skyborne Shaman, choose Horde.
 
 The client's class lists match creator coverage with zero exceptions. **So the Skyborne are one neutral race with two faction variants.** Stored as two rows. What looked like an unexplained asymmetry is just how the game handles a race that can join either side.
 
