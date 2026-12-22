@@ -22,7 +22,8 @@ const newOnes = spells.filter((s) => s.classic_status === "new");
 const money = (c: number | null) => (c == null ? "—" : c >= 10000 ? `${c / 10000}g` : c >= 100 ? `${c / 100}s` : `${c}c`);
 const tpRune = teleports.find((s) => s.item);
 const ptRune = portals.find((s) => s.item);
-const dalaranLevel = teleports.find((s) => city(s.name) === "Dalaran")?.level ?? 50;
+const dalaran = teleports.find((s) => city(s.name) === "Dalaran");
+const dalaranLevel = dalaran?.level ?? 50;
 
 const faq = [
   {
@@ -65,12 +66,13 @@ const desc = `No trainer teaches Portal: Dalaran in WoW Forever. Check Teleport:
     <h1 class="text-[2rem] sm:text-[2.4rem] leading-tight max-w-[26ch]">Dalaran portal trainer in WoW Forever: what can you learn?</h1>
     <div class="mt-4 max-w-[68ch] text-ink-soft leading-relaxed space-y-2.5">
       <p>
-        <strong>The WoW Forever spellbook gives no location for a portal trainer in Dalaran.</strong>
-        If you want to send a party there, no trainer teaches Portal: Dalaran.
+        <strong>No trainer teaches Portal: Dalaran in WoW Forever.</strong>
+        The spellbook lists only Teleport: Dalaran. It gives no trainer name or location.
       </p>
       <p>
         <strong>Traveling alone?</strong> Look for Teleport: Dalaran at level {dalaranLevel}.
         It takes only you, even if you’re in a party.
+        {dalaran?.item && <span> Bring {dalaran.count} {dalaran.item} per cast{dalaran.price != null && ` (${money(dalaran.price)} each)`}.</span>}
       </p>
       <p>
         The main spell entry lists Alliance races. The client doesn’t confirm Horde access.
