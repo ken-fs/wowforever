@@ -48,8 +48,8 @@ const faq = [
   },
 ];
 
-const title = `Dalaran Portal Trainer in WoW Forever: Teleport vs. Portal`;
-const desc = `No trainer teaches Portal: Dalaran in WoW Forever. Check Teleport: Dalaran at level ${dalaranLevel} for solo travel, or compare group portals by faction.`;
+const title = `WoW Forever Mage Portals by Level: Cities, Runes and Dalaran`;
+const desc = `Mage portals start at level ${portals[0]?.level} in WoW Forever. Check each city's level, faction and rune cost. Dalaran has a solo teleport only.`;
 ---
 <Base {title} description={desc.slice(0, 165)} crumbs={[
   { href: "/", label: "Home" },
@@ -63,11 +63,21 @@ const desc = `No trainer teaches Portal: Dalaran in WoW Forever. Check Teleport:
       <span class="tag">{teleports.length} teleports · {portals.length} portals</span>
       {newOnes.length > 0 && <span class="tag">Dalaran at level {dalaranLevel}</span>}
     </div>
-    <h1 class="text-[2rem] sm:text-[2.4rem] leading-tight max-w-[26ch]">Dalaran portal trainer in WoW Forever: what can you learn?</h1>
+    <h1 class="text-[2rem] sm:text-[2.4rem] leading-tight max-w-[26ch]">WoW Forever Mage portals by level and faction</h1>
     <div class="mt-4 max-w-[68ch] text-ink-soft leading-relaxed space-y-2.5">
       <p>
-        <strong>No trainer teaches Portal: Dalaran in WoW Forever.</strong>
-        The spellbook lists only Teleport: Dalaran. It gives no trainer name or location.
+        <strong>Mages can open group portals at level {portals[0]?.level} in WoW Forever.</strong>
+        Solo teleports start at level {teleports[0]?.level}. They leave your party behind.
+      </p>
+      {Array.from(new Set<number>(portals.map((s) => s.level))).map((level) => (
+        <p>
+          <strong>Level {level}:</strong> Alliance Mages can send groups to {portals.filter((s) => s.level === level && ALLIANCE.has(city(s.name))).map((s) => city(s.name)).join(" or ")}.
+          Horde Mages can send groups to {portals.filter((s) => s.level === level && HORDE.has(city(s.name))).map((s) => city(s.name)).join(" or ")}.
+        </p>
+      ))}
+      <h2 class="font-serif text-[1.25rem]">Can a portal trainer teach Portal: Dalaran?</h2>
+      <p>
+        No. The spellbook lists only Teleport: Dalaran. It gives no trainer name or location.
       </p>
       <p>
         <strong>Traveling alone?</strong> Look for Teleport: Dalaran at level {dalaranLevel}.
