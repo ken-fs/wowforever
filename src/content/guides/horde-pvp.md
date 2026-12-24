@@ -52,7 +52,7 @@ Some things still stay locked to the character or faction:
 
 Want to play tonight without wasting effort? Pick a goal that transfers well.
 
-1. **Practice a new class combo.** Forever adds fresh race and class options. Try a Dwarf Shaman while you wait for an Orc Shaman. Check every option in the [playable races guide](/guides/playable-races/) and the [race × class matrix](/race-class/).
+1. **Practice a new class combo.** Forever adds fresh race and class options. Try a [Dwarf Shaman](/race-class/dwarf-shaman/) while you wait for an [Orc Shaman](/race-class/orc-shaman/). Compare their racial abilities before you pick one for PvP. Check every option in the [playable races guide](/guides/playable-races/) and the [race × class matrix](/race-class/).
 2. **Test the talent trees.** Build your future spec in the [talent calculator](/tools/talent-calculator/). Compare [class changes vs Classic](/changes/) before launch night with your friends.
 3. **Learn the new early dungeons.** Alliance gets Hall of Thanes around levels 13 to 17. Horde runs Ragefire Chasm and Ruins of Lordaeron. Knowing boss pulls early saves hours on your main. See the [dungeons guide](/guides/dungeons/).
 4. **Chase Legacy challenges.** Pick challenges that pay out account points on Normal or PvP. Check the full challenge list inside the [Legacy calculator](/tools/legacy-calculator/).

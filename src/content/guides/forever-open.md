@@ -76,6 +76,8 @@ Forever. The rest exist in Classic, with changed numbers, changed text, or a dif
 
 **Druid**
 
+Check [Druid spells by level](/classes/druid/spells/) for Revive at 12 and Lacerate at 42. For talent changes, look under your tree below.
+
 - Balance: Insect Swarm, Vengeance, Improved Starfire
 - Feral Combat: Shifting Power **new**, Predatory Strikes, Blood Frenzy
 - Restoration: Tranquil Spirit, Improved Rejuvenation, Swiftmend
