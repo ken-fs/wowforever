@@ -144,7 +144,11 @@ const CORE_TOOLS = [
   <!-- 首屏：余烬暗色紧凑 Hero -->
   <section class="hero relative pt-10 sm:pt-16 pb-10">
     <div class="hero-glow" aria-hidden="true"><span></span><span></span><span></span></div>
-    <p class="relative tag mb-5">Live · client build {build}{latestHotfix ? ` · hotfixes ${latestHotfix}` : ""}</p>
+    <p class="relative tag mb-5">
+      Live · client build {build}{latestHotfix && (
+        <> · Updated <time datetime={dateModified}>{latestHotfix}</time></>
+      )}
+    </p>
     <h1 class="relative text-[2.5rem] sm:text-[4rem] lg:text-[4.8rem] leading-[0.96] max-w-[14ch]">
       WoW Forever, <span class="text-rust">by the numbers.</span>
     </h1>
