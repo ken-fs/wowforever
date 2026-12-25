@@ -1,0 +1,152 @@
+---
+import AdBreak from "../../components/AdBreak.astro";
+import PageBanner from "../../components/PageBanner.astro";
+import Base from "../../layouts/Base.astro";
+import { all, slug, val } from "../../data/db.ts";
+import { Image } from "astro:assets";
+import { classIcon, specFor, feature, gameIcons } from "../../data/assets.ts";
+
+const build = val(`SELECT value FROM meta WHERE key='build'`);
+
+const rows = all(`
+  SELECT class, spec, spec_order,
+         COUNT(*) AS talents,
+         SUM(status IN ('new','changed')) AS changed
+  FROM talent_node
+  GROUP BY class, spec
+  ORDER BY class, spec_order
+`);
+
+const SPEC_ROLE: Record<string, { role: string; tag: string; summary: string }> = {
+  "druid-balance": { role: "Ranged Caster DPS", tag: "Spell DPS", summary: "Reworked Starlight Wrath and Moon and Stars spell rotation with Moonkin Aura group utility." },
+  "druid-feral-combat": { role: "Tank / Melee DPS", tag: "Tank · Melee", summary: "Versatile Bear tank and Cat stealth melee with Lacerate threat and zero-downtime leveling." },
+  "druid-restoration": { role: "Healer", tag: "Healer", summary: "HoT-driven healer gaining Wild Growth at level 50 plus Innervate and Combat Resurrection." },
+  "hunter-beast-mastery": { role: "Ranged DPS + Pet", tag: "Top Solo", summary: "Safest, fastest 1–60 solo leveling spec powered by a tough tanking pet and steady burst." },
+  "hunter-marksmanship": { role: "Ranged DPS", tag: "Raid DPS", summary: "High ranged burst with Trueshot Aura party buff and Sniper Shot at level 48." },
+  "hunter-survival": { role: "Ranged / Melee Hybrid", tag: "Control · PvP", summary: "Trap control, Counterattack and melee-ranged weaving reworked for Forever." },
+  "mage-arcane": { role: "Ranged Caster DPS", tag: "Burst DPS", summary: "Reworked around Arcane Blast (Lv 30) and Arcane Wrath (Lv 36) with strong cooldown scaling." },
+  "mage-fire": { role: "Ranged Caster DPS", tag: "Crit DPS", summary: "High critical-strike scaling and Ignite burst for Level 60 dungeons and raids." },
+  "mage-frost": { role: "Ranged Control DPS", tag: "Top Leveling", summary: "Safe solo and AoE leveling with slows, Shatter combos, Ice Lance (Lv 28) and Ice Barrier." },
+  "paladin-holy": { role: "Healer", tag: "Healer", summary: "Efficient plate healer with raid-mandatory blessings and Light's Vigil at level 50." },
+  "paladin-protection": { role: "Tank", tag: "Dungeon Tank", summary: "Premier multi-target dungeon tank with Seal of Fury (Lv 10) and Consecration threat." },
+  "paladin-retribution": { role: "Melee DPS", tag: "Melee DPS", summary: "Two-handed Holy melee leveling and PvP burst, now playable on Horde via Undead Paladin." },
+  "priest-discipline": { role: "Healer / Support", tag: "Healer", summary: "Shields, Penance (Lv 40) and offensive-defensive flexibility across dungeons and PvP." },
+  "priest-holy": { role: "Healer", tag: "Raid Healer", summary: "High throughput group healing with Prayer of Mending (Lv 50) and strong Spirit scaling." },
+  "priest-shadow": { role: "Ranged DPS", tag: "Solo · PvP", summary: "Sturdy DoT caster with Shadow Word: Death (Lv 32), Spirit Tap sustain and Mind Flay control." },
+  "rogue-assassination": { role: "Melee DPS", tag: "Poison Burst", summary: "Dagger and poison specialist unlocking Mutilate at level 50 and strong PvP burst." },
+  "rogue-combat": { role: "Melee DPS", tag: "Top Leveling", summary: "Consistent sword/mace cleave damage and reliable sustained DPS from level 10 to raids." },
+  "rogue-subtlety": { role: "Melee Control", tag: "PvP · Stealth", summary: "Stealth openers, control chains and mobility for PvP and dungeon skips." },
+  "shaman-elemental": { role: "Ranged Caster DPS", tag: "Burst Caster", summary: "Lightning burst and totem utility — now playable on Alliance via Dwarf Shaman." },
+  "shaman-enhancement": { role: "Melee DPS", tag: "Melee · Buffs", summary: "Windfury weapon procs, melee stormburst and totemic party buffs while leveling." },
+  "shaman-restoration": { role: "Healer", tag: "Raid Healer", summary: "Chain Heal, Bloodlust and Riptide (Lv 50) keep Restoration Shamans in high raid demand." },
+  "warlock-affliction": { role: "Ranged DoT DPS", tag: "Top Solo", summary: "Zero-downtime Drain Life and multi-DoT leveling powered by Life Tap and Curse of the Elements." },
+  "warlock-demonology": { role: "Ranged Pet DPS", tag: "Durable", summary: "Empowered demon companions and Soul Link durability for soloing and PvP." },
+  "warlock-destruction": { role: "Ranged Burst DPS", tag: "Fire · Shadow", summary: "Direct-damage burst with Conflagrate (Lv 32) and Incinerate (Lv 50)." },
+  "warrior-arms": { role: "Melee DPS", tag: "Leveling · PvP", summary: "Sweeping Strikes cleave, Mortal Strike healing reduction and Victory Rush momentum." },
+  "warrior-fury": { role: "Melee DPS", tag: "Raid DPS", summary: "Top Level 60 gear-scaling dual-wield melee DPS with relentless rage generation." },
+  "warrior-protection": { role: "Tank", tag: "Main Tank", summary: "High-mitigation dungeon and raid main tank with instant 5-player group invites." },
+};
+
+const byClass = new Map<string, typeof rows>();
+for (const r of rows) {
+  const arr = byClass.get(r.class) ?? [];
+  arr.push(r);
+  byClass.set(r.class, arr);
+}
+
+const faq = [
+  {
+    q: "How many specialization builds are in WoW Forever?",
+    a: `All 9 classes have 3 talent trees for 27 specializations total in live client build ${build}. Each build page gives you a level-by-level 10–60 progression preview and opens directly inside the live talent calculator.`,
+  },
+  {
+    q: "Can I customize these WoW Forever builds in the talent calculator?",
+    a: "Yes. Every specialization build page generates a live shareable #t= build link that loads straight into the full interactive talent calculator so you can tweak points or save your own variant.",
+  },
+];
+---
+<Base
+  title="WoW Forever Builds — All 27 Class & Spec Guides (Leveling 1–60 & Endgame)"
+  description={`Browse all 27 WoW Forever specialization builds across 9 classes (build ${build}): 10–60 talent milestones, Forever capstones, new spells, stats, camp buffs and one-click talent calculator links.`.slice(0, 165)}
+  crumbs={[{ href: "/", label: "Home" }, { label: "Builds" }]}
+  {build}
+  {faq}
+>
+  <PageBanner
+    art={feature.power}
+    artAlt="World of Warcraft: Forever class specialization builds backdrop"
+    cropFrame={true}
+    icon={gameIcons.talents}
+    iconAlt="Builds talent icon"
+    kicker="27 Specialization Guides"
+    tags={[`Build ${build}`, "27 spec builds", "Lv 10–60 progression", "1-click calculator load"]}
+    title="WoW Forever builds & specialization guides"
+    subtitle="Pick your class and specialization for a level-by-level 10–60 talent roadmap, Forever new-talent highlights, leveling spells, professions and a direct calculator link."
+  >
+    <div class="mt-5 flex flex-wrap gap-3">
+      <a href="/tools/talent-calculator/" class="btn-ember !py-2 !px-4 !text-[0.84rem]">Blank Talent Calculator →</a>
+      <a href="/tier-list/" class="btn-ghost-gold !py-2 !px-3.5 !text-[0.84rem]">Compare Tier List →</a>
+    </div>
+  </PageBanner>
+
+  <AdBreak />
+
+  <section class="py-8 space-y-9">
+    {[...byClass.entries()].map(([cls, list]) => (
+      <div id={slug(cls)}>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2.5">
+            {classIcon[slug(cls)] && (
+              <Image src={classIcon[slug(cls)]!} alt={`${cls} icon`} width={28} height={28} format="webp" class="game-icon w-7 h-7" />
+            )}
+            <h2 class="text-[1.35rem]">{cls} builds</h2>
+          </div>
+          <a href={`/classes/${slug(cls)}/`} class="text-[0.82rem] text-rust arrow-link font-semibold">
+            {cls} talent calculator &amp; class guide <span class="arrow">→</span>
+          </a>
+        </div>
+
+        <div class="grid gap-3.5 md:grid-cols-3">
+          {list.map((sp) => {
+            const key = `${slug(cls)}-${slug(sp.spec)}`;
+            const meta = SPEC_ROLE[key] ?? { role: "Spec", tag: "Build", summary: `${cls} ${sp.spec} build guide.` };
+            const img = specFor(cls, sp.spec);
+            return (
+              <a href={`/builds/${key}/`} class="card p-5 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-start justify-between gap-2 mb-2.5">
+                    <div class="flex items-center gap-2.5">
+                      {img && <Image src={img} alt={`${cls} ${sp.spec} icon`} width={32} height={32} format="webp" class="game-icon w-8 h-8 shrink-0" />}
+                      <div>
+                        <h3 class="font-serif text-[1.05rem] leading-tight">{sp.spec} {cls}</h3>
+                        <p class="text-[0.74rem] text-ink-faint">{meta.role}</p>
+                      </div>
+                    </div>
+                    <span class="tag !text-[0.68rem] shrink-0">{meta.tag}</span>
+                  </div>
+                  <p class="text-[0.84rem] text-ink-soft leading-relaxed">{meta.summary}</p>
+                </div>
+                <div class="mt-3.5 pt-2.5 border-t border-rule flex items-center justify-between text-[0.76rem]">
+                  <span class="font-mono text-ink-faint">{sp.changed}/{sp.talents} reworked</span>
+                  <span class="font-semibold text-rust arrow-link">View 1–60 build <span class="arrow">→</span></span>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    ))}
+  </section>
+
+  <section class="py-8 border-t border-rule max-w-[72ch]">
+    <h2 class="text-[1.3rem] mb-4">Questions people ask</h2>
+    <div class="space-y-4">
+      {faq.map((f) => (
+        <div>
+          <h3 class="font-serif text-[1rem]">{f.q}</h3>
+          <p class="text-[0.88rem] text-ink-soft leading-relaxed mt-1">{f.a}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+</Base>

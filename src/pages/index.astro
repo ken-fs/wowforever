@@ -6,6 +6,7 @@ import { Image } from "astro:assets";
 import { hero, feature, zones, skyborne, classIcon, specFor, gameIcons } from "../data/assets.ts";
 import LaunchTimeline from "../components/LaunchTimeline.astro";
 import { getCollection } from "astro:content";
+import { FOREVER_DUNGEONS } from "../data/forever-dungeons.ts";
 
 const build = val(`SELECT value FROM meta WHERE key='build'`);
 
@@ -219,7 +220,7 @@ const CORE_TOOLS = [
         </div>
         <div class="pt-2 border-t border-rule flex items-center justify-between text-[0.78rem]">
           <a href="/hotfixes/" class="text-ember-lite hover:underline">Latest hotfixes ({latestHotfix}) →</a>
-          <a href="/tier-list/" class="text-ink-soft hover:text-rust">Tier List →</a>
+          <a href="/builds/" class="text-ink-soft hover:text-rust">27 Spec Builds →</a>
         </div>
       </div>
     </div>
@@ -443,10 +444,12 @@ const CORE_TOOLS = [
       <h2 class="text-[1.55rem]">Browse reference data</h2>
       <p class="text-[0.82rem] text-ink-faint">Rebuilt from the client every patch.</p>
     </div>
-    <div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
       {
         [
-          { href: "/dungeons/", icon: gameIcons.dungeons, t: "Dungeons & raids", d: `${counts.dungeons} instances and ${counts.bosses} bosses` },
+          { href: "/builds/", icon: gameIcons.talents, t: "27 Spec builds", d: "Lv 15→40 talent routes, stats & camp setups" },
+          { href: "/sets/", icon: gameIcons.raceClass, t: "Armor sets (164)", d: "Classic + 30+ new Forever raid, PvP & dungeon sets" },
+          { href: "/dungeons/", icon: gameIcons.dungeons, t: "Dungeons & raids", d: `${counts.dungeons} instances, ${counts.bosses} bosses & 6 deep-dives` },
           { href: "/tier-list/", icon: gameIcons.tierList, t: "Tier list & roles", d: "Leveling, dungeons, raids & PvP matrix" },
           { href: "/racials/", icon: gameIcons.racials, t: "All racials", d: `${counts.races} races plus 12 Priest racials` },
           { href: "/changes/", icon: gameIcons.changes, t: "What changed", d: `${newCombos} new combos, ${talentsChanged} talents reworked` },
@@ -474,8 +477,10 @@ const CORE_TOOLS = [
     </p>
     <div class="mt-5 border-y border-rule divide-y divide-rule">
       <details class="py-4">
-        <summary class="cursor-pointer font-serif text-[1.02rem]">Tools &amp; reference hubs <span class="text-ink-faint">(12)</span></summary>
+        <summary class="cursor-pointer font-serif text-[1.02rem]">Tools &amp; reference hubs <span class="text-ink-faint">(14)</span></summary>
         <div class="mt-4 grid gap-x-5 gap-y-2 sm:grid-cols-2 lg:grid-cols-3 text-[0.85rem]">
+          <a href="/builds/" class="hover:text-rust">27 Spec builds hub</a>
+          <a href="/sets/" class="hover:text-rust">Armor sets database (164 sets)</a>
           <a href="/map/" class="hover:text-rust">Interactive Azeroth map</a>
           <a href="/tools/talent-calculator/" class="hover:text-rust">Talent calculator</a>
           <a href="/tools/crafting-calculator/" class="hover:text-rust">Crafting &amp; reagent calculator</a>
@@ -488,6 +493,30 @@ const CORE_TOOLS = [
           <a href="/racials/" class="hover:text-rust">All racials &amp; Priest spells</a>
           <a href="/hotfixes/" class="hover:text-rust">Official live hotfixes</a>
           <a href="/mounts/" class="hover:text-rust">Mounts &amp; prices</a>
+        </div>
+      </details>
+
+      <details class="py-4">
+        <summary class="cursor-pointer font-serif text-[1.02rem]">Spec builds <span class="text-ink-faint">({specGroups.reduce((s, g) => s + g.specs.length, 0)})</span></summary>
+        <div class="mt-4 grid gap-x-5 gap-y-2 sm:grid-cols-2 lg:grid-cols-3 text-[0.85rem]">
+          {specGroups.flatMap(({ cls, specs }) =>
+            specs.map((sp) => (
+              <a href={`/builds/${slug(cls)}-${slug(sp.name)}/`} class="hover:text-rust">
+                {cls} — {sp.name} Build
+              </a>
+            )),
+          )}
+        </div>
+      </details>
+
+      <details class="py-4">
+        <summary class="cursor-pointer font-serif text-[1.02rem]">New Forever dungeon &amp; raid guides <span class="text-ink-faint">({FOREVER_DUNGEONS.length})</span></summary>
+        <div class="mt-4 grid gap-x-5 gap-y-2 sm:grid-cols-2 lg:grid-cols-3 text-[0.85rem]">
+          {FOREVER_DUNGEONS.map((d) => (
+            <a href={`/dungeons/${d.slug}/`} class="hover:text-rust">
+              {d.name} ({d.levelRange})
+            </a>
+          ))}
         </div>
       </details>
 

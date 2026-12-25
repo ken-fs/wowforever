@@ -30,7 +30,7 @@ const bosses = val(`SELECT COUNT(*) FROM DungeonEncounter d JOIN Map m ON m.ID =
     icon={gameIcons.tools}
     iconAlt="Tools icon"
     kicker="Calculators & Client Reference"
-    tags={[`Build ${build}`, "6 calculators", "8 live databases"]}
+    tags={[`Build ${build}`, "6 calculators", "10 live databases"]}
     title="WoW Forever tools & live databases"
     subtitle={`Interactive calculators and filterable tables rebuilt from live client build ${build}. Where a number isn't in the game files, this site says so instead of inventing one.`}
   />
@@ -105,6 +105,20 @@ const bosses = val(`SELECT COUNT(*) FROM DungeonEncounter d JOIN Map m ON m.ID =
     <h2 class="text-[1.35rem] mb-4">Client reference tables</h2>
     <div class="grid gap-4 md:grid-cols-2">
       {[
+        {
+          t: "27 Specialization builds",
+          icon: gameIcons.talents,
+          tag: "27 specs",
+          d: "Leveling (15→40) and raid talent routes for every specialization across all nine classes, with live calculator links, stat priorities and camp setups.",
+          href: "/builds/",
+        },
+        {
+          t: "Dungeon, raid & PvP armor sets",
+          icon: gameIcons.raceClass,
+          tag: "164 sets",
+          d: "Filterable database of all 164 classic and new Forever armor sets read from ItemSet & ItemSparse, including 30+ brand-new Forever sets.",
+          href: "/sets/",
+        },
         {
           t: "Interactive Azeroth world map",
           icon: gameIcons.racials,

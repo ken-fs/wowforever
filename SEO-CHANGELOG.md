@@ -1,5 +1,19 @@
 # SEO Changelog — wowforever.one
 
+## 2026-12-26 — 扩充 4 大高价值内容模块（+40 新页：27 专精 Build + 164 套装库 + 5 篇硬核实用攻略 + 6 个新增副本/团本深度页）
+
+- **为什么改**：在 12-25 完成视觉、工具和地图对标 `wowforever.gg/en/` 后，继续补齐玩家在 Google 搜索量最高、竞品已有或刚需但我们缺少独立落地页的 4 类内容：`spec leveling/raid builds`、`armor sets / tier sets`、`hardcore / crafting writs / hunter pets / transmog / fresh 60 raid prep`、`Forever 原创新副本与团本攻略`。
+- **做了什么**：
+  1. **模块 1：27 专精 Build 中心与详情页（28 页）**：新增 `/builds/` 总览与 27 个 `/builds/[spec]/` 动态页（9 职业 × 3 专精），提供 15→40 级互动加点路线按钮（点击实时更新 `#t=` 模拟器直达链接）、新天赋亮点、训练师技能时间线、属性/营地推荐、职业蓝帖热修与 `FAQPage` JSON-LD。
+  2. **模块 2：副本 / 团本 / PvP 装备套装库（1 页）**：从客户端 `ItemSet` + `ItemSparse` 双向提取生成 `src/data/sets.json`（164 套完整套装，含 30+ 套 WoW Forever 新增套装及 ID ≥ 2112 新命名套装），上线 `/sets/`（支持 All / New in Forever / Raid / PvP / Dungeon / Crafted 筛选与实时搜索）。
+  3. **模块 3：5 篇高搜索实用攻略（5 页）**：结合 `site.db` 暴雪官方蓝帖热修原文（11-17 至 12-18）新增 `/guides/hardcore/`（2027-02-04 硬核开服、单向 Legacy 规则、全部 12 点硬核专属 Legacy 成就）、`/guides/crafting-writs/`（12-08 改版一次任务、声望/金币倍率、Dokimi/Marcy Baker 7,000 声望双任务与黑莲花改动）、`/guides/hunter-pets/`（12-08 远程命中继承/+25% 血量与治疗、Summon Hawk 与 Lone Wolf）、`/guides/transmog/`（BoP/BoE 解锁规则与 Cosmetic 通用幻化）、`/guides/fresh-60-raids/`（满级前置副本、10人 Barrow Deeps vs 20人 Hyjal Summit、12-01 耐力与 12-18 营地 Buff 不被顶掉机制），并在 `assets.ts` 补齐官方原画配图。
+  4. **模块 4：6 个 WoW Forever 原创新副本/团本深度页（6 页）**：拆分 `src/pages/dungeons/index.astro` + `src/pages/dungeons/[slug].astro` + `src/data/forever-dungeons.ts`，为 `hall-of-thanes`、`ruins-of-lordaeron`、`excavation-site-wetlands`、`city-of-dalaran`、`hyjal-summit`、`the-barrow-deeps` 上线独立深度攻略页（真实客户端 Boss 名单、坐标入口、双阵营任务拾取、机制与营地准备、关联新套装、按本精准提取的官方蓝帖热修与 FAQ），并在 `/dungeons/`、`/map/`、首页、`/tools/`、`/classes/[class]/`、`/tier-list/`、页脚与 `/search-index.json`（277 条）完成全站互链。
+- **预期效果**：
+  - 全站由 154 页扩展至 **194 页**，首页保持 100% 内容页直链覆盖；
+  - 40 个新 URL 2 周内被 Google / Bing 收录，覆盖 27 专精 Build 词、Hardcore/Writs/Pets/Transmog/Fresh 60 攻略词以及 6 个 Forever 独有副本/团本名称词。
+- **复查日期与指标**：`2027-01-09`（查 GSC 12-27 ～ 01-09：40 个新页收录率、`/builds/*`、`/sets/`、5 篇新攻略与 6 个新副本深度页的展示与点击）。
+- **复查结果**：待填（📅 2027-01-09）
+
 ## 2026-12-10 — 全站去 Beta 化 + JSON-LD + 精修主力落地页 + 新增传承模拟器 / 种族总表 / 热修页
 
 - **为什么改（GSC 28 天基线 2026-11-11 ～ 12-08）**：

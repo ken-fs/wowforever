@@ -1,10 +1,11 @@
 ---
-import AdBreak from "../components/AdBreak.astro";
-import PageBanner from "../components/PageBanner.astro";
-import Base from "../layouts/Base.astro";
-import { all, val } from "../data/db.ts";
-import { feature, gameIcons } from "../data/assets.ts";
-import { extractHotfixEntries } from "../data/hotfix-extract.ts";
+import AdBreak from "../../components/AdBreak.astro";
+import PageBanner from "../../components/PageBanner.astro";
+import Base from "../../layouts/Base.astro";
+import { all, val } from "../../data/db.ts";
+import { feature, gameIcons } from "../../data/assets.ts";
+import { extractHotfixEntries } from "../../data/hotfix-extract.ts";
+import { FOREVER_DUNGEONS, FOREVER_DUNGEON_BY_MAP_ID } from "../../data/forever-dungeons.ts";
 
 const build = val(`SELECT value FROM meta WHERE key='build'`);
 
@@ -31,7 +32,6 @@ for (const e of rawEncounters) {
   if (e.boss && !list.includes(e.boss)) list.push(e.boss);
 }
 
-// Client-known notes for key Forever-exclusive or early leveling instances (no invented numbers)
 const LEVEL_HINT: Record<string, string> = {
   "389": "Lv 13–18",
   "3065": "Lv 13–17 (Alliance intro)",
@@ -41,10 +41,10 @@ const LEVEL_HINT: Record<string, string> = {
   "33": "Lv 22–28",
   "34": "Lv 22–28",
   "48": "Lv 24–30",
-  "2998": "Lv 25–30 (New in Forever)",
+  "2998": "Lv 24–31 (New in Forever)",
   "90": "Lv 28–34",
   "47": "Lv 29–35",
-  "2959": "Lv 30–36 (New in Forever)",
+  "2959": "Lv 28–35 (New in Forever)",
   "189": "Lv 28–42",
   "129": "Lv 37–43",
   "70": "Lv 40–46",
@@ -63,8 +63,8 @@ const LEVEL_HINT: Record<string, string> = {
   "509": "Lv 60 Raid",
   "531": "Lv 60 Raid",
   "533": "Lv 60 Raid",
-  "2981": "Lv 60 Raid (New in Forever)",
-  "3052": "Lv 60 Raid (New in Forever)",
+  "2981": "Lv 60 20p Raid (New in Forever)",
+  "3052": "Lv 60 10p Raid (New in Forever)",
   "2856": "Lv 60 Raid (New in Forever)",
 };
 
@@ -73,16 +73,16 @@ const allHotfixes = all(`SELECT date_iso, date_label, html, source_url FROM hotf
 const PRACTICAL_NOTE: Record<string, string> = {
   "3065": "Alliance's early intro dungeon (levels ~13–17, answer to Ragefire Chasm). Two quests wait right outside the entrance; a third starts from Belden Steelgrill in Dun Morogh. Bring a Lv 17+ tank for the first pull.",
   "2999": "Entrance sits inside Undercity (left side entering the city). Alliance grabs all 4 quests inside; Horde has 6 quests split across Undercity (Apothecarium & Sylvanas's room), the Brill caravan and inside.",
-  "2998": "New mid-20s Wetlands dungeon added in Forever. Grab dungeon quests before entering — quest XP carries leveling far faster than grinding dungeon trash.",
-  "2959": "Brand-new 9-boss Forever dungeon set in Dalaran. Note for Mages: Teleport: Dalaran unlocks at level 50 as a self-only spell (there is no group Portal: Dalaran).",
+  "2998": "New mid-20s Wetlands dungeon (/way 47, 56; Meeting Stone 53, 65). Trash applies heavy diseases (Muculent Rot, Highland Venom) — bring a Priest, Paladin, or Shaman cleanse.",
+  "2959": "Brand-new 9-boss Forever dungeon set in Dalaran's north-wall sewers. Horde needs the Dalaran Sewer Key (Prison Break In from Tarren Mill). Mages unlock self-only Teleport: Dalaran at Lv 50.",
   "2970": "New mid-to-high leveling Forever dungeon with 6 encounters. Bring water-breathing or mobility utility and stack a 5-slot Journeyman camp before pulling.",
   "3039": "New Forever dungeon with 5 boss encounters added alongside Classic's 40s bracket.",
   "2994": "New Forever 5-boss instance set on Alcaz Island.",
   "2974": "New late-leveling 7-boss dungeon added in WoW Forever.",
   "3001": "New 11-boss endgame Forever dungeon tuned for pre-raid level 60 groups.",
   "2875": "Expanded 11-boss Karazhan Crypts instance indexed in the live Forever client.",
-  "2981": "Brand-new 13-boss Level 60 raid in WoW Forever. Check recent hotfixes below for live boss tuning and loot improvements.",
-  "3052": "Brand-new 9-boss Level 60 raid in WoW Forever. Received multiple December balance passes including enemy health tuning and encounter fixes.",
+  "2981": "Brand-new 14-boss 20-player Level 60 raid atop Mount Hyjal (/way 84.9, 33.2). No entry attunement; weekly reset with major Dec tuning and loot buffs.",
+  "3052": "Brand-new 9-boss 10-player Level 60 raid beneath Mount Hyjal. First 5 bosses open immediately; inner prison door uses Brooch of the Wardens.",
   "2856": "8-boss Scarlet Enclave raid indexed in live client build.",
 };
 
@@ -94,6 +94,7 @@ const instances = rawMaps.map((m) => {
   const nameStr = String(m.name);
   const shortAlias = nameStr.replace(/^The\s+/i, "");
   const hotfixes = extractHotfixEntries(allHotfixes, [nameStr, shortAlias], 2);
+  const deepDive = FOREVER_DUNGEON_BY_MAP_ID.get(String(m.id)) ?? null;
   return {
     id: String(m.id),
     name: nameStr,
@@ -104,11 +105,11 @@ const instances = rawMaps.map((m) => {
     bosses,
     note: PRACTICAL_NOTE[String(m.id)] ?? null,
     hotfixes,
+    deepDive,
     hint: LEVEL_HINT[String(m.id)] || (isNew ? (m.kind === 2 ? "New Forever Raid" : "New Forever Instance") : (m.kind === 2 ? "Lv 60 Raid" : "Classic Dungeon")),
   };
 });
 
-// Sort: New Forever instances first within their group? Actually let's sort by kind (dungeon then raid) and keep New ones easy to filter
 const dungeonCount = instances.filter((x) => x.kind === "dungeon").length;
 const raidCount = instances.filter((x) => x.kind === "raid").length;
 const newCount = instances.filter((x) => x.isNew).length;
@@ -126,13 +127,13 @@ const faq = [
   },
   {
     q: "Why are dungeon quests so important for leveling in WoW Forever?",
-    a: "Blizzard shifted leveling XP out of dungeon trash mobs and into dungeon quests, making a full quest run worth up to two levels per instance. Check our Dungeons quest guide for Hall of Thanes and Ruins of Lordaeron pickup locations.",
+    a: "Blizzard shifted leveling XP out of dungeon trash mobs and into dungeon quests, making a full quest run worth up to two levels per instance. Open our dedicated guides for Hall of Thanes, Ruins of Lordaeron, Excavation Site: Wetlands, and City of Dalaran for exact quest pickups.",
   },
 ];
 ---
 <Base
   title="WoW Forever Dungeons, Raids & Boss List (All New & Classic Instances)"
-  description={`Complete list of all ${instances.length} WoW Forever dungeons and raids (${totalBosses} bosses) read from live client build ${build}, including ${newCount} new Forever instances like Dalaran, Hyjal Summit and Barrow Deeps.`.slice(0, 165)}
+  description={`Complete list of all ${instances.length} WoW Forever dungeons and raids (${totalBosses} bosses) read from live client build ${build}, including dedicated guides for 6 flagship Forever instances.`.slice(0, 165)}
   crumbs={[{ href: "/", label: "Home" }, { label: "Dungeons & raids" }]}
   {build}
   {faq}
@@ -147,14 +148,44 @@ const faq = [
     kicker="Instances & Encounters"
     tags={[`Live build ${build}`, `${dungeonCount} dungeons · ${raidCount} raids`, `${newCount} new in Forever`, `${totalBosses} bosses`]}
     title="WoW Forever dungeons, raids & boss list"
-    subtitle="Every dungeon, raid and boss encounter read directly from the live Map and DungeonEncounter client tables. Filter by new Forever instances or search any boss name below."
+    subtitle="Every dungeon, raid and boss encounter read directly from the live Map and DungeonEncounter client tables — plus dedicated deep-dive guides for WoW Forever's 6 flagship original instances."
   >
     <div class="mt-5 flex flex-wrap gap-3">
       <a href="/map/" class="btn-ember !py-2 !px-4 !text-[0.84rem]">View on Interactive Map →</a>
-      <a href="/guides/dungeons/" class="btn-ghost-gold !py-2 !px-3.5 !text-[0.84rem]">New dungeon quest pickups →</a>
+      <a href="/guides/fresh-60-raids/" class="btn-ghost-gold !py-2 !px-3.5 !text-[0.84rem]">Fresh 60 raid prep →</a>
       <a href="/tools/camping-planner/" class="btn-ghost-gold !py-2 !px-3.5 !text-[0.84rem]">Plan pre-dungeon camp buffs →</a>
     </div>
   </PageBanner>
+
+  {/* Dedicated Forever Original Instance Deep-Dive Guides */}
+  <section class="py-7 border-b border-rule">
+    <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+      <h2 class="text-[1.4rem]">New WoW Forever dungeon &amp; raid deep-dive guides</h2>
+      <span class="font-mono text-[0.76rem] text-ink-faint">Entrances · quests · boss rosters · hotfixes</span>
+    </div>
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {FOREVER_DUNGEONS.map((d) => {
+        const bCount = (bossByMap.get(d.mapId) ?? []).length;
+        return (
+          <a href={`/dungeons/${d.slug}/`} class="tile tile-link p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="tag" style="background:color-mix(in srgb, var(--color-ochre) 18%, transparent);color:var(--color-ochre)">
+                  {d.kind} · {d.players}
+                </span>
+                <span class="font-mono text-[0.74rem] text-ink-faint">{d.levelRange}</span>
+              </div>
+              <h3 class="font-serif text-[1.1rem] text-ink">{d.name}</h3>
+              <p class="text-[0.8rem] text-ink-soft mt-1 line-clamp-2">{d.summary}</p>
+            </div>
+            <p class="font-mono text-[0.75rem] text-rust mt-3">
+              {bCount} bosses · Full guide →
+            </p>
+          </a>
+        );
+      })}
+    </div>
+  </section>
 
   <AdBreak />
 
@@ -201,13 +232,26 @@ const faq = [
               </span>
             </div>
 
-            <h2 class="text-[1.22rem] leading-snug">{inst.name}</h2>
+            <div class="flex items-baseline justify-between gap-2">
+              <h2 class="text-[1.22rem] leading-snug">
+                {inst.deepDive ? (
+                  <a href={`/dungeons/${inst.deepDive.slug}/`} class="hover:text-rust underline decoration-rule-hard underline-offset-4 hover:decoration-rust">{inst.name}</a>
+                ) : (
+                  inst.name
+                )}
+              </h2>
+              {inst.deepDive && (
+                <a href={`/dungeons/${inst.deepDive.slug}/`} class="font-mono text-[0.76rem] text-rust hover:text-ember-lite shrink-0">
+                  Deep-dive →
+                </a>
+              )}
+            </div>
             <p class="text-[0.8rem] text-ink-faint mt-0.5">{inst.hint} · Map ID <span class="font-mono">{inst.id}</span></p>
             {inst.note && (
               <p class="text-[0.83rem] text-ink-soft leading-relaxed mt-2">{inst.note}</p>
             )}
 
-            <details class="mt-3 pt-3 border-t border-rule" open={inst.isNew && inst.bosses.length <= 13}>
+            <details class="mt-3 pt-3 border-t border-rule" open={inst.isNew && inst.bosses.length <= 14}>
               <summary class="cursor-pointer text-[0.82rem] font-semibold text-ink-soft hover:text-rust">
                 Boss encounters ({inst.bosses.length})
               </summary>
@@ -241,7 +285,7 @@ const faq = [
     <div>
       <h2 class="text-[1.3rem] mb-3">Before your first dungeon or raid run in WoW Forever</h2>
       <ul class="text-[0.88rem] text-ink-soft leading-relaxed space-y-2.5 list-disc pl-5">
-        <li><strong>Always collect dungeon quests first:</strong> Forever moved leveling XP out of dungeon trash and into dungeon quests — a single full quest run is worth up to two levels. See <a href="/guides/dungeons/" class="underline decoration-rule-hard hover:decoration-rust">Hall of Thanes &amp; Ruins of Lordaeron quest pickups</a>.</li>
+        <li><strong>Always collect dungeon quests first:</strong> Forever moved leveling XP out of dungeon trash and into dungeon quests — a single full quest run is worth up to two levels. See our dedicated guides for <a href="/dungeons/hall-of-thanes/" class="underline decoration-rule-hard hover:decoration-rust">Hall of Thanes</a>, <a href="/dungeons/ruins-of-lordaeron/" class="underline decoration-rule-hard hover:decoration-rust">Ruins of Lordaeron</a>, and <a href="/dungeons/city-of-dalaran/" class="underline decoration-rule-hard hover:decoration-rust">City of Dalaran</a>.</li>
         <li><strong>Drop a 5-slot or 10-slot campfire outside:</strong> Sit for 1 minute to stack Fishbowl (+8% all stats), Camping Chair (+2% Crit) and primary stat buffs before pulling. Plan your group setup in the <a href="/tools/camping-planner/" class="underline decoration-rule-hard hover:decoration-rust">Campsite Buff Planner</a>.</li>
         <li><strong>Health &amp; consumables scale higher since Dec 1:</strong> Stamina above 20 grants 15 Health per point (up from 10) and bandages/potions/food heal 25% more — stock <a href="/tools/crafting-calculator/" class="underline decoration-rule-hard hover:decoration-rust">Heavy Runecloth Bandages &amp; Mana Potions</a> before endgame runs.</li>
       </ul>

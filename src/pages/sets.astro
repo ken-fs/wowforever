@@ -1,0 +1,216 @@
+---
+import AdBreak from "../components/AdBreak.astro";
+import PageBanner from "../components/PageBanner.astro";
+import Base from "../layouts/Base.astro";
+import { all, val } from "../data/db.ts";
+import { feature, gameIcons } from "../data/assets.ts";
+import setsRaw from "../data/sets.json";
+
+const build = val(`SELECT value FROM meta WHERE key='build'`);
+
+interface Piece { id: number; name: string; ilvl: number; q: number; slot: number }
+interface GearSet { id: number; name: string; isNew: boolean; cat: string; reqSkill: number; reqRank: number; maxIlvl: number; q: number; pieces: Piece[] }
+
+const sets = setsRaw as GearSet[];
+// Also pull Forever named sets (ID >= 2112) that exist in ItemSet table for early visibility
+const namedOnly = all(`
+  SELECT CAST(ID AS INT) AS id, Name_lang AS name
+  FROM ItemSet
+  WHERE CAST(ID AS INT) >= 2112 AND Name_lang <> ''
+  ORDER BY CAST(ID AS INT) DESC
+`).filter((n) => !sets.some((s) => s.id === n.id));
+
+const newCount = sets.filter((s) => s.isNew).length;
+const raidCount = sets.filter((s) => s.cat === "Raid").length;
+const pvpCount = sets.filter((s) => s.cat === "PvP").length;
+const dgCount = sets.filter((s) => s.cat === "Dungeon & Leveling").length;
+const craftedCount = sets.filter((s) => s.cat === "Crafted").length;
+
+const Q_COLOR: Record<number, string> = {
+  2: "text-q2",
+  3: "text-q3",
+  4: "text-q4",
+  5: "text-q5",
+};
+
+const faq = [
+  {
+    q: "How many armor and weapon sets are in WoW Forever?",
+    a: `Live client build ${build} contains ${sets.length} complete gear sets with linked item pieces (${raidCount} Raid sets, ${pvpCount} PvP sets, ${dgCount} Dungeon & Leveling sets and ${craftedCount} Crafted sets), including ${newCount} brand-new Forever sets (ID ≥ 1900) plus ${namedOnly.length} newly named client set entries.`,
+  },
+  {
+    q: "Did Alliance Shaman and Horde Paladin get PvP sets in WoW Forever?",
+    a: "Yes. The live ItemSet table includes dedicated Alliance Marshal/Lieutenant Commander Shaman sets (Thunderfist, Wartide, Earthshaker) and Horde Warlord/Champion Paladin sets (Vindication, Aegis) — built specifically for Dwarf Shaman and Undead Paladin.",
+  },
+  {
+    q: "Are there new dungeon and raid sets in WoW Forever?",
+    a: `Yes. Client build ${build} adds new set entries including The Spiritcaller's Storm (ilvl 60 Epic), Violet Sorcerer's Vestments, Krol'dok Battlegear, Rotmender's Raiment, Defias Enforcer's Garb and spec-split Grovekeeper Druid sets.`,
+  },
+];
+---
+<Base
+  title="WoW Forever Raid, Dungeon & PvP Armor Sets Database"
+  description={`Browse all ${sets.length} WoW Forever armor & weapon sets with every piece and item level (build ${build}): new Forever sets, Dwarf Shaman & Undead Paladin PvP gear, Tier 1–3 raids and dungeon sets.`.slice(0, 165)}
+  crumbs={[{ href: "/", label: "Home" }, { label: "Gear Sets" }]}
+  {build}
+  {faq}
+>
+  <PageBanner
+    art={feature.systems}
+    artAlt="World of Warcraft: Forever armor sets and gear systems backdrop"
+    cropFrame={true}
+    icon={gameIcons.raceClass}
+    iconAlt="Armor sets shield icon"
+    kicker="Client Gear Database"
+    tags={[`Build ${build}`, `${sets.length} full sets`, `${newCount} new Forever sets`, `${raidCount} raid · ${pvpCount} PvP`]}
+    title="WoW Forever raid, dungeon & PvP gear sets"
+    subtitle="Every armor and weapon set extracted from ItemSet and ItemSparse in the live game client — including Alliance Shaman and Horde Paladin PvP sets plus newly added Forever dungeon and raid sets."
+  >
+    <div class="mt-5 flex flex-wrap gap-3">
+      <a href="/dungeons/" class="btn-ghost-gold !py-2 !px-3.5 !text-[0.84rem]">Dungeons &amp; Raids →</a>
+      <a href="/guides/fresh-60-raids/" class="btn-ghost-gold !py-2 !px-3.5 !text-[0.84rem]">Fresh 60 Pre-Raid Guide →</a>
+    </div>
+  </PageBanner>
+
+  <AdBreak />
+
+  <section class="py-8" data-sets-app>
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <div class="flex flex-wrap gap-1.5" role="group" aria-label="Filter gear sets">
+        <button type="button" class="st-pill st-on" data-st-filter="all" aria-pressed="true">All ({sets.length})</button>
+        <button type="button" class="st-pill" data-st-filter="new" aria-pressed="false">New in Forever ({newCount})</button>
+        <button type="button" class="st-pill" data-st-filter="Raid" aria-pressed="false">Raid ({raidCount})</button>
+        <button type="button" class="st-pill" data-st-filter="PvP" aria-pressed="false">PvP ({pvpCount})</button>
+        <button type="button" class="st-pill" data-st-filter="Dungeon & Leveling" aria-pressed="false">Dungeon ({dgCount})</button>
+        <button type="button" class="st-pill" data-st-filter="Crafted" aria-pressed="false">Crafted ({craftedCount})</button>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <label for="st-search" class="sr-only">Search set or piece name</label>
+        <input
+          id="st-search"
+          type="search"
+          placeholder="Search set or item piece…"
+          class="rounded-[10px] border border-rule-hard bg-paper px-3 py-1.5 text-[0.86rem] text-ink placeholder:text-ink-faint w-60 max-w-full focus:outline-none focus:border-rust"
+          data-st-search
+        />
+        <span class="font-mono text-[0.78rem] text-ink-faint" data-st-count>{sets.length} shown</span>
+      </div>
+    </div>
+
+    <div class="grid gap-4 md:grid-cols-2" data-st-grid>
+      {sets.map((s) => (
+        <article
+          id={`set-${s.id}`}
+          class="tile p-5"
+          data-st-card
+          data-cat={s.cat}
+          data-new={s.isNew ? "1" : "0"}
+          data-hay={`${s.name} ${s.cat} ${s.pieces.map((p) => p.name).join(" ")}`.toLowerCase()}
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="tag">{s.cat}</span>
+              {s.isNew && <span class="tag !border-rust !text-ember-lite">New in Forever</span>}
+            </div>
+            <span class="font-mono text-[0.76rem] text-ink-faint">
+              ilvl {s.maxIlvl} · {s.pieces.length} pieces
+            </span>
+          </div>
+
+          <h2 class:list={["text-[1.16rem] leading-snug", Q_COLOR[s.q] ?? "text-ink"]}>{s.name}</h2>
+
+          <details class="mt-3 pt-2.5 border-t border-rule" open={s.isNew && s.pieces.length <= 6}>
+            <summary class="cursor-pointer text-[0.8rem] font-semibold text-ink-soft hover:text-rust">
+              Set pieces ({s.pieces.length})
+            </summary>
+            <ul class="mt-2 space-y-1 text-[0.82rem]">
+              {s.pieces.map((p) => (
+                <li class="flex items-baseline justify-between gap-2">
+                  <span class={Q_COLOR[p.q] ?? "text-ink-soft"}>{p.name}</span>
+                  <span class="font-mono text-[0.72rem] text-ink-faint shrink-0">ilvl {p.ilvl}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  {namedOnly.length > 0 && (
+    <section class="py-8 border-t border-rule">
+      <h2 class="text-[1.35rem] mb-2">New Forever set names in client build {build} ({namedOnly.length})</h2>
+      <p class="text-[0.88rem] text-ink-soft mb-4 max-w-[70ch]">
+        These additional WoW Forever sets already appear in the client's <span class="font-mono">ItemSet</span> table (IDs 2112+) — including new dungeon sets for Dalaran, Ruins of Lordaeron and Krol'dok Stronghold plus spec-split Druid and Tier 1 entries — with individual item links populated as phases unlock.
+      </p>
+      <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 text-[0.86rem]">
+        {namedOnly.map((n) => (
+          <div class="tile px-4 py-2.5 flex items-center justify-between gap-2">
+            <span class="font-medium text-ink">{n.name}</span>
+            <span class="font-mono text-[0.72rem] text-ink-faint">ID {n.id}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <section class="py-8 border-t border-rule max-w-[72ch]">
+    <h2 class="text-[1.3rem] mb-4">Questions people ask</h2>
+    <div class="space-y-4">
+      {faq.map((f) => (
+        <div>
+          <h3 class="font-serif text-[1rem]">{f.q}</h3>
+          <p class="text-[0.88rem] text-ink-soft leading-relaxed mt-1">{f.a}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <style is:global>
+    .st-pill {
+      border: 1px solid var(--color-rule-hard); background: var(--color-paper-edge); color: var(--color-ink-soft);
+      border-radius: 999px; padding: 0.3rem 0.75rem; font-size: 0.79rem; font-weight: 600; cursor: pointer;
+    }
+    .st-pill:hover { border-color: var(--color-rust); color: var(--color-ink); }
+    .st-pill.st-on { border-color: var(--color-rust); color: var(--color-ink); background: color-mix(in srgb, var(--color-rust) 18%, var(--color-card)); }
+  </style>
+
+  <script is:inline>
+  (() => {
+    const root = document.querySelector("[data-sets-app]");
+    if (!root) return;
+    let mode = "all";
+    const cards = [...root.querySelectorAll("[data-st-card]")];
+    const btns = [...root.querySelectorAll("[data-st-filter]")];
+    const search = root.querySelector("[data-st-search]");
+    const countEl = root.querySelector("[data-st-count]");
+
+    function apply() {
+      const q = (search?.value || "").trim().toLowerCase();
+      let shown = 0;
+      for (const c of cards) {
+        const okMode = mode === "all" || (mode === "new" && c.dataset.new === "1") || c.dataset.cat === mode;
+        const okQ = !q || (c.dataset.hay || "").includes(q);
+        const vis = okMode && okQ;
+        c.style.display = vis ? "" : "none";
+        if (vis) shown++;
+      }
+      if (countEl) countEl.textContent = `${shown} shown`;
+    }
+
+    root.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-st-filter]");
+      if (!b) return;
+      mode = b.dataset.stFilter;
+      btns.forEach((x) => {
+        const on = x === b;
+        x.classList.toggle("st-on", on);
+        x.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      apply();
+    });
+    search?.addEventListener("input", apply);
+  })();
+  </script>
+</Base>

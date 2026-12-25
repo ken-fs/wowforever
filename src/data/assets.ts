@@ -93,6 +93,11 @@ export const guideImage: Record<string, ImageMetadata | undefined> = {
   "gold-day-one": zones.barrens,
   "legacy-system": feature.cinematic,
   "addons": feature.systems,
+  "hardcore": zones.felwood,
+  "crafting-writs": zones.mulgore,
+  "hunter-pets": zones.ashenvaleAlt,
+  "transmog": feature.power,
+  "fresh-60-raids": zones.darkshore,
 };
 
 // ── 职业图标 ──────────────────────────────────────────────────

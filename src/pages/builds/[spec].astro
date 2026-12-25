@@ -1,0 +1,440 @@
+---
+import AdBreak from "../../components/AdBreak.astro";
+import PageBanner from "../../components/PageBanner.astro";
+import Base from "../../layouts/Base.astro";
+import { all, slug, val } from "../../data/db.ts";
+import { Image } from "astro:assets";
+import { classIcon, specFor, feature } from "../../data/assets.ts";
+import { extractHotfixEntries } from "../../data/hotfix-extract.ts";
+
+const build = val(`SELECT value FROM meta WHERE key='build'`);
+
+export async function getStaticPaths() {
+  const specs = all(`SELECT DISTINCT class, spec, spec_order FROM talent_node ORDER BY class, spec_order`);
+  return specs.map((s) => ({
+    params: { spec: `${slug(s.class)}-${slug(s.spec)}` },
+    props: { cls: s.class, spec: s.spec, specOrder: s.spec_order },
+  }));
+}
+
+const { cls, spec, specOrder } = Astro.props;
+const clsSlug = slug(cls);
+const specSlug = `${clsSlug}-${slug(spec)}`;
+
+// Load all 3 trees of this class so we can emit valid #t= codes matching TalentCalculator.astro
+const allNodes = all(
+  `SELECT name, spec, spec_order, row, col, max_ranks, ranks, icon, status
+     FROM talent_node WHERE class = ? ORDER BY spec_order, row, col`,
+  cls,
+);
+const allEdges = all(`SELECT spec, pre, dep FROM talent_edge WHERE class = ?`, cls);
+const classSpecs = [...new Set(allNodes.map((n) => n.spec))];
+
+const trees = classSpecs.map((spName) => ({
+  name: spName,
+  talents: allNodes
+    .filter((n) => n.spec === spName)
+    .map((n) => {
+      let d: string[] = [];
+      try { d = JSON.parse(n.ranks); } catch {}
+      return { name: n.name, row: n.row, col: n.col, max: n.max_ranks, ranks: d, icon: n.icon, status: n.status };
+    }),
+}));
+
+// Build deterministic legal 31-point progression order down to this spec's capstone
+const tIdx = classSpecs.indexOf(spec);
+const mainTree = trees[tIdx];
+const preMap: number[][] = mainTree.talents.map(() => []);
+for (const e of allEdges.filter((x) => x.spec === spec)) {
+  const a = mainTree.talents.findIndex((t) => t.name === e.pre);
+  const b = mainTree.talents.findIndex((t) => t.name === e.dep);
+  if (a >= 0 && b >= 0) preMap[b].push(a);
+}
+
+const pts = mainTree.talents.map(() => 0);
+const spent = () => pts.reduce((a, b) => a + b, 0);
+const below = (row: number) => mainTree.talents.reduce((a, x, i) => a + (x.row < row ? pts[i] : 0), 0);
+const canAdd = (i: number) => {
+  const x = mainTree.talents[i];
+  return spent() < 31 && pts[i] < x.max && below(x.row) >= 5 * (x.row - 1) && preMap[i].every((p) => pts[p] >= mainTree.talents[p].max);
+};
+
+const maxRow = Math.max(...mainTree.talents.map((x) => x.row));
+const mustMax = new Set<number>();
+const q: number[] = [];
+mainTree.talents.forEach((x, i) => { if (x.row === maxRow) q.push(i); });
+while (q.length) {
+  const idx = q.shift()!;
+  if (mustMax.has(idx)) continue;
+  mustMax.add(idx);
+  for (const p of preMap[idx]) q.push(p);
+}
+
+interface Step { level: number; idx: number; name: string; rank: number; max: number; row: number; icon: string; status: string; desc: string }
+const steps: Step[] = [];
+
+function pickPoint(i: number) {
+  pts[i]++;
+  const t = mainTree.talents[i];
+  steps.push({
+    level: 9 + spent(),
+    idx: i,
+    name: t.name,
+    rank: pts[i],
+    max: t.max,
+    row: t.row,
+    icon: t.icon,
+    status: t.status,
+    desc: t.ranks[pts[i] - 1] || t.ranks[0] || "",
+  });
+}
+
+for (let row = 1; row <= maxRow; row++) {
+  mainTree.talents.forEach((x, i) => {
+    if (x.row === row && mustMax.has(i)) {
+      while (canAdd(i)) pickPoint(i);
+    }
+  });
+  const target = row < maxRow ? Math.min(30, row * 5) : 31;
+  // Prefer new/changed Forever talents first within legal row budget
+  const order = mainTree.talents
+    .map((x, i) => ({ x, i, prio: x.status === "new" ? 0 : x.status === "changed" ? 1 : 2 }))
+    .filter((o) => o.x.row <= row)
+    .sort((a, b) => a.x.row - b.x.row || a.prio - b.prio || a.i - b.i);
+  for (let pass = 0; pass < 4 && spent() < target; pass++) {
+    for (const o of order) {
+      while (spent() < target && canAdd(o.i)) pickPoint(o.i);
+    }
+  }
+}
+mainTree.talents.forEach((x, i) => { if (x.row === maxRow && canAdd(i)) pickPoint(i); });
+
+function hashAtLevel(maxLevel: number) {
+  const arr = mainTree.talents.map(() => 0);
+  for (const st of steps) {
+    if (st.level <= maxLevel) arr[st.idx] = st.rank;
+  }
+  const treeStrs = trees.map((_, idx) => (idx === tIdx ? arr.join("").replace(/0+$/, "") : ""));
+  return `#t=${treeStrs.join("-").replace(/-+$/, "")}`;
+}
+
+const fullHash = hashAtLevel(60);
+const capstones = mainTree.talents.filter((t) => t.row === maxRow);
+const newTalents = mainTree.talents.filter((t) => t.status === "new" || t.status === "changed");
+
+// Class trainer new spells & playable races
+const newSpells = all(
+  `SELECT s.name, MIN(s.level) AS learn_level, MAX(s.description) AS description
+     FROM spellbook s
+    WHERE s.class = ?
+      AND NOT EXISTS (SELECT 1 FROM spellbook t WHERE t.class = s.class AND t.name = s.name AND t.classic_status <> 'new')
+    GROUP BY s.name ORDER BY learn_level, s.name`,
+  cls,
+);
+const races = all(`SELECT race FROM race_class WHERE class = ? ORDER BY race`, cls).map((r) => r.race);
+const rawHotfixes = all(
+  `SELECT date_iso, date_label, html, source_url FROM hotfix WHERE (',' || tags || ',') LIKE ? ORDER BY date_iso DESC`,
+  `%,${cls},%`,
+);
+const extractedHotfixes = extractHotfixEntries(rawHotfixes, [cls], 2);
+
+const SPEC_NOTES: Record<string, { role: string; playstyle: string; stats: string; camp: string }> = {
+  "druid-balance": { role: "Ranged Spell DPS", playstyle: "Weave Starlight Wrath and Moonfire/Starfire procs while bringing Moonkin Aura and Innervate to 5-player dungeons and raids.", stats: "Spell Power > Spell Hit > Spell Crit > Intellect > Stamina", camp: "Fishbowl (+8% stats), Incense Candle (Intellect), Mana Well (Mana Regen), Camping Chair (+2% Crit)." },
+  "druid-feral-combat": { role: "Tank / Stealth Melee", playstyle: "Shift seamlessly between Cat stealth burst for solo leveling and Bear Form with Lacerate for instant dungeon tank invites.", stats: "Agility / Strength > Hit > Attack Power > Stamina (Bear EHP)", camp: "Fishbowl (+8% stats), Camping Chair (+2% Crit), Sharpening Wheel (Strength), First Aid Kit (Stamina)." },
+  "druid-restoration": { role: "HoT Healer", playstyle: "Blanket dungeon and raid groups with Rejuvenation, Swiftmend and Forever's level 50 Wild Growth while saving Battle Rez for emergencies.", stats: "Healing Power > MP5 / Spirit > Intellect > Stamina", camp: "Fishbowl (+8% stats), Mana Well (Mana Regen), Faction Banner (Spirit), Incense Candle (Intellect)." },
+  "hunter-beast-mastery": { role: "Solo Leveling & Pet DPS", playstyle: "Send your pet first to hold threat while steady ranged shots melt targets with virtually zero food or drink downtime.", stats: "Ranged Weapon DPS > Agility > Attack Power > Hit > Crit", camp: "Fishbowl (+8% stats), Camping Chair (+2% Crit), First Aid Kit (Stamina), Mana Well." },
+  "hunter-marksmanship": { role: "Ranged Raid DPS", playstyle: "Center your rotation around Aimed Shot, Trueshot Aura (Lv 32) and Sniper Shot (Lv 48) for top ranged single-target boss output.", stats: "Ranged Weapon DPS > Hit cap > Agility > Crit > Intellect", camp: "Fishbowl (+8% stats), Camping Chair (+2% Crit), Mana Well (Mana Regen), First Aid Kit." },
+  "hunter-survival": { role: "Control / Hybrid DPS", playstyle: "Leverage Freezing Traps, Counterattack (Lv 30) and Survival's reworked Forever talents for PvP control and utility-heavy dungeon clears.", stats: "Agility > Stamina > Hit > Crit > Attack Power", camp: "Fishbowl (+8% stats), Camping Chair (+2% Crit), First Aid Kit (Stamina), Lodestone." },
+  "mage-arcane": { role: "Burst Spell DPS", playstyle: "Manage mana windows around Arcane Blast (Lv 30) and Arcane Wrath (Lv 36) for explosive boss burns and fast dungeon packs.", stats: "Spell Power > Intellect / Spell Hit > Spell Crit > Spirit", camp: "Fishbowl (+8% stats), Incense Candle (Intellect), Mana Well (Mana Regen), Camping Chair." },
+  "mage-fire": { role: "Crit Spell DPS", playstyle: "Stack Spell Crit to chain Fireball, Ignite and Frostfire Bolt (Lv 40) across endgame dungeons and raids.", stats: "Spell Power > Spell Hit > Spell Crit > Intellect", camp: "Fishbowl (+8% stats), Camping Chair (+2% Crit), Incense Candle (Intellect), Mana Well." },
+  "mage-frost": { role: "Control & AoE Leveling", playstyle: "Keep targets chilled and frozen for Shatter combos powered by Fingers of Frost and Ice Lance (Lv 28) while staying safe behind Ice Barrier.", stats: "Spell Power > Intellect > Spell Crit > Stamina", camp: "Fishbowl (+8% stats), Incense Candle (Intellect), Mana Well (Mana Regen), Camping Chair." },
+  "paladin-holy": { role: "Plate Healer", playstyle: "Deliver rock-solid single-target tank healing backed by raid-mandatory Blessings and level 50 Light's Vigil.", stats: "Healing Power > Spell Crit / Intellect > MP5 > Stamina", camp: "Fishbowl (+8% stats), Mana Well (Mana Regen), Incense Candle (Intellect), Camping Chair." },
+  "paladin-protection": { role: "Multi-Target Dungeon Tank", playstyle: "Anchor 5-player dungeon quest runs with Seal of Fury (Lv 10), Consecration and Holy Shield for effortless AoE threat.", stats: "Stamina / Defense > Spell Power (threat) > Intellect / Block", camp: "Fishbowl (+8% stats), First Aid Kit (Stamina), Mana Well (Mana Regen), Incense Candle." },
+  "paladin-retribution": { role: "Two-Handed Melee DPS", playstyle: "Combine Holy Strike (Lv 6), Seal twisting and plate durability for steady solo leveling and strong PvP burst.", stats: "Slow 2H Weapon DPS > Hit > Strength > Crit > Intellect", camp: "Fishbowl (+8% stats), Sharpening Wheel (Strength), Lodestone (AP), Camping Chair (+2% Crit)." },
+  "priest-discipline": { role: "Shield & Penance Healer", playstyle: "Prevent incoming spikes with Power Word: Shield and weave Penance (Lv 40) offensively or defensively in dungeons and battlegrounds.", stats: "Intellect / Healing Power > MP5 > Spirit > Stamina", camp: "Fishbowl (+8% stats), Mana Well (Mana Regen), Incense Candle (Intellect), Faction Banner (Spirit)." },
+  "priest-holy": { role: "Group & Raid Healer", playstyle: "Maximize raw throughput with Prayer of Healing, Renew and Forever's level 50 Prayer of Mending across 10- and 20-player raids.", stats: "Healing Power > Spirit / MP5 > Intellect > Stamina", camp: "Fishbowl (+8% stats), Faction Banner (Spirit), Mana Well (Mana Regen), Incense Candle." },
+  "priest-shadow": { role: "DoT Caster & PvP", playstyle: "Pair Shadow Word: Pain, Mind Flay, Vampiric Embrace and Shadow Word: Death (Lv 32) with Spirit Tap for smooth solo questing.", stats: "Spell Power > Spell Hit > Stamina > Intellect", camp: "Fishbowl (+8% stats), Incense Candle (Intellect), Mana Well (Mana Regen), First Aid Kit." },
+  "rogue-assassination": { role: "Dagger & Poison Burst", playstyle: "Build combo points cleanly with daggers and Forever's level 50 Mutilate while poisons chew through bosses and PvP targets.", stats: "Dagger Damage > Hit cap > Agility / Attack Power > Crit", camp: "Fishbowl (+8% stats), Camping Chair (+2% Crit), Lodestone (Melee AP), Sharpening Wheel." },
+  "rogue-combat": { role: "Sustained Melee Leveling", playstyle: "Use a slow sword or mace main-hand with Blade Flurry cleave for the most reliable 1–60 Rogue leveling and raid DPS.", stats: "Main-hand Weapon DPS > Hit cap > Agility / AP > Crit", camp: "Fishbowl (+8% stats), Camping Chair (+2% Crit), Lodestone (Melee AP), Sharpening Wheel." },
+  "rogue-subtlety": { role: "Stealth & Control", playstyle: "Control fights from stealth with Ambush/Hemorrhage setups, Preparation resets and relentless PvP disruption.", stats: "Weapon Damage > Agility > Stamina > Crit > Hit", camp: "Fishbowl (+8% stats), Camping Chair (+2% Crit), First Aid Kit (Stamina), Lodestone." },
+  "shaman-elemental": { role: "Burst Lightning Caster", playstyle: "Chain Lightning Bolt and Elemental Mastery crits while Call of the Elements (Lv 20) keeps party totems effortless.", stats: "Spell Power > Spell Hit > Spell Crit > Intellect", camp: "Fishbowl (+8% stats), Incense Candle (Intellect), Mana Well (Mana Regen), Camping Chair." },
+  "shaman-enhancement": { role: "Melee & Windfury Support", playstyle: "Bring Windfury Weapon, Stormstrike and melee totems for fast leveling and coveted raid melee-group spots.", stats: "Weapon DPS > Hit > Strength / Agility > Crit > Intellect", camp: "Fishbowl (+8% stats), Sharpening Wheel (Strength), Lodestone (Melee AP), Camping Chair." },
+  "shaman-restoration": { role: "Chain Heal & Bloodlust", playstyle: "Carry raid groups with Chain Heal, Riptide (Lv 50), Mana Tide and Bloodlust — high demand on both Horde and Alliance.", stats: "Healing Power > MP5 > Intellect > Spell Crit", camp: "Fishbowl (+8% stats), Mana Well (Mana Regen), Incense Candle (Intellect), Faction Banner." },
+  "warlock-affliction": { role: "Multi-DoT Solo & Raid", playstyle: "Keep Corruption, Curse of Agony/Elements and Drain Life rolling to grind continuously with zero drinking breaks.", stats: "Spell Power > Spell Hit > Stamina > Intellect", camp: "Fishbowl (+8% stats), First Aid Kit (Stamina), Incense Candle (Intellect), Mana Well." },
+  "warlock-demonology": { role: "Empowered Pet & Durability", playstyle: "Let your Voidwalker or Felguard soak damage while Soul Link and boosted Stamina make you nearly unkillable.", stats: "Stamina > Spell Power > Intellect > Spell Hit", camp: "Fishbowl (+8% stats), First Aid Kit (Stamina), Incense Candle (Intellect), Mana Well." },
+  "warlock-destruction": { role: "Fire & Shadow Burst", playstyle: "Unleash high-crit direct nukes with Shadowburn, Conflagrate (Lv 32) and Incinerate (Lv 50) in dungeons and raids.", stats: "Spell Power > Spell Hit > Spell Crit > Intellect", camp: "Fishbowl (+8% stats), Camping Chair (+2% Crit), Incense Candle (Intellect), Mana Well." },
+  "warrior-arms": { role: "Two-Handed Cleave & PvP", playstyle: "Pair a strong 2H weapon with Sweeping Strikes, Victory Rush (Lv 20) and Mortal Strike for dungeon cleave and battlegrounds.", stats: "2H Weapon DPS > Hit > Strength > Crit > Stamina", camp: "Fishbowl (+8% stats), Sharpening Wheel (Strength), Lodestone (Melee AP), Camping Chair." },
+  "warrior-fury": { role: "Dual-Wield Raid DPS", playstyle: "Scale faster than any melee spec at level 60 via Bloodthirst, Flurry and endless rage generation.", stats: "Hit cap > Weapon DPS > Strength / Attack Power > Crit", camp: "Fishbowl (+8% stats), Sharpening Wheel (Strength), Lodestone (Melee AP), Camping Chair." },
+  "warrior-protection": { role: "Main Tank", playstyle: "Control dungeon pulls and raid bosses with Shield Slam, Revenge and boosted post-Dec 1 Stamina health scaling.", stats: "Stamina / Defense > Hit (threat) > Armor / Block > Strength", camp: "Fishbowl (+8% stats), First Aid Kit (Stamina), Sharpening Wheel (Strength), Enchanted Loot." },
+};
+
+const note = SPEC_NOTES[specSlug] ?? {
+  role: `${spec} ${cls}`,
+  playstyle: `Live ${spec} ${cls} talent progression built from build ${build}.`,
+  stats: "Primary class damage/healing stats > Hit > Crit > Stamina.",
+  camp: "Fishbowl (+8% all stats) plus your class stat object.",
+};
+
+const faq = [
+  {
+    q: `What is the ${spec} ${cls} capstone talent in WoW Forever?`,
+    a: capstones.length
+      ? `${capstones.map((c) => `${c.name}: ${c.ranks.at(-1) || ""}`).join(" | ")}`
+      : `See the 31-point talent progression table above built from client build ${build}.`,
+  },
+  {
+    q: `How many points go into ${spec} while leveling 1–60?`,
+    a: `Invest 31 points into ${spec} from level 10 through level 40 to unlock the row-7 capstone as early as possible, then spend your remaining 20 points (levels 41–60) in your secondary tree inside the live talent calculator.`,
+  },
+  {
+    q: `Which races work best for ${spec} ${cls} in WoW Forever?`,
+    a: `${races.length} races can roll ${cls}: ${races.join(", ")}. Compare their combat racials on our Racials page or individual race × class pages.`,
+  },
+];
+---
+<Base
+  title={`${spec} ${cls} Build Guide (1–60 Leveling & Talents) — WoW Forever`}
+  description={`WoW Forever ${spec} ${cls} build (build ${build}): interactive Lv 10–60 talent order, ${capstones[0]?.name ?? "capstone"} path, new spells, stat priority, camp buffs and one-click calculator link.`.slice(0, 165)}
+  crumbs={[
+    { href: "/", label: "Home" },
+    { href: "/builds/", label: "Builds" },
+    { label: `${spec} ${cls}` },
+  ]}
+  {build}
+  {faq}
+>
+  <!-- Same-class 3-spec switcher -->
+  <nav class="pt-4 pb-3 border-b border-rule overflow-x-auto" aria-label={`Switch ${cls} specialization build`}>
+    <div class="flex items-center gap-2 min-w-max">
+      <a href="/builds/" class="text-[0.8rem] text-ink-faint hover:text-rust mr-1">← All 27 builds</a>
+      {classSpecs.map((sp) => {
+        const active = sp === spec;
+        const img = specFor(cls, sp);
+        return (
+          <a
+            href={`/builds/${clsSlug}-${slug(sp)}/`}
+            aria-current={active ? "page" : undefined}
+            class:list={[
+              "inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-1.5 text-[0.82rem] font-semibold",
+              active ? "border-rust bg-rust/15 text-ink" : "border-rule bg-card/70 text-ink-soft hover:border-rule-hard hover:text-ink",
+            ]}
+          >
+            {img && <Image src={img} alt={`${cls} ${sp} icon`} width={18} height={18} format="webp" class="rounded-[3px]" />}
+            <span>{sp} {cls}</span>
+          </a>
+        );
+      })}
+      <a href={`/classes/${clsSlug}/${fullHash}`} class="ml-auto text-[0.8rem] font-semibold text-rust hover:underline">
+        Open in Talent Calculator →
+      </a>
+    </div>
+  </nav>
+
+  <PageBanner
+    art={feature.power}
+    artAlt={`Official WoW Forever artwork for ${spec} ${cls} build`}
+    cropFrame={true}
+    icon={specFor(cls, spec) ?? classIcon[clsSlug]}
+    iconAlt={`${spec} ${cls} icon`}
+    kicker={`${cls} · ${note.role}`}
+    tags={[`Build ${build}`, "Lv 10–60 progression", `${newTalents.length} reworked tree talents`, "31-pt core path"]}
+    title={`${spec} ${cls} build guide`}
+    subtitle={note.playstyle}
+  >
+    <div class="mt-5 flex flex-wrap gap-3">
+      <a href={`/classes/${clsSlug}/${fullHash}`} class="btn-ember !py-2 !px-4 !text-[0.84rem]" data-bd-open-calc>
+        Open 31-pt core in Talent Calculator →
+      </a>
+      <a href={`/classes/${clsSlug}/spells/`} class="btn-ghost-gold !py-2 !px-3.5 !text-[0.84rem]">
+        {cls} Spells (1–60) →
+      </a>
+      <a href={`/classes/${clsSlug}/talent-changes/`} class="btn-ghost-gold !py-2 !px-3.5 !text-[0.84rem]">
+        Classic vs Forever Diff →
+      </a>
+    </div>
+  </PageBanner>
+
+  <AdBreak />
+
+  <!-- Interactive Level 10 / 20 / 30 / 40 / 60 Talent Order Preview -->
+  <section class="py-8" data-bd-app>
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <div>
+        <h2 class="text-[1.4rem]">Level-by-level {spec} talent path (Lv 10–40 core)</h2>
+        <p class="text-[0.88rem] text-ink-soft mt-1">
+          Select a character level below to preview your exact legal point spend and update the calculator link. Spend levels 41–60 (20 points) in your secondary tree.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-1.5" role="group" aria-label="Preview build at level">
+        {[15, 20, 25, 30, 35, 40].map((lv) => (
+          <button
+            type="button"
+            class:list={["bd-lv-btn", lv === 40 && "bd-lv-on"]}
+            data-bd-lv={lv}
+            data-bd-hash={hashAtLevel(lv)}
+            aria-pressed={lv === 40 ? "true" : "false"}
+          >
+            Lv {lv}
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-bd-steps>
+      {
+        // Aggregate per-talent max rank reached & level bracket
+        mainTree.talents
+          .map((t, idx) => {
+            const picked = steps.filter((s) => s.idx === idx);
+            if (!picked.length) return null;
+            return {
+              ...t,
+              firstLv: picked[0].level,
+              lastLv: picked.at(-1)!.level,
+              totalPts: picked.length,
+              desc: picked.at(-1)!.desc,
+            };
+          })
+          .filter(Boolean)
+          .sort((a, b) => a!.firstLv - b!.firstLv)
+          .map((item) => (
+            <div
+              class="tile p-4 flex items-start gap-3 transition-opacity"
+              data-bd-card
+              data-first-lv={item!.firstLv}
+            >
+              {item!.icon && (
+                <img src={`/icons/talents/${item!.icon}.jpg`} alt={`${item!.name} talent icon`} width="36" height="36" class="game-icon w-9 h-9 shrink-0 mt-0.5" />
+              )}
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <p class="font-semibold text-[0.9rem] text-ink">{item!.name}</p>
+                  <span class="font-mono text-[0.72rem] text-rust">{item!.totalPts}/{item!.max}</span>
+                </div>
+                <p class="font-mono text-[0.72rem] text-ink-faint mt-0.5">
+                  Lv {item!.firstLv}{item!.lastLv !== item!.firstLv ? `–${item!.lastLv}` : ""} · Row {item!.row}
+                  {item!.status === "new" ? " · New in Forever" : item!.status === "changed" ? " · Reworked" : ""}
+                </p>
+                <p class="text-[0.8rem] text-ink-soft leading-snug mt-1.5">{item!.desc}</p>
+              </div>
+            </div>
+          ))
+      }
+    </div>
+  </section>
+
+  <!-- Stat priority, Camp buffs & Leveling spells -->
+  <section class="py-8 border-t border-rule grid gap-6 lg:grid-cols-2">
+    <div class="tile p-5 space-y-4">
+      <h2 class="text-[1.25rem]">Playstyle, stats &amp; camp buffs</h2>
+      <div>
+        <h3 class="font-serif text-[0.98rem] text-rust">Stat priority</h3>
+        <p class="text-[0.88rem] text-ink-soft mt-1 leading-relaxed">{note.stats}</p>
+      </div>
+      <div class="pt-3 border-t border-rule">
+        <h3 class="font-serif text-[0.98rem] text-rust">Recommended campsite buffs</h3>
+        <p class="text-[0.88rem] text-ink-soft mt-1 leading-relaxed">{note.camp}</p>
+        <a href="/tools/camping-planner/" class="inline-block mt-2 text-[0.82rem] font-semibold text-rust arrow-link">
+          Open Campsite Buff Planner <span class="arrow">→</span>
+        </a>
+      </div>
+      <div class="pt-3 border-t border-rule">
+        <h3 class="font-serif text-[0.98rem] text-rust">Playable {cls} races ({races.length})</h3>
+        <div class="mt-2 flex flex-wrap gap-1.5">
+          {races.map((r) => (
+            <a href={`/race-class/${slug(r)}-${clsSlug}/`} class="rounded-[6px] border border-rule-hard bg-paper-edge px-2.5 py-1 text-[0.78rem] hover:border-rust hover:text-rust">
+              {r} {cls}
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+
+    <div class="tile p-5">
+      <h2 class="text-[1.25rem] mb-3">Key new Forever {cls} trainer spells</h2>
+      {newSpells.length ? (
+        <ul class="space-y-2.5 text-[0.85rem]">
+          {newSpells.map((sp) => (
+            <li class="pb-2.5 border-b border-rule last:border-0 last:pb-0">
+              <p class="font-semibold text-ink"><span class="font-mono text-rust mr-1.5">Lv {sp.learn_level}</span>{sp.name}</p>
+              <p class="text-ink-soft mt-0.5 leading-snug">{sp.description || "See full spellbook for rank scaling."}</p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="text-[0.86rem] text-ink-soft">See the full {cls} spellbook by level.</p>
+      )}
+    </div>
+  </section>
+
+  {extractedHotfixes.length > 0 && (
+    <section class="py-8 border-t border-rule">
+      <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+        <h2 class="text-[1.3rem]">Recent official {cls} hotfixes</h2>
+        <a href={`/hotfixes/#${clsSlug}`} class="text-[0.84rem] text-rust arrow-link font-semibold">All {cls} hotfixes <span class="arrow">→</span></a>
+      </div>
+      <div class="grid gap-4 md:grid-cols-2">
+        {extractedHotfixes.map((h) => (
+          <article class="tile p-4">
+            <a href={`/hotfixes/#hotfix-${h.date_iso}`} class="font-serif text-[0.98rem] text-ember-lite hover:underline block pb-2 mb-2 border-b border-rule">{h.date_label}</a>
+            <div class="bd-hf text-[0.84rem] text-ink-soft leading-relaxed" set:html={h.html} />
+          </article>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <section class="py-8 border-t border-rule max-w-[72ch]">
+    <h2 class="text-[1.3rem] mb-4">Questions people ask</h2>
+    <div class="space-y-4">
+      {faq.map((f) => (
+        <div>
+          <h3 class="font-serif text-[1rem]">{f.q}</h3>
+          <p class="text-[0.88rem] text-ink-soft leading-relaxed mt-1">{f.a}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <style is:global>
+    .bd-lv-btn {
+      border: 1px solid var(--color-rule-hard); background: var(--color-paper-edge); color: var(--color-ink-soft);
+      border-radius: 999px; padding: 0.28rem 0.72rem; font-size: 0.78rem; font-weight: 600; font-family: var(--font-mono); cursor: pointer;
+    }
+    .bd-lv-btn:hover { border-color: var(--color-rust); color: var(--color-ink); }
+    .bd-lv-btn.bd-lv-on { border-color: var(--color-rust); background: color-mix(in srgb, var(--color-rust) 20%, var(--color-card)); color: var(--color-ink); }
+    [data-bd-card][data-dim="1"] { opacity: 0.3; }
+    .bd-hf ul { list-style: square; margin: 0.25rem 0 0.4rem 1.15rem; }
+    .bd-hf li { margin: 0.2rem 0; }
+    .bd-hf em { color: var(--color-ochre); font-style: normal; }
+  </style>
+
+  <script is:inline>
+  (() => {
+    const root = document.querySelector("[data-bd-app]");
+    if (!root) return;
+    const btns = [...root.querySelectorAll("[data-bd-lv]")];
+    const cards = [...root.querySelectorAll("[data-bd-card]")];
+    const openBtn = document.querySelector("[data-bd-open-calc]");
+    const baseHref = openBtn ? openBtn.getAttribute("href").split("#")[0] : "";
+
+    root.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-bd-lv]");
+      if (!b) return;
+      const lv = +b.dataset.bdLv;
+      btns.forEach((x) => {
+        const on = x === b;
+        x.classList.toggle("bd-lv-on", on);
+        x.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      cards.forEach((c) => {
+        c.setAttribute("data-dim", +c.dataset.firstLv > lv ? "1" : "0");
+      });
+      if (openBtn && b.dataset.bdHash) {
+        openBtn.setAttribute("href", baseHref + b.dataset.bdHash);
+        openBtn.textContent = `Open Lv ${lv} build in Talent Calculator →`;
+      }
+    });
+  })();
+  </script>
+</Base>

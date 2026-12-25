@@ -266,6 +266,9 @@ const faq = [
     subtitle={ROLE[cls] ?? ""}
   >
     <div class="mt-5 flex flex-wrap gap-2.5">
+      <a href="/builds/" class="btn-ember !py-2 !px-3.5 !text-[0.84rem]">
+        {cls} spec builds →
+      </a>
       <a href={`/classes/${slug(cls)}/talent-changes/`} class="btn-ghost-gold !py-2 !px-3.5 !text-[0.84rem]">
         {cls} changes vs Classic <span class="text-ink-faint">· {changed}</span>
       </a>
@@ -312,10 +315,15 @@ const faq = [
               <div class="flex items-center gap-2.5">
                 {sp.img && <Image src={sp.img} alt={`${cls} ${sp.spec} icon`} width={32} height={32} format="webp" class="game-icon w-8 h-8 shrink-0" />}
                 <div>
-                  <h3 class="font-serif text-[1.08rem]">{sp.spec}</h3>
+                  <h3 class="font-serif text-[1.08rem]">
+                    <a href={`/builds/${slug(cls)}-${slug(sp.spec)}/`} class="hover:text-rust underline decoration-rule-hard underline-offset-4 hover:decoration-rust">{sp.spec}</a>
+                  </h3>
                   <p class="text-[0.74rem] text-ink-faint">{sp.total} talents · {sp.changedCount} new/changed</p>
                 </div>
               </div>
+              <a href={`/builds/${slug(cls)}-${slug(sp.spec)}/`} class="font-mono text-[0.74rem] text-rust hover:text-ember-lite shrink-0">
+                Build →
+              </a>
             </div>
 
             {sp.capstones.map((cap) => (

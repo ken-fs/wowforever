@@ -1,0 +1,233 @@
+---
+import AdBreak from "../../components/AdBreak.astro";
+import PageBanner from "../../components/PageBanner.astro";
+import Base from "../../layouts/Base.astro";
+import { all, val } from "../../data/db.ts";
+import { feature, zones, gameIcons } from "../../data/assets.ts";
+import { extractHotfixEntries } from "../../data/hotfix-extract.ts";
+import { FOREVER_DUNGEONS, type ForeverDungeonGuide } from "../../data/forever-dungeons.ts";
+
+export async function getStaticPaths() {
+  return FOREVER_DUNGEONS.map((guide) => ({
+    params: { slug: guide.slug },
+    props: { guide },
+  }));
+}
+
+interface Props {
+  guide: ForeverDungeonGuide;
+}
+
+const { guide } = Astro.props;
+const build = val(`SELECT value FROM meta WHERE key='build'`);
+
+const rawBosses = all(
+  `SELECT Name_lang AS boss
+   FROM DungeonEncounter
+   WHERE MapID = ?
+   ORDER BY CAST(OrderIndex AS INT), CAST(ID AS INT)`,
+  guide.mapId,
+);
+const bosses: string[] = [];
+for (const r of rawBosses) {
+  if (r.boss && !bosses.includes(String(r.boss))) bosses.push(String(r.boss));
+}
+
+const allHotfixes = all(`SELECT date_iso, date_label, html, source_url FROM hotfix ORDER BY date_iso DESC`);
+const hotfixes = extractHotfixEntries(allHotfixes, guide.hotfixKeywords, 6);
+
+const ART_MAP = {
+  stories: feature.stories,
+  expanses: feature.expanses,
+  paths: feature.paths,
+  power: feature.power,
+  ashenvale: zones.ashenvale,
+  darkshore: zones.darkshore,
+  felwood: zones.felwood,
+};
+
+const art = ART_MAP[guide.artKey] ?? feature.expanses;
+const siblings = FOREVER_DUNGEONS.filter((d) => d.slug !== guide.slug);
+---
+
+<Base
+  title={`${guide.name} Guide — Bosses, Entrance, Quests & Hotfixes | WoW Forever`}
+  description={`${guide.name} (${guide.levelRange}, ${guide.players}) in WoW Forever: all ${bosses.length} bosses from build ${build}, entrance coordinates, quests, prep tips, and live hotfixes.`.slice(0, 165)}
+  crumbs={[
+    { href: "/", label: "Home" },
+    { href: "/dungeons/", label: "Dungeons & raids" },
+    { label: guide.shortName },
+  ]}
+  {build}
+  faq={guide.faq}
+>
+  <PageBanner
+    {art}
+    artAlt={`${guide.name} official World of Warcraft: Forever artwork`}
+    cropFrame={true}
+    focal="object-[60%_38%]"
+    icon={gameIcons.dungeons}
+    iconAlt={`${guide.name} ${guide.kind.toLowerCase()} icon`}
+    kicker={`New Forever ${guide.kind} · Map ID ${guide.mapId}`}
+    tags={[guide.levelRange, guide.players, `${bosses.length} bosses`, `Build ${build}`]}
+    title={`${guide.name} guide`}
+    subtitle={guide.summary}
+  >
+    <div class="mt-5 flex flex-wrap gap-3">
+      <a href="/dungeons/" class="btn-ember !py-2 !px-4 !text-[0.84rem]">All 37 dungeons &amp; raids →</a>
+      <a href="/map/" class="btn-ghost-gold !py-2 !px-3.5 !text-[0.84rem]">View on Interactive Map →</a>
+      <a href="/tools/camping-planner/" class="btn-ghost-gold !py-2 !px-3.5 !text-[0.84rem]">Pre-run camp buffs →</a>
+    </div>
+  </PageBanner>
+
+  {/* Key facts bar */}
+  <section class="py-6 border-b border-rule">
+    <dl class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="tile p-4">
+        <dt class="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-ink-faint">Level &amp; Size</dt>
+        <dd class="font-serif text-[1.15rem] text-ink mt-1">{guide.levelRange} · {guide.players}</dd>
+      </div>
+      <div class="tile p-4">
+        <dt class="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-ink-faint">Region</dt>
+        <dd class="font-serif text-[1.15rem] text-ink mt-1">{guide.zone}</dd>
+      </div>
+      <div class="tile p-4">
+        <dt class="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-ink-faint">Boss Encounters</dt>
+        <dd class="font-serif text-[1.15rem] text-rust mt-1">{bosses.length} bosses <span class="font-mono text-[0.75rem] text-ink-faint">(Map {guide.mapId})</span></dd>
+      </div>
+      <div class="tile p-4">
+        <dt class="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-ink-faint">Continent</dt>
+        <dd class="font-serif text-[1.15rem] text-ink mt-1">{guide.continent}</dd>
+      </div>
+    </dl>
+  </section>
+
+  {/* Entrance & Access */}
+  <section class="py-8 border-b border-rule grid gap-6 lg:grid-cols-2">
+    <div class="tile p-5">
+      <h2 class="text-[1.25rem] mb-2">Location &amp; entrance</h2>
+      <p class="text-[0.9rem] text-ink-soft leading-relaxed">{guide.entrance}</p>
+      <p class="text-[0.88rem] text-ink-soft leading-relaxed mt-3">
+        <strong class="text-ink">Access &amp; attunement:</strong> {guide.access}
+      </p>
+    </div>
+
+    <div class="tile p-5">
+      <h2 class="text-[1.25rem] mb-2">Faction quest pickups</h2>
+      <div class="space-y-3 text-[0.88rem] text-ink-soft leading-relaxed">
+        <div>
+          <h3 class="font-serif text-[0.98rem] text-ink mb-1">Alliance</h3>
+          <ul class="list-disc pl-5 space-y-1.5">
+            {guide.allianceQuests.map((q) => <li>{q}</li>)}
+          </ul>
+        </div>
+        <div class="pt-2 border-t border-rule">
+          <h3 class="font-serif text-[0.98rem] text-ink mb-1">Horde</h3>
+          <ul class="list-disc pl-5 space-y-1.5">
+            {guide.hordeQuests.map((q) => <li>{q}</li>)}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {/* Boss Roster from site.db */}
+  <section class="py-8 border-b border-rule">
+    <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+      <h2 class="text-[1.45rem]">All {bosses.length} boss encounters</h2>
+      <span class="font-mono text-[0.76rem] text-ink-faint">Read from client DungeonEncounter · build {build}</span>
+    </div>
+    <ol class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {bosses.map((boss, i) => (
+        <li class="tile p-4 flex items-center gap-3">
+          <span class="font-mono text-[0.8rem] text-rust font-semibold w-6 shrink-0">#{i + 1}</span>
+          <span class="font-serif text-[1.02rem] text-ink">{boss}</span>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <AdBreak />
+
+  {/* Practical Prep & Strategy */}
+  <section class="py-8 border-b border-rule grid gap-8 lg:grid-cols-2">
+    <div>
+      <h2 class="text-[1.35rem] mb-3">Preparation, mechanics &amp; camping tips</h2>
+      <ul class="space-y-2.5 text-[0.9rem] text-ink-soft leading-relaxed list-disc pl-5">
+        {guide.prepTips.map((tip) => <li>{tip}</li>)}
+      </ul>
+
+      {guide.relatedSets.length > 0 && (
+        <div class="mt-5 tile p-4">
+          <p class="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-ember-lite mb-1">Linked Forever Armor Sets</p>
+          <p class="text-[0.88rem] text-ink-soft">
+            Client tables link <strong class="text-ink">{guide.relatedSets.join(", ")}</strong> to this theme — inspect all 164 classic &amp; Forever sets in our{" "}
+            <a href="/sets/" class="underline decoration-rule-hard hover:decoration-rust">Armor Sets Database</a>.
+          </p>
+        </div>
+      )}
+    </div>
+
+    <div>
+      <h2 class="text-[1.35rem] mb-3">Official Blizzard hotfixes</h2>
+      {hotfixes.length > 0 ? (
+        <div class="space-y-3">
+          {hotfixes.map((hf) => (
+            <div class="tile p-4">
+              <p class="font-mono text-[0.74rem] text-ember-lite mb-1.5">{hf.date_label}</p>
+              <div class="dg-hf text-[0.85rem] text-ink-soft leading-relaxed" set:html={hf.html} />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p class="text-[0.88rem] text-ink-soft leading-relaxed tile p-4">
+          No instance-specific hotfix bullets matched in the latest log — see the full{" "}
+          <a href="/hotfixes/" class="underline decoration-rule-hard hover:decoration-rust">Official Hotfixes timeline</a>{" "}
+          for global Stamina, Camping, and class balance updates.
+        </p>
+      )}
+    </div>
+  </section>
+
+  {/* FAQ + Other Forever Dungeons */}
+  <section class="py-8 grid gap-8 lg:grid-cols-2">
+    <div>
+      <h2 class="text-[1.3rem] mb-4">Frequently asked questions</h2>
+      <div class="space-y-4">
+        {guide.faq.map((f) => (
+          <div>
+            <h3 class="font-serif text-[1rem] text-ink">{f.q}</h3>
+            <p class="text-[0.88rem] text-ink-soft leading-relaxed mt-1">{f.a}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <div>
+      <h2 class="text-[1.3rem] mb-4">More new WoW Forever dungeons &amp; raids</h2>
+      <div class="grid gap-3 sm:grid-cols-2">
+        {siblings.map((s) => (
+          <a href={`/dungeons/${s.slug}/`} class="tile tile-link p-4">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="tag">{s.kind}</span>
+              <span class="font-mono text-[0.72rem] text-ink-faint">{s.levelRange}</span>
+            </div>
+            <p class="font-serif text-[1rem] text-ink">{s.shortName}</p>
+            <p class="text-[0.78rem] text-ink-faint mt-0.5">{s.zone}</p>
+          </a>
+        ))}
+      </div>
+      <div class="mt-4 flex flex-wrap gap-3 text-[0.85rem]">
+        <a href="/guides/fresh-60-raids/" class="underline decoration-rule-hard hover:decoration-rust">Fresh Level 60 &amp; Raid Prep Guide →</a>
+        <a href="/guides/hardcore/" class="underline decoration-rule-hard hover:decoration-rust">Hardcore Dungeon Lockout Rules →</a>
+        <a href="/builds/" class="underline decoration-rule-hard hover:decoration-rust">27 Spec Builds →</a>
+      </div>
+    </div>
+  </section>
+
+  <style is:global>
+    .dg-hf ul { list-style: square; margin: 0.25rem 0 0.4rem 1.15rem; }
+    .dg-hf li { margin: 0.2rem 0; }
+    .dg-hf em { color: var(--color-ochre); font-style: normal; }
+  </style>
+</Base>

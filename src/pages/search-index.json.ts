@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import { all, slug } from "../data/db.ts";
+import { FOREVER_DUNGEONS, FOREVER_DUNGEON_BY_MAP_ID } from "../data/forever-dungeons.ts";
 
 export const prerender = true;
 
@@ -13,6 +14,8 @@ interface SearchItem {
 
 export const GET: APIRoute = async () => {
   const items: SearchItem[] = [
+    { t: "27 Specialization Builds Hub (Leveling & Raid)", u: "/builds/", c: "Data", k: "builds spec talent route leveling raid dps tank healer" },
+    { t: "Armor Sets Database (164 Classic & Forever Sets)", u: "/sets/", c: "Data", k: "tier gear armor sets pvp raid dungeon transmog" },
     { t: "Interactive Azeroth Map & Level Ranges (1–60)", u: "/map/", c: "Tool", k: "world map atlas zones kalimdor eastern kingdoms zephras isle routes" },
     { t: "Talent Calculator (All 9 Classes)", u: "/tools/talent-calculator/", c: "Tool", k: "talents build planner 51 points" },
     { t: "Legacy Perk Calculator & 65 Challenges", u: "/tools/legacy-calculator/", c: "Tool", k: "legacy points adventure resourcefulness professions" },
@@ -39,6 +42,17 @@ export const GET: APIRoute = async () => {
     items.push({ t: `${r.class} — Talent Calculator & Overview`, u: `/classes/${s}/`, c: "Class", k: `${r.class} talents build` });
     items.push({ t: `${r.class} Spells by Level (1–60)`, u: `/classes/${s}/spells/`, c: "Class", k: `${r.class} trainer spells ranks` });
     items.push({ t: `${r.class} Talent Changes vs Classic`, u: `/classes/${s}/talent-changes/`, c: "Class", k: `${r.class} reworked new talents` });
+  }
+
+  // 27 Spec Builds
+  const specs = all(`SELECT DISTINCT class, spec FROM talent_node ORDER BY class, spec_order`);
+  for (const sp of specs) {
+    items.push({
+      t: `${sp.spec} ${sp.class} Build (Leveling & Raid)`,
+      u: `/builds/${slug(sp.class)}-${slug(sp.spec)}/`,
+      c: "Build",
+      k: `${sp.class} ${sp.spec} talent build route leveling capstone`,
+    });
   }
 
   // Professions
@@ -94,11 +108,12 @@ export const GET: APIRoute = async () => {
   `);
   for (const d of dungeons) {
     const label = d.kind === 2 ? "Raid" : "Dungeon";
+    const deep = FOREVER_DUNGEON_BY_MAP_ID.get(String(d.ID));
     items.push({
-      t: `${d.name} (${d.bosses} bosses)`,
-      u: `/dungeons/#map-${d.ID}`,
+      t: deep ? `${d.name} Guide (${d.bosses} bosses · ${deep.levelRange})` : `${d.name} (${d.bosses} bosses)`,
+      u: deep ? `/dungeons/${deep.slug}/` : `/dungeons/#map-${d.ID}`,
       c: label,
-      k: `${d.name} dungeon raid boss encounters`,
+      k: `${d.name} dungeon raid boss encounters ${deep ? `${deep.zone} quests entrance` : ""}`.trim(),
     });
   }
 
