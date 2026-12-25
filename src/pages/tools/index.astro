@@ -106,6 +106,13 @@ const bosses = val(`SELECT COUNT(*) FROM DungeonEncounter d JOIN Map m ON m.ID =
     <div class="grid gap-4 md:grid-cols-2">
       {[
         {
+          t: "Interactive Azeroth world map",
+          icon: gameIcons.racials,
+          tag: "1–60 levels",
+          d: "Filter Kalimdor, Eastern Kingdoms and Zephras Isle by your character level, inspect real boss rosters and trace Skycuter, boat and zeppelin routes.",
+          href: "/map/",
+        },
+        {
           t: "Dungeons, raids & boss encounters",
           icon: gameIcons.dungeons,
           tag: `${dungeons} instances`,

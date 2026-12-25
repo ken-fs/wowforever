@@ -1,0 +1,539 @@
+---
+import AdBreak from "../components/AdBreak.astro";
+import PageBanner from "../components/PageBanner.astro";
+import Base from "../layouts/Base.astro";
+import { all, val } from "../data/db.ts";
+import { hero, gameIcons } from "../data/assets.ts";
+
+const build = val(`SELECT value FROM meta WHERE key='build'`);
+
+// Load real boss lists per MapID straight from site.db
+const bossRows = all(`
+  SELECT MapID AS map_id, Name_lang AS boss
+  FROM DungeonEncounter
+  ORDER BY CAST(MapID AS INT), CAST(OrderIndex AS INT), CAST(ID AS INT)
+`);
+const bossMap = new Map<string, string[]>();
+for (const r of bossRows) {
+  const arr = bossMap.get(String(r.map_id)) ?? [];
+  if (r.boss && !arr.includes(r.boss)) arr.push(r.boss);
+  bossMap.set(String(r.map_id), arr);
+}
+
+// Client-verified transport maps from Map table
+const clientTransports = all(`
+  SELECT ID, MapName_lang AS name FROM Map
+  WHERE CAST(ID AS INT) IN (369, 3217, 3218, 3250, 3251, 3253, 3249, 3255)
+  ORDER BY MapName_lang
+`);
+
+interface MapPin {
+  id: string;
+  name: string;
+  continent: "Kalimdor" | "Eastern Kingdoms" | "Zephras Isle";
+  kind: "zone" | "dungeon" | "raid" | "city";
+  faction: "Alliance" | "Horde" | "Contested" | "Neutral";
+  minLv: number;
+  maxLv: number;
+  x: number; // SVG 0..1000
+  y: number; // SVG 0..640
+  isNew?: boolean;
+  mapId?: string;
+  portalLv?: number;
+  summary: string;
+  href?: string;
+}
+
+const PINS: MapPin[] = [
+  // ── Zephras Isle (Center-North) ──
+  { id: "zephras", name: "Zephras Isle", continent: "Zephras Isle", kind: "zone", faction: "Neutral", minLv: 1, maxLv: 20, x: 470, y: 185, isNew: true, summary: "Floating sky-island starting homeland for High Order Skyborne (Alliance) and Windshaper Skyborne (Horde). Features Walk on Air glides and Leyline / Skysight shrines.", href: "/guides/skyborne/" },
+
+  // ── Kalimdor Cities, Zones & Instances (Left landmass x: 115..365) ──
+  { id: "darnassus", name: "Darnassus & Teldrassil", continent: "Kalimdor", kind: "city", faction: "Alliance", minLv: 1, maxLv: 10, x: 175, y: 88, portalLv: 50, summary: "Night Elf capital. Alliance Mages unlock Teleport: Darnassus at Lv 30 and group Portal: Darnassus at Lv 50.", href: "/classes/mage/portals/" },
+  { id: "darkshore", name: "Darkshore", continent: "Kalimdor", kind: "zone", faction: "Alliance", minLv: 10, maxLv: 20, x: 202, y: 155, summary: "Coastal Alliance leveling zone linking Teldrassil to Ashenvale and Eastern Kingdoms boats." },
+  { id: "bfd", name: "Blackfathom Deeps", continent: "Kalimdor", kind: "dungeon", faction: "Contested", minLv: 24, maxLv: 30, x: 168, y: 208, mapId: "48", summary: "Ashenvale coast dungeon with heavy quest XP rewards.", href: "/dungeons/#map-48" },
+  { id: "ashenvale", name: "Ashenvale", continent: "Kalimdor", kind: "zone", faction: "Contested", minLv: 18, maxLv: 30, x: 235, y: 228, summary: "Lush contested forest between Darkshore, Felwood and The Barrens; updated zone visuals in Forever." },
+  { id: "felwood", name: "Felwood", continent: "Kalimdor", kind: "zone", faction: "Contested", minLv: 48, maxLv: 55, x: 236, y: 165, summary: "Corrupted northern woodland leading to Winterspring and Mount Hyjal." },
+  { id: "hyjal", name: "Hyjal Summit", continent: "Kalimdor", kind: "raid", faction: "Contested", minLv: 60, maxLv: 60, x: 288, y: 145, isNew: true, mapId: "2981", summary: "Brand-new 13-boss Level 60 raid in WoW Forever with dedicated December balance and loot hotfixes.", href: "/dungeons/#map-2981" },
+  { id: "winterspring", name: "Winterspring", continent: "Kalimdor", kind: "zone", faction: "Contested", minLv: 53, maxLv: 60, x: 315, y: 112, summary: "Snowy endgame questing and high-tier herb/ore farming zone." },
+  { id: "barrow-deeps", name: "The Barrow Deeps", continent: "Kalimdor", kind: "raid", faction: "Contested", minLv: 60, maxLv: 60, x: 298, y: 205, isNew: true, mapId: "3052", summary: "Brand-new 9-boss Level 60 raid in WoW Forever; received December enemy health and encounter tuning.", href: "/dungeons/#map-3052" },
+  { id: "orgrimmar", name: "Orgrimmar & Durotar", continent: "Kalimdor", kind: "city", faction: "Horde", minLv: 1, maxLv: 12, x: 322, y: 274, portalLv: 40, mapId: "389", summary: "Horde capital housing Ragefire Chasm (Lv 13–18). Horde Mages unlock Teleport at Lv 20, Portal at Lv 40, plus Zeppelins to Undercity & Grom'gol.", href: "/dungeons/#map-389" },
+  { id: "barrens", name: "The Barrens & Wailing Caverns", continent: "Kalimdor", kind: "dungeon", faction: "Horde", minLv: 10, maxLv: 25, x: 276, y: 308, mapId: "43", summary: "Core Horde leveling crossroads hosting Wailing Caverns (Lv 17–24) and Razorfen Kraul (Lv 29–35).", href: "/dungeons/#map-43" },
+  { id: "mulgore", name: "Thunder Bluff & Mulgore", continent: "Kalimdor", kind: "city", faction: "Horde", minLv: 1, maxLv: 12, x: 198, y: 332, portalLv: 50, summary: "Tauren capital with Mulgore Skycuter route. Horde Mages get Teleport at Lv 30 and Portal at Lv 50.", href: "/classes/mage/portals/" },
+  { id: "desolace", name: "Desolace & Maraudon", continent: "Kalimdor", kind: "dungeon", faction: "Contested", minLv: 30, maxLv: 52, x: 162, y: 342, mapId: "349", summary: "Mid-level western zone home to the multi-wing Maraudon dungeon (Lv 46–52).", href: "/dungeons/#map-349" },
+  { id: "dustwallow", name: "Dustwallow Marsh & Onyxia's Lair", continent: "Kalimdor", kind: "raid", faction: "Contested", minLv: 35, maxLv: 60, x: 308, y: 378, mapId: "249", summary: "Theramore boat hub, Alcaz Island and Onyxia's Lair (Lv 60 raid).", href: "/dungeons/#map-249" },
+  { id: "alcaz", name: "Alcaz Prison", continent: "Kalimdor", kind: "dungeon", faction: "Contested", minLv: 45, maxLv: 55, x: 342, y: 392, isNew: true, mapId: "2994", summary: "New 5-boss WoW Forever dungeon set off the coast of Dustwallow Marsh.", href: "/dungeons/#map-2994" },
+  { id: "feralas", name: "Feralas & Dire Maul", continent: "Kalimdor", kind: "dungeon", faction: "Contested", minLv: 40, maxLv: 60, x: 178, y: 424, mapId: "429", summary: "Ancient forest featuring Feathermoon Ferry and Dire Maul (Lv 56–60 endgame dungeon).", href: "/dungeons/#map-429" },
+  { id: "tanaris", name: "Tanaris & Zul'Farrak", continent: "Kalimdor", kind: "dungeon", faction: "Contested", minLv: 40, maxLv: 50, x: 294, y: 478, mapId: "209", summary: "Gadgetzan desert hub and Zul'Farrak (Lv 44–50), a massive dungeon-quest XP spike.", href: "/dungeons/#map-209" },
+  { id: "ungoro", name: "Un'Goro Crater & Shaper's Terrace", continent: "Kalimdor", kind: "dungeon", faction: "Contested", minLv: 48, maxLv: 60, x: 235, y: 506, isNew: true, mapId: "3001", summary: "Dense 50s quest hub now paired with The Shaper's Terrace (new 11-boss Forever instance).", href: "/dungeons/#map-3001" },
+  { id: "silithus", name: "Silithus & Ahn'Qiraj", continent: "Kalimdor", kind: "raid", faction: "Contested", minLv: 55, maxLv: 60, x: 165, y: 525, mapId: "531", summary: "Endgame desert leading to Ruins of Ahn'Qiraj and Temple of Ahn'Qiraj raids.", href: "/dungeons/#map-531" },
+
+  // ── Eastern Kingdoms Cities, Zones & Instances (Right landmass x: 640..895) ──
+  { id: "undercity", name: "Undercity & Ruins of Lordaeron", continent: "Eastern Kingdoms", kind: "dungeon", faction: "Horde", minLv: 16, maxLv: 23, x: 726, y: 145, isNew: true, portalLv: 40, mapId: "2999", summary: "Undead capital & new Lv 16–23 Forever dungeon right inside Undercity (6 Horde quests / 4 Alliance quests inside).", href: "/dungeons/#map-2999" },
+  { id: "plaguelands", name: "Plaguelands & Scarlet Enclave", continent: "Eastern Kingdoms", kind: "raid", faction: "Contested", minLv: 52, maxLv: 60, x: 822, y: 128, isNew: true, mapId: "2856", summary: "Endgame northern zones holding Scholomance, Stratholme, Naxxramas and the 8-boss Scarlet Enclave.", href: "/dungeons/#map-2856" },
+  { id: "sfk", name: "Silverpine & Shadowfang Keep", continent: "Eastern Kingdoms", kind: "dungeon", faction: "Horde", minLv: 22, maxLv: 28, x: 696, y: 196, mapId: "33", summary: "Early-20s fortress dungeon with strong caster and melee quest rewards.", href: "/dungeons/#map-33" },
+  { id: "dalaran", name: "City of Dalaran", continent: "Eastern Kingdoms", kind: "dungeon", faction: "Contested", minLv: 30, maxLv: 36, x: 752, y: 205, isNew: true, mapId: "2959", summary: "New 9-boss WoW Forever dungeon in Alterac/Hillsbrad with Dalaran Skycuter transit. Mages learn self-only Teleport: Dalaran at Lv 50.", href: "/dungeons/#map-2959" },
+  { id: "wetlands", name: "Wetlands & Excavation Site", continent: "Eastern Kingdoms", kind: "dungeon", faction: "Contested", minLv: 25, maxLv: 30, x: 778, y: 278, isNew: true, mapId: "2998", summary: "Menethil Harbor boat hub plus Forever's new Excavation Site: Wetlands 4-boss dungeon.", href: "/dungeons/#map-2998" },
+  { id: "ironforge", name: "Ironforge & Hall of Thanes", continent: "Eastern Kingdoms", kind: "dungeon", faction: "Alliance", minLv: 13, maxLv: 17, x: 762, y: 332, isNew: true, portalLv: 40, mapId: "3065", summary: "Dwarf/Gnome capital plus Forever's Alliance intro dungeon Hall of Thanes (~Lv 13–17, 3 quests).", href: "/dungeons/#map-3065" },
+  { id: "badlands", name: "Badlands & Uldaman", continent: "Eastern Kingdoms", kind: "dungeon", faction: "Contested", minLv: 38, maxLv: 46, x: 834, y: 368, mapId: "70", summary: "Titan excavation zone holding the 8-boss Uldaman dungeon.", href: "/dungeons/#map-70" },
+  { id: "blackrock", name: "Blackrock Mountain & Molten Core", continent: "Eastern Kingdoms", kind: "raid", faction: "Contested", minLv: 52, maxLv: 60, x: 784, y: 396, mapId: "409", summary: "Azeroth's central dungeon & raid complex: Blackrock Depths, Spire, Molten Core and Blackwing Lair.", href: "/dungeons/#map-409" },
+  { id: "stormwind", name: "Stormwind & The Stockade", continent: "Eastern Kingdoms", kind: "city", faction: "Alliance", minLv: 1, maxLv: 28, x: 710, y: 422, portalLv: 40, mapId: "34", summary: "Human capital linked to Ironforge via Deeprun Tram, housing The Stockade (Lv 22–28). Teleport Lv 20, Portal Lv 40.", href: "/dungeons/#map-34" },
+  { id: "westfall", name: "Westfall & The Deadmines", continent: "Eastern Kingdoms", kind: "dungeon", faction: "Alliance", minLv: 17, maxLv: 24, x: 695, y: 465, mapId: "36", summary: "Classic Alliance leveling zone and 8-boss Deadmines dungeon.", href: "/dungeons/#map-36" },
+  { id: "duskwood", name: "Duskwood & Karazhan Crypts", continent: "Eastern Kingdoms", kind: "dungeon", faction: "Contested", minLv: 18, maxLv: 60, x: 766, y: 472, isNew: true, mapId: "2875", summary: "Dark forest leveling hub (18–30) bordering Deadwind Pass and Forever's 11-boss Karazhan Crypts.", href: "/dungeons/#map-2875" },
+  { id: "swamp", name: "Swamp of Sorrows & Sunken Temple", continent: "Eastern Kingdoms", kind: "dungeon", faction: "Contested", minLv: 45, maxLv: 56, x: 838, y: 478, mapId: "109", summary: "Eastern marshland holding the massive Temple of Atal'Hakkar (Sunken Temple).", href: "/dungeons/#map-109" },
+  { id: "stv", name: "Stranglethorn Vale & Zul'Gurub", continent: "Eastern Kingdoms", kind: "raid", faction: "Contested", minLv: 30, maxLv: 60, x: 752, y: 545, mapId: "309", summary: "Grom'gol Zeppelin, Booty Bay boat to Ratchet, huge 30–45 quest cluster and Zul'Gurub 20-player raid.", href: "/dungeons/#map-309" },
+];
+
+// Hydrate boss lists from site.db
+const hydratedPins = PINS.map((p) => ({
+  ...p,
+  bosses: p.mapId ? (bossMap.get(p.mapId) ?? []) : [],
+}));
+
+const faq = [
+  {
+    q: "How do I find the right leveling zone for my level in WoW Forever?",
+    a: "Drag the 'My Level' slider (1–60) above the map. Every zone and dungeon whose level bracket includes your character highlights in gold while out-of-range zones dim.",
+  },
+  {
+    q: "Where are the new zones and dungeons in WoW Forever?",
+    a: "Click the 'New in Forever' filter on the map to highlight Zephras Isle (Skyborne starting homeland), Hall of Thanes (Dun Morogh), Ruins of Lordaeron (Undercity), City of Dalaran, Excavation Site: Wetlands, Alcaz Prison, The Shaper's Terrace, Hyjal Summit and The Barrow Deeps.",
+  },
+  {
+    q: "What travel routes and Mage portals exist in WoW Forever?",
+    a: `Live client build ${build} includes classic boats/zeppelins plus new Skycuter routes (Dalaran Skycuter, Mulgore Skycuter) and Feathermoon Ferry. Mages learn capital Teleports at Lv 20/30, group Portals at Lv 40/50, and self-only Teleport: Dalaran at Lv 50.`,
+  },
+];
+---
+<Base
+  title="WoW Forever Interactive Map — Azeroth Zones, Level Ranges & New Dungeons"
+  description={`Explore the WoW Forever interactive Azeroth map (build ${build}): filter zones and dungeons by your level (1–60), locate new Forever instances like Dalaran, Zephras Isle, Hyjal & Barrow Deeps, and trace travel routes.`.slice(0, 165)}
+  crumbs={[{ href: "/", label: "Home" }, { label: "Azeroth Map" }]}
+  {build}
+  {faq}
+>
+  <PageBanner
+    art={hero}
+    artAlt="Azeroth and Dalaran spires overlooking the sea in World of Warcraft: Forever"
+    icon={gameIcons.racials}
+    iconAlt="Azeroth world map icon"
+    kicker="Interactive Azeroth Atlas"
+    tags={[`Build ${build}`, `${hydratedPins.length} mapped hubs`, "1–60 level slider", "Instant zero-lag SVG"]}
+    title="WoW Forever interactive map & level zones"
+    subtitle="Slide to your character level to highlight the best leveling zones and dungeons across Kalimdor, Eastern Kingdoms and Zephras Isle — with real client boss rosters and travel routes."
+    focal="object-[50%_26%]"
+  />
+
+  <section class="py-7" data-map-app>
+    <!-- Top Control Bar -->
+    <div class="tile p-4 sm:p-5 mb-5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter map pins">
+        <button type="button" class="mp-pill mp-on" data-mp-filter="all" aria-pressed="true">All ({hydratedPins.length})</button>
+        <button type="button" class="mp-pill" data-mp-filter="new" aria-pressed="false">New in Forever</button>
+        <button type="button" class="mp-pill" data-mp-filter="instance" aria-pressed="false">Dungeons &amp; Raids</button>
+        <button type="button" class="mp-pill" data-mp-filter="travel" aria-pressed="false">Cities &amp; Portals</button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-4">
+        <label class="flex items-center gap-2.5 text-[0.84rem] text-ink-soft">
+          <input type="checkbox" class="accent-rust w-4 h-4" data-mp-lv-on />
+          <span>My level: <strong class="font-mono text-rust" data-mp-lv-val>25</strong></span>
+          <input
+            type="range"
+            min="1"
+            max="60"
+            value="25"
+            aria-label="Filter zones by character level"
+            class="w-28 sm:w-36 accent-rust cursor-pointer"
+            data-mp-lv
+          />
+        </label>
+
+        <label class="flex items-center gap-1.5 text-[0.8rem] text-ink-soft cursor-pointer">
+          <input type="checkbox" checked class="accent-rust w-3.5 h-3.5" data-mp-routes />
+          <span>Routes</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Main Atlas Grid: Interactive Sea-Navy Map + Live Details Inspector -->
+    <div class="grid gap-5 lg:grid-cols-[1.6fr_0.95fr] items-start">
+      <!-- Interactive Nautical SVG Map -->
+      <div class="relative rounded-[12px] border border-rust/45 bg-[#06131c] overflow-hidden shadow-2xl">
+        <svg
+          viewBox="0 0 1000 640"
+          class="w-full h-auto block select-none"
+          role="img"
+          aria-label="Interactive Azeroth map showing Kalimdor, Zephras Isle, Eastern Kingdoms, dungeons, raids and travel routes"
+        >
+          <defs>
+            <radialGradient id="oceanGlow" cx="50%" cy="46%" r="62%">
+              <stop offset="0%" stop-color="#0f2c3d" />
+              <stop offset="65%" stop-color="#081a24" />
+              <stop offset="100%" stop-color="#051017" />
+            </radialGradient>
+            <linearGradient id="landFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#193341" />
+              <stop offset="100%" stop-color="#112430" />
+            </linearGradient>
+            <linearGradient id="zephrasFill" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#274b5f" />
+              <stop offset="100%" stop-color="#173242" />
+            </linearGradient>
+          </defs>
+
+          <!-- Deep Nautical Background -->
+          <rect width="1000" height="640" fill="url(#oceanGlow)" />
+
+          <!-- Subtle Nautical Latitude / Longitude Grid -->
+          <g stroke="#183444" stroke-width="0.7" opacity="0.55">
+            <line x1="0" y1="128" x2="1000" y2="128" />
+            <line x1="0" y1="256" x2="1000" y2="256" />
+            <line x1="0" y1="384" x2="1000" y2="384" />
+            <line x1="0" y1="512" x2="1000" y2="512" />
+            <line x1="200" y1="0" x2="200" y2="640" />
+            <line x1="400" y1="0" x2="400" y2="640" />
+            <line x1="600" y1="0" x2="600" y2="640" />
+            <line x1="800" y1="0" x2="800" y2="640" />
+          </g>
+
+          <!-- Maelstrom Swirl (Center Sea) -->
+          <g transform="translate(500 355)" fill="none" stroke="#dfb05c" opacity="0.22">
+            <circle r="44" stroke-dasharray="6 6" stroke-width="1" />
+            <circle r="28" stroke-dasharray="4 5" stroke-width="1" />
+            <circle r="13" stroke-width="1.2" />
+            <text y="60" text-anchor="middle" fill="#8ba0ae" font-size="10" letter-spacing="3" font-family="Cinzel, serif" stroke="none">THE GREAT SEA</text>
+          </g>
+
+          <!-- Compass Rose (Bottom Center) -->
+          <g transform="translate(500 562)" opacity="0.45">
+            <circle r="24" fill="none" stroke="#dfb05c" stroke-width="0.9" />
+            <polygon points="0,-28 4,-6 0,-10 -4,-6" fill="#dfb05c" />
+            <polygon points="0,28 4,6 0,10 -4,6" fill="#8ba0ae" />
+            <polygon points="-28,0 -6,-4 -10,0 -6,4" fill="#8ba0ae" />
+            <polygon points="28,0 6,-4 10,0 6,4" fill="#8ba0ae" />
+            <text y="-32" text-anchor="middle" fill="#dfb05c" font-size="9" font-family="Cinzel, serif">N</text>
+          </g>
+
+          <!-- Continent 1: Kalimdor (Left) -->
+          <path
+            d="M 162,72 C 195,55 245,62 288,78 C 335,96 355,135 344,185 C 335,222 362,256 350,294 C 338,332 348,370 358,402 C 335,436 330,486 306,522 C 276,558 214,565 162,550 C 128,534 132,482 145,442 C 154,405 128,365 138,325 C 148,288 142,248 156,210 C 165,175 152,135 162,72 Z"
+            fill="url(#landFill)"
+            stroke="#dfb05c"
+            stroke-opacity="0.45"
+            stroke-width="1.6"
+          />
+          <text x="242" y="592" text-anchor="middle" fill="#dfb05c" opacity="0.7" font-size="14" letter-spacing="4" font-family="Cinzel, serif">KALIMDOR</text>
+
+          <!-- Continent 2: Zephras Isle (Floating Skyborne Isle) -->
+          <path
+            d="M 432,162 C 455,142 505,145 520,170 C 532,192 506,216 472,218 C 438,218 416,184 432,162 Z"
+            fill="url(#zephrasFill)"
+            stroke="#f4d088"
+            stroke-opacity="0.7"
+            stroke-width="1.5"
+            stroke-dasharray="4 2"
+          />
+          <text x="476" y="138" text-anchor="middle" fill="#f4d088" font-size="11" letter-spacing="2.5" font-family="Cinzel, serif">ZEPHRAS ISLE</text>
+
+          <!-- Continent 3: Eastern Kingdoms (Right) -->
+          <path
+            d="M 692,102 C 742,84 824,86 864,122 C 885,152 872,198 852,232 C 836,262 856,296 862,334 C 868,382 880,432 866,482 C 852,518 814,536 786,568 C 760,596 726,586 716,548 C 708,512 680,486 678,448 C 676,412 695,382 706,352 C 718,318 686,282 678,242 C 670,198 666,136 692,102 Z"
+            fill="url(#landFill)"
+            stroke="#dfb05c"
+            stroke-opacity="0.45"
+            stroke-width="1.6"
+          />
+          <text x="772" y="612" text-anchor="middle" fill="#dfb05c" opacity="0.7" font-size="14" letter-spacing="4" font-family="Cinzel, serif">EASTERN KINGDOMS</text>
+
+          <!-- Travel / Boat / Zeppelin / Skycuter Routes -->
+          <g data-mp-route-layer stroke="#dfb05c" stroke-width="1.35" stroke-dasharray="5 5" fill="none" opacity="0.45">
+            <!-- Orgrimmar <-> Undercity Zeppelin -->
+            <path d="M 322,274 Q 520,175 726,145" />
+            <!-- Orgrimmar <-> Grom'gol STV Zeppelin -->
+            <path d="M 322,274 Q 540,425 752,545" />
+            <!-- Menethil Wetlands <-> Theramore Dustwallow Boat -->
+            <path d="M 778,278 Q 545,320 308,378" />
+            <!-- Mulgore <-> Dalaran Skycuter -->
+            <path d="M 215,318 Q 470,220 752,205" stroke="#6fd08c" />
+            <!-- Zephras Isle links -->
+            <path d="M 470,185 Q 320,145 175,88" stroke="#6fd08c" />
+            <path d="M 470,185 Q 600,255 716,416" stroke="#6fd08c" />
+          </g>
+
+          <!-- Interactive Pins -->
+          <g data-mp-pins>
+            {hydratedPins.map((pin, idx) => {
+              const fill =
+                pin.isNew ? "#f4d088"
+                : pin.kind === "raid" ? "#e2934b"
+                : pin.kind === "dungeon" ? "#56b4e9"
+                : pin.kind === "city" ? "#6fd08c"
+                : "#9bb3c4";
+              const r = pin.kind === "city" || pin.isNew ? 8.5 : pin.kind === "raid" ? 8 : 6.8;
+              return (
+                <g
+                  class="mp-pin cursor-pointer"
+                  transform={`translate(${pin.x} ${pin.y})`}
+                  data-pin-id={pin.id}
+                  data-kind={pin.kind}
+                  data-new={pin.isNew ? "1" : "0"}
+                  data-min={pin.minLv}
+                  data-max={pin.maxLv}
+                  data-selected={idx === 0 ? "1" : "0"}
+                  tabindex="0"
+                  role="button"
+                  aria-label={`${pin.name}, levels ${pin.minLv} to ${pin.maxLv}`}
+                >
+                  <circle r={r + 5} fill={fill} opacity="0.18" class="mp-halo" />
+                  <circle r={r} fill={fill} stroke="#06131c" stroke-width="2" />
+                  <text
+                    y={-r - 5}
+                    text-anchor="middle"
+                    fill="#f3e7d2"
+                    font-size="10.5"
+                    font-weight="600"
+                    class="mp-label"
+                    style="text-shadow: 0 1px 4px #040b10, 0 0 8px #040b10;"
+                  >
+                    {pin.name.split(" & ")[0]}
+                  </text>
+                </g>
+              );
+            })}
+          </g>
+        </svg>
+
+        <!-- Map Legend Overlay -->
+        <div class="border-t border-rule px-4 py-2.5 bg-[#081720]/95 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[0.75rem] text-ink-soft">
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#f4d088]"></span>New in Forever</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#56b4e9]"></span>Dungeon</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#e2934b]"></span>Raid</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#6fd08c]"></span>Capital / Portal</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#9bb3c4]"></span>Leveling Zone</span>
+        </div>
+      </div>
+
+      <!-- Right Inspector Panel -->
+      <aside class="tile p-5 space-y-4 lg:sticky lg:top-20" data-mp-inspector aria-live="polite">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="tag" data-in-continent>Zephras Isle</span>
+          <span class="tag" data-in-lv>Lv 1–20</span>
+          <span class="tag hidden" data-in-new>New in Forever</span>
+        </div>
+        <h2 class="text-[1.4rem] leading-snug" data-in-name>Zephras Isle</h2>
+        <p class="text-[0.88rem] text-ink-soft leading-relaxed" data-in-summary>
+          Floating sky-island starting homeland for High Order Skyborne (Alliance) and Windshaper Skyborne (Horde).
+        </p>
+
+        <div class="pt-3 border-t border-rule hidden" data-in-boss-wrap>
+          <p class="text-[0.75rem] font-semibold uppercase tracking-wider text-rust mb-2" data-in-boss-title>Client boss encounters</p>
+          <ol class="grid gap-x-5 gap-y-1 sm:grid-cols-2 text-[0.81rem] text-ink-soft list-decimal pl-5" data-in-bosses></ol>
+        </div>
+
+        <div class="pt-3 border-t border-rule flex flex-wrap gap-2.5" data-in-links>
+          <a href="/guides/skyborne/" class="btn-ember !py-2 !px-3.5 !text-[0.82rem]">Read Skyborne guide →</a>
+        </div>
+
+        <div class="pt-4 border-t border-rule">
+          <p class="text-[0.75rem] font-semibold uppercase tracking-wider text-ink-faint mb-2">Client transport &amp; Skycuter routes</p>
+          <ul class="space-y-1 text-[0.8rem] text-ink-soft">
+            {clientTransports.map((t) => (
+              <li>• <strong>{t.name}</strong> <span class="font-mono text-[0.7rem] text-ink-faint">(Map {t.ID})</span></li>
+            ))}
+          </ul>
+          <a href="/classes/mage/portals/" class="inline-block mt-2.5 text-[0.8rem] font-semibold text-rust arrow-link">
+            Mage teleports &amp; portals by level <span class="arrow">→</span>
+          </a>
+        </div>
+      </aside>
+    </div>
+
+    <script type="application/json" data-map-json set:html={JSON.stringify(hydratedPins)}></script>
+  </section>
+
+  <AdBreak />
+
+  <!-- Complete Level Bracket Table for SEO & Quick Scanning -->
+  <section class="py-8 border-t border-rule">
+    <h2 class="text-[1.35rem] mb-2">WoW Forever zones &amp; dungeons by level range (1–60)</h2>
+    <p class="text-[0.9rem] text-ink-soft mb-4 max-w-[70ch]">
+      Every mapped hub ordered from level 1 to 60 so you can plan your route without leaving the page. Click any row to focus it on the map above.
+    </p>
+    <div tabindex="0" role="region" aria-label="WoW Forever zones and instances by level" class="overflow-x-auto">
+      <table class="data">
+        <thead>
+          <tr>
+            <th class="w-24">Levels</th>
+            <th>Location</th>
+            <th>Continent</th>
+            <th>Faction</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[...hydratedPins].sort((a, b) => a.minLv - b.minLv || a.maxLv - b.maxLv).map((p) => (
+            <tr>
+              <td class="font-mono text-rust font-semibold align-top whitespace-nowrap">Lv {p.minLv}–{p.maxLv}</td>
+              <td class="align-top whitespace-nowrap">
+                <a href="#top" class="font-semibold hover:text-rust" data-focus-pin={p.id}>{p.name}</a>
+                {p.isNew && <span class="tag ml-1.5 !text-[0.64rem] !py-0 !px-1.5">new</span>}
+              </td>
+              <td class="text-[0.84rem] text-ink-faint align-top whitespace-nowrap">{p.continent}</td>
+              <td class="text-[0.84rem] text-ink-faint align-top whitespace-nowrap">{p.faction}</td>
+              <td class="text-[0.84rem] text-ink-soft align-top">
+                {p.summary}
+                {p.bosses.length > 0 && <span class="font-mono text-[0.76rem] text-ember-lite"> ({p.bosses.length} bosses)</span>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="py-8 border-t border-rule max-w-[72ch]">
+    <h2 class="text-[1.3rem] mb-4">Questions people ask</h2>
+    <div class="space-y-4">
+      {faq.map((f) => (
+        <div>
+          <h3 class="font-serif text-[1rem]">{f.q}</h3>
+          <p class="text-[0.88rem] text-ink-soft leading-relaxed mt-1">{f.a}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <style is:global>
+    .mp-pill {
+      border: 1px solid var(--color-rule-hard); background: var(--color-paper-edge); color: var(--color-ink-soft);
+      border-radius: 999px; padding: 0.32rem 0.78rem; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .mp-pill:hover { border-color: var(--color-rust); color: var(--color-ink); }
+    .mp-pill.mp-on {
+      border-color: var(--color-rust); color: var(--color-ink);
+      background: color-mix(in srgb, var(--color-rust) 18%, var(--color-card));
+    }
+    .mp-pin { transition: opacity 0.2s ease; }
+    .mp-pin[data-dim="1"] { opacity: 0.22; }
+    .mp-pin[data-selected="1"] .mp-halo { opacity: 0.55; }
+    .mp-pin:hover .mp-halo { opacity: 0.48; }
+  </style>
+
+  <script is:inline>
+  (() => {
+    const root = document.querySelector("[data-map-app]");
+    if (!root) return;
+    const DATA = JSON.parse(root.querySelector("[data-map-json]").textContent);
+    const byId = new Map(DATA.map((p) => [p.id, p]));
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+    let mode = "all";
+    let lvOn = false;
+    let lv = 25;
+    let selectedId = DATA[0]?.id;
+
+    const pinEls = [...root.querySelectorAll(".mp-pin")];
+    const btns = [...root.querySelectorAll("[data-mp-filter]")];
+    const lvCheck = root.querySelector("[data-mp-lv-on]");
+    const lvRange = root.querySelector("[data-mp-lv]");
+    const lvVal = root.querySelector("[data-mp-lv-val]");
+    const routeToggle = root.querySelector("[data-mp-routes]");
+    const routeLayer = root.querySelector("[data-mp-route-layer]");
+
+    function renderPins() {
+      for (const el of pinEls) {
+        const k = el.dataset.kind;
+        const isNew = el.dataset.new === "1";
+        const min = +el.dataset.min;
+        const max = +el.dataset.max;
+        const matchMode =
+          mode === "all" ||
+          (mode === "new" && isNew) ||
+          (mode === "instance" && (k === "dungeon" || k === "raid")) ||
+          (mode === "travel" && k === "city");
+        const matchLv = !lvOn || (lv >= min && lv <= max);
+        el.setAttribute("data-dim", matchMode && matchLv ? "0" : "1");
+        el.setAttribute("data-selected", el.dataset.pinId === selectedId ? "1" : "0");
+      }
+    }
+
+    function showPin(id) {
+      const p = byId.get(id);
+      if (!p) return;
+      selectedId = id;
+      root.querySelector("[data-in-continent]").textContent = `${p.continent} · ${p.faction}`;
+      root.querySelector("[data-in-lv]").textContent = `Lv ${p.minLv}–${p.maxLv}`;
+      const newBadge = root.querySelector("[data-in-new]");
+      newBadge.classList.toggle("hidden", !p.isNew);
+      root.querySelector("[data-in-name]").textContent = p.name;
+      root.querySelector("[data-in-summary]").textContent = p.summary;
+
+      const bWrap = root.querySelector("[data-in-boss-wrap]");
+      const bList = root.querySelector("[data-in-bosses]");
+      const bTitle = root.querySelector("[data-in-boss-title]");
+      if (p.bosses && p.bosses.length) {
+        bWrap.classList.remove("hidden");
+        bTitle.textContent = `Client boss encounters (${p.bosses.length})`;
+        bList.innerHTML = p.bosses.map((b) => `<li>${esc(b)}</li>`).join("");
+      } else {
+        bWrap.classList.add("hidden");
+        bList.innerHTML = "";
+      }
+
+      const links = [];
+      if (p.href) links.push(`<a href="${esc(p.href)}" class="btn-ember !py-2 !px-3.5 !text-[0.82rem]">Open full reference →</a>`);
+      if (p.portalLv) links.push(`<a href="/classes/mage/portals/" class="btn-ghost-gold !py-2 !px-3 !text-[0.8rem]">Portal Lv ${p.portalLv}</a>`);
+      links.push(`<a href="/tools/camping-planner/" class="btn-ghost-gold !py-2 !px-3 !text-[0.8rem]">Plan camp buffs</a>`);
+      root.querySelector("[data-in-links]").innerHTML = links.join("");
+      renderPins();
+    }
+
+    root.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-mp-filter]");
+      if (b) {
+        mode = b.dataset.mpFilter;
+        btns.forEach((x) => {
+          const on = x === b;
+          x.classList.toggle("mp-on", on);
+          x.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        renderPins();
+        return;
+      }
+      const pin = e.target.closest(".mp-pin");
+      if (pin) showPin(pin.dataset.pinId);
+    });
+
+    root.addEventListener("keydown", (e) => {
+      const pin = e.target.closest(".mp-pin");
+      if (pin && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        showPin(pin.dataset.pinId);
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      const focus = e.target.closest("[data-focus-pin]");
+      if (focus) {
+        e.preventDefault();
+        showPin(focus.dataset.focusPin);
+        root.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+
+    lvCheck?.addEventListener("change", () => { lvOn = Boolean(lvCheck.checked); renderPins(); });
+    lvRange?.addEventListener("input", () => {
+      lv = +lvRange.value;
+      if (lvVal) lvVal.textContent = String(lv);
+      if (!lvOn && lvCheck) { lvCheck.checked = true; lvOn = true; }
+      renderPins();
+    });
+    routeToggle?.addEventListener("change", () => {
+      if (routeLayer) routeLayer.style.display = routeToggle.checked ? "" : "none";
+    });
+
+    showPin("dalaran");
+  })();
+  </script>
+</Base>

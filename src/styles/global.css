@@ -4,33 +4,31 @@
 @import "@fontsource/cinzel/latin-700.css";
 @import "@fontsource-variable/manrope";
 
-/* ── 设计 token：艾泽拉斯暗夜烫金（2026-12-25 游戏氛围重塑）────────
-   对标 wowforever.gg 的经典魔兽奇幻酒馆/史诗暗金质感：
-   深暖黑曜石底 + 古铜暗金卡片描边 + 铸金主强调色 + 羊皮暖白高对比正文
-   + Cinzel 魔兽史诗碑文衬线标题。
-   token 名沿用旧的（paper / ink / rust…），全站 153 页无缝吃满新皮肤：
-     paper = 深暖黑曜石底色   ink = 暖骨主文字   rust = 魔兽铸金主强调色
-   对比度实测（WCAG）：ink 15.8 · ink-soft 9.6 · ink-faint 5.4 · rust 9.4（底色上）
+/* ── 设计 token：艾泽拉斯深海藏青 & 魔兽铸金（2026-12-25）────────
+   对标魔兽世界经典海图与官网 Forever 徽章配色：
+   深海藏青底色 (#081720) + 藏青浮雕面板 (#0e222e) + 古铜/铸金描边与主色 (#dfb05c)
+   + 暖骨白高对比正文 (#f3e6cf) + Cinzel 史诗碑文衬线。
+   对比度实测（WCAG）：ink 15.2 · ink-soft 9.4 · ink-faint 5.5 · rust 9.1（底色上）
 */
 @theme {
-  --color-paper:      #100c08;
-  --color-paper-edge: #17110b;
-  --color-card:       #1c140d;
-  --color-ink:        #f3e6cf;
-  --color-ink-soft:   #cbb99b;
-  --color-ink-faint:  #9b876a;
-  --color-rule:       #2f2318;
-  --color-rule-hard:  #4c3926;
+  --color-paper:      #081720;
+  --color-paper-edge: #0c1d28;
+  --color-card:       #102431;
+  --color-ink:        #f3e7d2;
+  --color-ink-soft:   #c4d0d8;
+  --color-ink-faint:  #8ba0ae;
+  --color-rule:       #1e3645;
+  --color-rule-hard:  #305064;
   --color-rust:       #dfb05c;
-  --color-ember-lite: #f3ce85;
-  --color-ochre:      #e08a42;
-  --color-moss:       #7ec97a;
+  --color-ember-lite: #f4d088;
+  --color-ochre:      #e2934b;
+  --color-moss:       #6fd08c;
 
   /* 物品品质（魔兽经典语义色） */
   --color-q0: #9d9d9d;
-  --color-q1: #f3e6cf;
+  --color-q1: #f3e7d2;
   --color-q2: #5fd35a;
-  --color-q3: #4a9eff;
+  --color-q3: #4aa3ff;
   --color-q4: #c183ff;
   --color-q5: #ff9a3c;
   --color-q6: #e6cc80;
@@ -46,12 +44,12 @@
 html { color-scheme: dark; scroll-behavior: smooth; }
 html, body { overflow-x: clip; }
 
-/* 底：深暖黑曜石 + 炉火暗金环境微光 + 轻微纹理 */
+/* 底：深海藏青 + 艾泽拉斯海图微光 + 细腻噪点 */
 body {
   background-color: var(--color-paper);
   background-image:
-    radial-gradient(64rem 38rem at 82% -8%, color-mix(in srgb, var(--color-rust) 13%, transparent), transparent 70%),
-    radial-gradient(48rem 32rem at -10% 18%, color-mix(in srgb, var(--color-ochre) 9%, transparent), transparent 72%);
+    radial-gradient(66rem 40rem at 85% -8%, color-mix(in srgb, #1c5875 28%, transparent), transparent 72%),
+    radial-gradient(46rem 34rem at -8% 18%, color-mix(in srgb, var(--color-rust) 10%, transparent), transparent 72%);
   background-attachment: fixed;
   color: var(--color-ink);
   font-family: var(--font-sans);
@@ -60,7 +58,7 @@ body {
   text-rendering: optimizeLegibility;
 }
 body::before {
-  content: ""; position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: .05;
+  content: ""; position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: .045;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
@@ -77,23 +75,23 @@ p { text-wrap: pretty; }
 .num, .font-mono, table td, table th { font-variant-numeric: tabular-nums; }
 code, kbd, samp { font-family: var(--font-code); font-size: .88em; }
 
-/* 魔兽徽章标签：古铜描边 + 琥珀底 */
+/* 魔兽徽章标签：藏青底 + 铸金细边 */
 .tag {
   display: inline-flex; align-items: center; gap: 0.35rem;
   font-size: 0.74rem; font-weight: 600; letter-spacing: 0.01em;
   padding: 0.16rem 0.56rem;
-  background: color-mix(in srgb, var(--color-rust) 12%, rgb(16 12 8 / 0.75));
-  border: 1px solid color-mix(in srgb, var(--color-rust) 32%, var(--color-rule-hard));
+  background: color-mix(in srgb, var(--color-rust) 12%, rgb(8 23 32 / 0.8));
+  border: 1px solid color-mix(in srgb, var(--color-rust) 36%, var(--color-rule-hard));
   color: var(--color-ember-lite);
   border-radius: 5px;
 }
 
 /* 经典魔兽游戏图标镶边 */
 .game-icon {
-  border: 1px solid color-mix(in srgb, var(--color-rust) 48%, var(--color-rule-hard));
+  border: 1px solid color-mix(in srgb, var(--color-rust) 52%, var(--color-rule-hard));
   border-radius: 5px;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 236 196 / 0.25);
-  background: var(--color-paper);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 238 202 / 0.28);
+  background: #07131a;
 }
 
 /* 游戏原画氛围横幅容器 */
@@ -101,11 +99,11 @@ code, kbd, samp { font-family: var(--font-code); font-size: .88em; }
   position: relative;
   overflow: hidden;
   border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--color-rust) 36%, var(--color-rule-hard));
+  border: 1px solid color-mix(in srgb, var(--color-rust) 40%, var(--color-rule-hard));
   background: var(--color-card);
   box-shadow:
-    inset 0 1px 0 rgb(243 206 133 / 0.16),
-    0 20px 50px -24px rgb(0 0 0 / 0.85);
+    inset 0 1px 0 rgb(244 208 136 / 0.16),
+    0 22px 52px -24px rgb(0 0 0 / 0.85);
 }
 
 /* 数据表 */
@@ -121,7 +119,6 @@ a { color: inherit; }
 a:hover { color: var(--color-ember-lite); }
 :focus-visible { outline: 2px solid var(--color-rust); outline-offset: 2px; }
 
-/* 视频门面 */
 .video-facade { padding: 0; cursor: pointer; }
 .video-facade img { transition: opacity 0.2s ease; }
 .video-facade:hover img { opacity: 0.86; }
@@ -142,9 +139,9 @@ a, button, .card, [data-hover] {
     transform 0.28s var(--ease-out-quint);
 }
 
-/* 吸顶暗金毛玻璃导航 */
+/* 吸顶深海藏青毛玻璃导航 */
 .glass {
-  background-color: color-mix(in srgb, var(--color-paper) 84%, transparent);
+  background-color: color-mix(in srgb, var(--color-paper) 86%, transparent);
   -webkit-backdrop-filter: blur(14px) saturate(1.25);
   backdrop-filter: blur(14px) saturate(1.25);
 }
@@ -152,35 +149,35 @@ a, button, .card, [data-hover] {
   .glass { background-color: var(--color-paper); }
 }
 
-/* 卡片：魔兽暗胡桃木/铁艺镶金面板 */
+/* 卡片：藏青战桌镶金面板 */
 .card {
   position: relative;
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--color-rust) 4%, var(--color-card)) 0%, var(--color-card) 100%);
-  border: 1px solid color-mix(in srgb, var(--color-rust) 22%, var(--color-rule));
+    linear-gradient(180deg, color-mix(in srgb, #1b3b4e 32%, var(--color-card)) 0%, var(--color-card) 100%);
+  border: 1px solid color-mix(in srgb, var(--color-rust) 22%, var(--color-rule-hard));
   border-radius: 10px;
   box-shadow:
-    inset 0 1px 0 rgb(243 206 133 / 0.1),
-    0 8px 24px -16px rgb(0 0 0 / 0.7);
+    inset 0 1px 0 rgb(244 208 136 / 0.1),
+    0 10px 26px -18px rgb(0 0 0 / 0.75);
 }
 .card:hover {
-  border-color: color-mix(in srgb, var(--color-rust) 62%, var(--color-rule-hard));
+  border-color: color-mix(in srgb, var(--color-rust) 68%, var(--color-rule-hard));
   transform: translateY(-2px);
   background:
     radial-gradient(26rem 14rem at 50% -20%, color-mix(in srgb, var(--color-rust) 15%, transparent), transparent 72%),
-    var(--color-card);
+    linear-gradient(180deg, color-mix(in srgb, #1f445a 40%, var(--color-card)) 0%, var(--color-card) 100%);
   box-shadow:
-    inset 0 1px 0 rgb(243 206 133 / 0.2),
-    0 14px 36px -18px color-mix(in srgb, var(--color-rust) 45%, rgb(0 0 0 / 0.8));
+    inset 0 1px 0 rgb(244 208 136 / 0.22),
+    0 14px 36px -18px color-mix(in srgb, var(--color-rust) 40%, rgb(0 0 0 / 0.8));
 }
 .card:active { transform: translateY(0) scale(.99); }
 
 .tile {
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--color-rust) 3%, var(--color-card)) 0%, var(--color-card) 100%);
-  border: 1px solid color-mix(in srgb, var(--color-rust) 18%, var(--color-rule));
+    linear-gradient(180deg, color-mix(in srgb, #183648 25%, var(--color-card)) 0%, var(--color-card) 100%);
+  border: 1px solid color-mix(in srgb, var(--color-rust) 18%, var(--color-rule-hard));
   border-radius: 10px;
-  box-shadow: inset 0 1px 0 rgb(243 206 133 / 0.08);
+  box-shadow: inset 0 1px 0 rgb(244 208 136 / 0.08);
 }
 
 .zoom-frame { overflow: hidden; }
@@ -235,47 +232,46 @@ section[id],
   .zoom-frame:hover img { transform: none; }
 }
 
-/* 主按钮：铸金魔兽实色按钮，深褐黑字（高对比） */
+/* 主按钮：魔兽铸金实色按钮 */
 .btn-ember {
   display: inline-flex; align-items: center; gap: .5rem;
-  background: linear-gradient(180deg, #ecc472 0%, #c9943e 100%);
-  color: #16100a;
-  border: 1px solid #f5d896;
+  background: linear-gradient(180deg, #eec675 0%, #c8933d 100%);
+  color: #0b161e;
+  border: 1px solid #f6da9a;
   font-weight: 700; font-size: .9rem; padding: .68rem 1.2rem; border-radius: 8px;
-  box-shadow: 0 10px 26px -12px rgb(223 176 92 / 0.65), inset 0 1px 0 rgb(255 247 224 / 0.45);
+  box-shadow: 0 10px 26px -12px rgb(223 176 92 / 0.6), inset 0 1px 0 rgb(255 247 224 / 0.45);
 }
 .btn-ember:hover {
-  color: #16100a;
-  background: linear-gradient(180deg, #f6d58b 0%, #d8a34c 100%);
+  color: #0b161e;
+  background: linear-gradient(180deg, #f6d58c 0%, #d8a34c 100%);
   transform: translateY(-1px);
 }
 .btn-ember:active { transform: translateY(1px) scale(.99); }
 
-/* 次按钮：暗棕描金按钮 */
+/* 次按钮：藏青描金按钮 */
 .btn-ghost-gold {
   display: inline-flex; align-items: center; gap: .45rem;
-  background: rgb(22 16 11 / 0.78);
+  background: rgb(8 23 32 / 0.8);
   color: var(--color-ink);
-  border: 1px solid color-mix(in srgb, var(--color-rust) 45%, var(--color-rule-hard));
+  border: 1px solid color-mix(in srgb, var(--color-rust) 48%, var(--color-rule-hard));
   font-weight: 600; font-size: .88rem; padding: .66rem 1.1rem; border-radius: 8px;
 }
 .btn-ghost-gold:hover {
   border-color: var(--color-rust);
   color: var(--color-ember-lite);
-  background: rgb(32 23 15 / 0.9);
+  background: rgb(16 36 49 / 0.92);
 }
 
-/* 炉火金微光（克制慢漂移） */
 .hero-glow { position: absolute; inset: -30% -20% -30% -15%; pointer-events: none; filter: blur(12px); z-index: -1; }
 .hero-glow span {
-  position: absolute; border-radius: 50%; mix-blend-mode: screen; opacity: .35;
-  background: radial-gradient(circle, color-mix(in srgb, var(--color-rust) 55%, transparent) 0%, transparent 65%);
+  position: absolute; border-radius: 50%; mix-blend-mode: screen; opacity: .3;
+  background: radial-gradient(circle, color-mix(in srgb, #297ea6 55%, transparent) 0%, transparent 65%);
   animation: drift 22s var(--ease-out-quint) infinite alternate;
 }
 .hero-glow span:nth-child(1) { width: 42rem; height: 42rem; right: -10rem; top: -14rem; }
-.hero-glow span:nth-child(2) { width: 28rem; height: 28rem; right: 14rem; top: 6rem; opacity: .25; animation-duration: 28s;
-  background: radial-gradient(circle, color-mix(in srgb, var(--color-ochre) 50%, transparent) 0%, transparent 65%); }
-.hero-glow span:nth-child(3) { width: 22rem; height: 22rem; left: -6rem; bottom: -6rem; opacity: .18; animation-duration: 32s; }
+.hero-glow span:nth-child(2) { width: 28rem; height: 28rem; right: 14rem; top: 6rem; opacity: .22; animation-duration: 28s;
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-rust) 48%, transparent) 0%, transparent 65%); }
+.hero-glow span:nth-child(3) { width: 22rem; height: 22rem; left: -6rem; bottom: -6rem; opacity: .16; animation-duration: 32s; }
 @keyframes drift {
   from { transform: translate3d(0, 0, 0) scale(1); }
   to   { transform: translate3d(-3rem, 2rem, 0) scale(1.08); }

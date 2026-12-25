@@ -13,6 +13,7 @@ interface SearchItem {
 
 export const GET: APIRoute = async () => {
   const items: SearchItem[] = [
+    { t: "Interactive Azeroth Map & Level Ranges (1–60)", u: "/map/", c: "Tool", k: "world map atlas zones kalimdor eastern kingdoms zephras isle routes" },
     { t: "Talent Calculator (All 9 Classes)", u: "/tools/talent-calculator/", c: "Tool", k: "talents build planner 51 points" },
     { t: "Legacy Perk Calculator & 65 Challenges", u: "/tools/legacy-calculator/", c: "Tool", k: "legacy points adventure resourcefulness professions" },
     { t: "Crafting & Reagent Cost Calculator", u: "/tools/crafting-calculator/", c: "Tool", k: "recipes materials auction house gold profit" },
