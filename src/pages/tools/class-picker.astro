@@ -250,6 +250,46 @@ const faq = [
 
   <AdBreak />
 
+  <section class="py-8 border-t border-rule">
+    <h2 class="text-[1.35rem] mb-2">All 9 WoW Forever classes compared side by side</h2>
+    <p class="text-[0.9rem] text-ink-soft mb-4 max-w-[68ch]">
+      Prefer scanning every class at once? Here is every class's role spread, Forever rework scope, playable race count and strongest content focus from build {build}.
+    </p>
+    <div tabindex="0" role="region" aria-label="Comparison of all nine WoW Forever classes" class="overflow-x-auto">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>Class</th>
+            <th>Roles</th>
+            <th class="text-right">Races</th>
+            <th class="text-right">Reworked talents</th>
+            <th class="text-right">New spells</th>
+            <th>Standout Forever hook</th>
+          </tr>
+        </thead>
+        <tbody>
+          {classCards.map((c) => (
+            <tr>
+              <td class="whitespace-nowrap align-top">
+                <a href={`/classes/${c.clsSlug}/`} class="inline-flex items-center gap-2 font-semibold hover:text-rust">
+                  {classIcon[c.clsSlug] && (
+                    <Image src={classIcon[c.clsSlug]!} alt={`${c.cls} icon`} width={20} height={20} format="webp" class="game-icon w-5 h-5 shrink-0" />
+                  )}
+                  <span>{c.cls}</span>
+                </a>
+              </td>
+              <td class="text-[0.83rem] text-ink-soft align-top">{c.roles.join(", ")}</td>
+              <td class="text-right font-mono align-top">{c.combos.length}</td>
+              <td class="text-right font-mono align-top">{c.changed}/{c.talents}</td>
+              <td class="text-right font-mono text-rust align-top">+{c.newSpells}</td>
+              <td class="text-[0.83rem] text-ink-soft align-top">{c.keyHook}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
   <section class="py-8 border-t border-rule grid gap-8 lg:grid-cols-2">
     <div>
       <h2 class="text-[1.25rem] mb-3">Compare deeper</h2>

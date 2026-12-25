@@ -1,7 +1,10 @@
 ---
 import AdBreak from "../../components/AdBreak.astro";
+import PageBanner from "../../components/PageBanner.astro";
 import Base from "../../layouts/Base.astro";
 import { all, slug, val } from "../../data/db.ts";
+import { Image } from "astro:assets";
+import { classIcon, skyborne, zones, gameIcons } from "../../data/assets.ts";
 
 const build = val(`SELECT value FROM meta WHERE key='build'`);
 
@@ -24,7 +27,7 @@ const priestRacials = all(
   race,
 );
 
-const isSky = classes.length && race.includes("Skyborne");
+const isSky = race.includes("Skyborne");
 
 const FACTIONS: Record<string, string> = {
   Human: "Alliance", Dwarf: "Alliance", "Night Elf": "Alliance", Gnome: "Alliance",
@@ -32,59 +35,206 @@ const FACTIONS: Record<string, string> = {
   Orc: "Horde", Undead: "Horde", Tauren: "Horde", Troll: "Horde",
   "Windshaper Skyborne": "Horde",
 };
-const faction = FACTIONS[race] ?? null;
+const faction = FACTIONS[race] ?? "Azeroth";
 const sibling = isSky ? (race.includes("High Order") ? "Windshaper Skyborne" : "High Order Skyborne") : null;
 
-const BLURB: Record<string, string> = {
-  Human: "Alliance staple with 7 playable classes (adding Hunter in Forever), +1% all crit, +10% Spirit and Will to Survive.",
-  Dwarf: "Alliance vanguard with 7 classes (adding Shaman in Forever), Stoneform physical reduction, and Artisan's Precision (+1% hit).",
-  "Night Elf": "Shadowmeld, 2% dodge, Elune's Light and a slot in Forever's four-race Druid club.",
-  Gnome: "Escape Artist, +5% Intellect, Eureka! and a new Gnome Priest option in Forever.",
-  Orc: "Horde powerhouse with 6 classes (adding Mage in Forever), Blood Fury (+10% AP & Spell Power), Hardiness and Shatter Curse.",
-  Undead: "Will of the Forsaken, Health + Mana Cannibalize, Touch of the Grave, and Forever's headline Undead Paladin.",
-  Tauren: "War Stomp, +5% total Health, 60% out-of-combat Plainsrunning, and Horde Druid/Shaman access.",
-  Troll: "15-second Berserking, Rapid Regeneration, and Forever's newly unlocked Troll Warlock.",
-  "High Order Skyborne": "Alliance branch of Forever's new Skyborne race: Walk on Air, Read Leyline, +2% haste and Galestrider mounts.",
-  "Windshaper Skyborne": "Horde branch of Forever's new Skyborne race: Walk on Air, Skysight, +2% haste and Shaman/Druid access.",
+const RACE_GUIDE: Record<string, {
+  blurb: string;
+  pve: string;
+  pvp: string;
+  vsClassic: string;
+  topPicks: { cls: string; reason: string }[];
+  art: keyof typeof zones | "skyborne";
+}> = {
+  Human: {
+    blurb: "Alliance staple with 7 playable classes (adding Hunter in Forever), +1% universal critical strike via Ruthless, +10% Spirit and the Will to Survive stun break.",
+    pve: "Ruthless (+1% crit to every spell and attack) makes Human a clean universal DPS and healer pick without forcing you into swords or maces like Classic Era did. The Human Spirit (+10% Spirit) directly lifts mana regeneration for Priests, Paladins and Mages.",
+    pvp: "Will to Survive (instant Stun removal on a 3-minute cooldown) frees up a PvP trinket slot or covers kidney/hammer stunlocks, while Perception wins stealth openers against enemy Rogues and Feral Druids.",
+    vsClassic: "Classic's Sword/Mace weapon skill passives are replaced by Ruthless (+1% all crit), Will to Survive joins the kit, and Hunter becomes a legal Human class for the first time.",
+    topPicks: [
+      { cls: "Warrior", reason: "+1% all crit scales cleanly with every weapon type, and Will to Survive answers PvP stun chains." },
+      { cls: "Paladin", reason: "+10% Spirit helps Holy mana sustain while +1% crit works for Holy, Protection and Retribution." },
+      { cls: "Hunter", reason: "Brand-new Forever combination pairing Ruthless crit with Human PvP utility." },
+    ],
+    art: "ashenvale",
+  },
+  Dwarf: {
+    blurb: "Alliance vanguard with 7 playable classes (adding Shaman in Forever), Artisan's Precision (+1% universal hit), Stoneform defensive cleanse and Big Game Hunter (+5% beast damage).",
+    pve: "Artisan's Precision (+1% hit chance with both spells and attacks) is one of the highest-value raid stats in the game across every DPS spec. Stoneform's Bleed/Poison/Disease immunity saves tanks and healers on nasty dungeon and raid debuffs.",
+    pvp: "Stoneform completely blanks Rogue bleeds/poisons and Hunter stings, making Dwarf Priests, Paladins, Shamans and Warriors notoriously hard to lock down in battlegrounds.",
+    vsClassic: "Gun Specialization is gone, replaced by Artisan's Precision (+1% universal hit) and Big Game Hunter (+5% damage vs Beasts). Most importantly, Dwarf unlocks Shaman on Alliance.",
+    topPicks: [
+      { cls: "Shaman", reason: "Alliance's exclusive Shaman race — +1% spell/melee hit and Stoneform shine in raids and PvP." },
+      { cls: "Priest", reason: "Dwarf Priest retains Fear Ward / Desperate Prayer racial spells alongside Stoneform survivability." },
+      { cls: "Hunter", reason: "+1% hit plus +5% damage to Beasts makes Dwarf Hunter strong from level 1 through endgame." },
+    ],
+    art: "mulgore",
+  },
+  "Night Elf": {
+    blurb: "Agile Alliance race with Shadowmeld, passive 2% dodge, Elune's Light and a coveted slot in Forever's four-race Druid roster.",
+    pve: "Passive 2% dodge adds free physical mitigation for Bear Druid and Warrior tanks, while Shadowmeld lets healers drink safely between dungeon pulls or drop combat to avoid wipes.",
+    pvp: "Shadowmeld enables ambush openers for Hunters, Rogues and Druids, lets you defend battleground flags unseen, and forces opponents to burn cooldowns flushing you out.",
+    vsClassic: "Night Elf keeps its signature Shadowmeld and dodge identity while adding Forever racial polish and sharing Druid access with Tauren and both Skyborne races.",
+    topPicks: [
+      { cls: "Druid", reason: "One of only two Alliance Druid races; 2% dodge boosts Bear tanking and Shadowmeld pairs with Prowl." },
+      { cls: "Hunter", reason: "Shadowmeld + Aimed Shot / Sniper Shot openers give Night Elf Hunters unmatched open-world control." },
+      { cls: "Rogue", reason: "Extra stealth depth and passive dodge complement Combat and Subtlety builds." },
+    ],
+    art: "darkshore",
+  },
+  Gnome: {
+    blurb: "Resourceful Alliance race featuring Expansive Mind (+5% maximum Mana, Rage or Energy), Escape Artist root/snare break, Engineering perks and Forever's new Gnome Priest.",
+    pve: "Because Expansive Mind now boosts maximum Mana, Rage OR Energy by 5% (not just Intellect), Gnomes are strong for Rogues and Warriors as well as casters. Engineering Specialization trims gadget mishaps.",
+    pvp: "Escape Artist breaks Frost Nova, Entangling Roots and Hamstring on a 2-minute cooldown — massive for melee classes trying to stay on Mages and Hunters.",
+    vsClassic: "Expansive Mind expanded from +5% Intellect to +5% max primary resource (Mana/Rage/Energy), and Gnome unlocked Priest for the first time in Classic-era Azeroth.",
+    topPicks: [
+      { cls: "Mage", reason: "+5% max Mana plus Escape Artist makes Gnome Mage a classic PvE/PvP powerhouse." },
+      { cls: "Warrior", reason: "105 max Rage cap and Escape Artist root break directly fix Warrior's biggest PvP weakness." },
+      { cls: "Priest", reason: "New Forever combination with +5% max Mana and Escape Artist for slipping away from melee." },
+    ],
+    art: "barrens",
+  },
+  Orc: {
+    blurb: "Horde powerhouse with 6 playable classes (adding Mage in Forever), Blood Fury (+10% Attack Power & Spell Power), Hardiness stun resistance and Shatter Curse.",
+    pve: "Blood Fury now scales both Attack Power and Spell Power, giving Orc Warriors, Rogues, Hunters, Warlocks, Shamans and the newly unlocked Orc Mages an on-demand raid burst cooldown.",
+    pvp: "Hardiness stun resistance remains one of the most feared passives in battlegrounds and world PvP, turning stun-dependent openers into coin flips.",
+    vsClassic: "Orc loses Axe-only specialization limits, expands Blood Fury to Spell Power, and gains Orc Mage as one of Forever's 16 new race × class combinations.",
+    topPicks: [
+      { cls: "Warrior", reason: "Blood Fury on-use damage plus Hardiness stun resistance make Orc Warrior elite in raids and PvP." },
+      { cls: "Mage", reason: "Brand-new Forever combo — Blood Fury gives Orc Mages a built-in Spell Power burst cooldown." },
+      { cls: "Warlock", reason: "Pet synergy, Spell Power Blood Fury and stun resistance cover every aspect of Warlock play." },
+    ],
+    art: "barrens",
+  },
+  Undead: {
+    blurb: "Horde icon featuring Will of the Forsaken, Health + Mana Cannibalize, Touch of the Grave shadow drain procs, and Forever's headline Undead Paladin.",
+    pve: "Touch of the Grave triggers bonus Shadow damage and self-healing on spells (30% chance) and melee/Paladin hits (20%), adding steady DPS and sustain. Cannibalize now restores both 7% Health and 7% Mana, cutting dungeon and leveling downtime.",
+    pvp: "Will of the Forsaken breaks Fear, Charm and Sleep on a 2-minute cooldown — still the premier counter to Priests and Warlocks in battlegrounds.",
+    vsClassic: "Cannibalize gained Mana restoration, Touch of the Grave added offensive proc damage + healing, and Undead became Horde's exclusive Paladin race.",
+    topPicks: [
+      { cls: "Paladin", reason: "Horde's only Paladin race — Touch of the Grave procs and Will of the Forsaken fit Ret, Prot and Holy." },
+      { cls: "Priest", reason: "Will of the Forsaken, mana-restoring Cannibalize and Undead Priest racials shine in PvP and soloing." },
+      { cls: "Mage", reason: "Extra Shadow proc damage, Cannibalize recovery and Fear immunity make Undead Mage a community favorite." },
+    ],
+    art: "felwood",
+  },
+  Tauren: {
+    blurb: "Horde stalwart with +5% total Health (Endurance), AoE War Stomp, herb-duplicating Cultivation and 60% out-of-combat Plainsrunning.",
+    pve: "Endurance (+5% total max Health) stacks directly with gear and the Dec 1 Stamina buff (15 HP/Stam above 20), giving Tauren Warriors and Bear Druids the biggest health pools in Azeroth. Cultivation duplicates herbs even without Herbalism skill.",
+    pvp: "War Stomp (2-second AoE stun up to 5 targets) interrupts casts, peels melee off healers and sets up burst combos in every battleground.",
+    vsClassic: "Cultivation became an active herb-duplicating ability usable without Herbalism, and Plainsrunning returned as a ramping up-to-60% travel passive.",
+    topPicks: [
+      { cls: "Warrior", reason: "+5% total Health makes Tauren the highest-EHP raid main tank on Horde." },
+      { cls: "Druid", reason: "Endurance multiplies Bear Form health, and War Stomp sets up instant heals or cyclone/root escapes." },
+      { cls: "Shaman", reason: "War Stomp into Chain Lightning / heal casts plus extra health makes Tauren Shaman durable in PvP." },
+    ],
+    art: "mulgore",
+  },
+  Troll: {
+    blurb: "Horde speedster with 15-second Berserking (+10% haste), in-combat Regeneration, Rapid Regeneration (50% HP channel), Beast Slaying and Forever's new Troll Warlock.",
+    pve: "Berserking gives a clean +10% spellcasting and attack speed window for 15 seconds on a 3-minute cooldown — universally strong for raid DPS and burst healing alike, plus +5% damage to Beasts.",
+    pvp: "Rapid Regeneration heals 50% of max HP over 6 seconds when you break line-of-sight, and passive combat health regeneration keeps you topped off in prolonged skirmishes.",
+    vsClassic: "Berserking became a predictable flat +10% haste buff for 15 seconds, Rapid Regeneration added a huge self-heal cooldown, and Troll unlocked Warlock.",
+    topPicks: [
+      { cls: "Warlock", reason: "New Forever combo — Berserking speeds up shadow/fire casts while Rapid Regeneration fuels Life Tap." },
+      { cls: "Mage", reason: "15-second +10% cast haste aligns cleanly with Arcane/Fire/Frost cooldown windows." },
+      { cls: "Hunter", reason: "+5% Beast Slaying plus Berserking attack speed make Troll Hunter lethal in raids and dungeons." },
+    ],
+    art: "ashenvale",
+  },
+  "High Order Skyborne": {
+    blurb: "Alliance branch of Forever's new Skyborne race: +2% permanent Haste (Wind Blessed), Walk on Air glider, Read Leyline (+50% Health/Mana regen) and +5% Elemental damage.",
+    pve: "Wind Blessed (+2% permanent spell, melee and ranged Haste) is one of the strongest all-round raid passives in WoW Forever, especially in Elemental-heavy encounters (Molten Core, world bosses) where Elemental Insight adds +5% damage.",
+    pvp: "Walk on Air gives a 10-second controllable glide on a 90-second cooldown for cliffs and battleground ledges, while Read Leyline provides a 50% Health/Mana recovery burst between fights.",
+    vsClassic: "Brand-new race introduced in WoW Forever (client race ID 95). Shares Skyborne lore with Horde's Windshaper Skyborne, with Alliance-specific Read Leyline and class roster.",
+    topPicks: [
+      { cls: "Druid", reason: "Alliance's second Druid race — +2% Haste boosts Balance, Feral and Restoration throughput." },
+      { cls: "Mage", reason: "+2% permanent spell haste plus Read Leyline mana recovery smooth out both leveling and raiding." },
+      { cls: "Priest", reason: "Haste + mana regen + unique Skyborne Priest racial spells make High Order Priest an elite healer." },
+    ],
+    art: "skyborne",
+  },
+  "Windshaper Skyborne": {
+    blurb: "Horde branch of Forever's new Skyborne race: +2% permanent Haste (Wind Blessed), Walk on Air glider, Skysight (+15% movement speed) and +5% Elemental damage.",
+    pve: "Permanent +2% melee, ranged and spell Haste scales with every single Horde class Windshaper can roll, and +5% damage versus Elementals pays off heavily in early Level 60 raids.",
+    pvp: "Skysight (+15% movement speed for 15 seconds on a 2-minute cooldown) plus Walk on Air gliding give Windshaper Skyborne standout flag-carrying, kiting and escape mobility.",
+    vsClassic: "Brand-new race introduced in WoW Forever (client race ID 96). Distinct from Alliance's High Order Skyborne with its own Skysight sprint and Horde class roster (incl. Shaman & Druid).",
+    topPicks: [
+      { cls: "Shaman", reason: "+2% Haste, Skysight mobility and Windshaper aesthetics make this a standout Forever Shaman choice." },
+      { cls: "Druid", reason: "Horde's alternative to Tauren Druid — swaps Endurance health for +2% permanent Haste and gliding." },
+      { cls: "Hunter", reason: "Skysight speed boost and +2% ranged haste feel great for kiting and boss DPS." },
+    ],
+    art: "skyborne",
+  },
 };
+
+const info = RACE_GUIDE[race];
+const bannerArt = info?.art === "skyborne" ? skyborne : info ? zones[info.art] : zones.ashenvale;
+
+const faq = [
+  {
+    q: `What classes can ${race} play in WoW Forever?`,
+    a: `${race} (${faction}) can play ${classes.length} classes in WoW Forever: ${classes.map((c) => c.class).join(", ")}.${newClasses.size ? ` Newly added combinations vs Classic Era: ${[...newClasses].join(", ")}.` : ""}`,
+  },
+  {
+    q: `What are ${race}'s racial abilities in WoW Forever?`,
+    a: `${race} has ${racials.length} racial traits: ${racials.map((r) => `${r.name} (${r.is_active ? "active" : "passive"})`).join(", ")}.${priestRacials.length ? ` ${race} Priests also unlock ${priestRacials.map((p) => p.name).join(" and ")}.` : ""}`,
+  },
+  {
+    q: `What is the best class for ${race} in WoW Forever?`,
+    a: info
+      ? `Top ${race} picks are ${info.topPicks.map((p) => p.cls).join(", ")}. ${info.topPicks[0].cls}: ${info.topPicks[0].reason}`
+      : `Every ${race} class page shows full racial synergy and talent trees.`,
+  },
+];
 ---
 <Base
-  title={`${race} in WoW Forever: Racials, ${classes.length} Playable Classes & Changes`}
-  description={`${race} in World of Warcraft: Forever (${faction ?? "Skyborne"}): all 4 racial abilities with exact numbers and ${classes.length} playable classes${newClasses.size ? ` (${newClasses.size} new)` : ""}${priestRacials.length ? ", plus Priest racials" : ""}.`}
+  title={`${race} in WoW Forever: Racials, ${classes.length} Playable Classes & Best Picks`}
+  description={`${race} in WoW Forever (${faction}): all ${racials.length} live racial abilities, PvE & PvP strengths, Classic changes and best classes among ${classes.length} options${newClasses.size ? ` (${newClasses.size} new)` : ""}.`.slice(0, 165)}
   crumbs={[{ href: "/", label: "Home" }, { href: "/races/", label: "Races" }, { label: race }]}
   {build}
+  {faq}
 >
-  <header class="pt-8 pb-6 border-b border-rule">
-    <div class="flex flex-wrap gap-2 mb-3">
-      {faction && <span class="tag">{faction}</span>}
-      {isSky && <span class="tag" style="border-color:var(--color-rust);color:var(--color-rust)">new race in Forever</span>}
-      <span class="tag">{classes.length} playable classes</span>
-      {newClasses.size > 0 && <span class="tag">{newClasses.size} new vs Classic</span>}
+  <PageBanner
+    art={bannerArt}
+    artAlt={`World of Warcraft: Forever backdrop for ${race}`}
+    icon={racials[0]?.icon ? `/icons/talents/${racials[0].icon}.jpg` : gameIcons.racials}
+    iconAlt={`${race} racial emblem`}
+    kicker={`${faction} · Playable Race`}
+    tags={[
+      faction,
+      ...(isSky ? ["New race in Forever"] : []),
+      `${classes.length} playable classes`,
+      ...(newClasses.size > 0 ? [`${newClasses.size} new vs Classic`] : []),
+    ]}
+    title={`${race} racials & classes in WoW Forever`}
+    subtitle={info?.blurb ?? "A playable race in World of Warcraft: Forever."}
+    focal={isSky ? "object-[60%_25%]" : "object-center"}
+  >
+    <div class="mt-5 flex flex-wrap gap-3">
+      <a href="/tools/class-picker/" class="btn-ember !py-2 !px-4 !text-[0.84rem]">Interactive Class &amp; Race Picker →</a>
+      <a href="/racials/" class="btn-ghost-gold !py-2 !px-3.5 !text-[0.84rem]">Compare all 10 races →</a>
     </div>
-    <h1 class="text-[2rem] sm:text-[2.35rem] leading-tight">{race} Racials &amp; Classes in WoW Forever</h1>
-    <p class="mt-3 max-w-[64ch] text-ink-soft leading-relaxed">
-      {BLURB[race] ?? "A playable race in World of Warcraft: Forever."}
-    </p>
-  </header>
+  </PageBanner>
 
   <AdBreak />
 
   {racials.length > 0 && (
     <section class="py-8 border-b border-rule">
       <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
-        <h2 class="text-[1.35rem]">{race} racial abilities</h2>
-        <a href="/racials/" class="text-[0.84rem] text-ink-faint hover:text-rust arrow-link">Compare all 10 races <span class="arrow">→</span></a>
+        <h2 class="text-[1.35rem]">{race} racial abilities (live build {build})</h2>
+        <a href="/racials/" class="text-[0.84rem] text-rust arrow-link font-semibold">Compare all 40 racials <span class="arrow">→</span></a>
       </div>
       <div class="grid gap-4 sm:grid-cols-2">
         {racials.map((r) => (
           <div class="tile p-4 flex gap-3.5 items-start">
             {r.icon && (
-              <img src={`/icons/talents/${r.icon}.jpg`} alt={`${r.name} racial icon`} width="40" height="40" loading="lazy" decoding="async" class="rounded-[6px] border border-rule-hard shrink-0 mt-0.5" />
+              <img src={`/icons/talents/${r.icon}.jpg`} alt={`${r.name} racial icon`} width="40" height="40" loading="lazy" decoding="async" class="game-icon shrink-0 mt-0.5" />
             )}
             <div>
               <div class="flex flex-wrap items-center gap-2">
                 <h3 class="font-serif text-[1.02rem]">{r.name}</h3>
-                <span class={`text-[0.65rem] font-semibold border px-1.5 py-px ${r.is_active ? "border-rust text-rust" : "border-rule-hard text-ink-faint"}`}>
+                <span class={`text-[0.65rem] font-semibold border px-1.5 py-px rounded-[4px] ${r.is_active ? "border-rust text-rust" : "border-rule-hard text-ink-faint"}`}>
                   {r.is_active ? "active" : "passive"}
                 </span>
               </div>
@@ -96,17 +246,17 @@ const BLURB: Record<string, string> = {
 
       {priestRacials.length > 0 && (
         <div class="mt-6">
-          <h3 class="font-serif text-[1.12rem] mb-2">{race} Priest racial spells</h3>
+          <h3 class="font-serif text-[1.12rem] mb-2">{race} Priest-only racial spells</h3>
           <div class="grid gap-4 sm:grid-cols-2">
             {priestRacials.map((cr) => (
               <div class="tile p-4 flex gap-3.5 items-start">
                 {cr.icon && (
-                  <img src={`/icons/talents/${cr.icon}.jpg`} alt={`${cr.name} Priest racial icon`} width="40" height="40" loading="lazy" decoding="async" class="rounded-[6px] border border-ochre shrink-0 mt-0.5" />
+                  <img src={`/icons/talents/${cr.icon}.jpg`} alt={`${cr.name} Priest racial icon`} width="40" height="40" loading="lazy" decoding="async" class="game-icon shrink-0 mt-0.5" />
                 )}
                 <div>
                   <div class="flex flex-wrap items-center gap-2">
                     <h4 class="font-serif text-[1.02rem]">{cr.name}</h4>
-                    <span class="text-[0.65rem] font-semibold border border-ochre text-ochre px-1.5 py-px">Priest only</span>
+                    <span class="tag !text-[0.65rem] !py-0 !px-1.5">Priest only</span>
                   </div>
                   <p class="text-[0.87rem] text-ink-soft leading-snug mt-1">{cr.description}</p>
                 </div>
@@ -118,34 +268,96 @@ const BLURB: Record<string, string> = {
     </section>
   )}
 
+  <!-- 实战定位与 Classic 差异 -->
+  {info && (
+    <section class="py-8 border-b border-rule">
+      <h2 class="text-[1.35rem] mb-4">How {race} performs in WoW Forever</h2>
+      <div class="grid gap-4 md:grid-cols-3">
+        <div class="tile p-5">
+          <h3 class="font-serif text-[1rem] text-rust mb-1.5">PvE &amp; raids</h3>
+          <p class="text-[0.87rem] text-ink-soft leading-relaxed">{info.pve}</p>
+        </div>
+        <div class="tile p-5">
+          <h3 class="font-serif text-[1rem] text-rust mb-1.5">PvP &amp; battlegrounds</h3>
+          <p class="text-[0.87rem] text-ink-soft leading-relaxed">{info.pvp}</p>
+        </div>
+        <div class="tile p-5">
+          <h3 class="font-serif text-[1rem] text-rust mb-1.5">What changed vs Classic</h3>
+          <p class="text-[0.87rem] text-ink-soft leading-relaxed">{info.vsClassic}</p>
+        </div>
+      </div>
+
+      <div class="mt-6">
+        <h3 class="font-serif text-[1.15rem] mb-3">Best classes to pair with {race}</h3>
+        <div class="grid gap-3 md:grid-cols-3">
+          {info.topPicks.map((pick) => (
+            <a href={`/race-class/${slug(race)}-${slug(pick.cls)}/`} class="card p-4 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center gap-2.5 mb-2">
+                  {classIcon[slug(pick.cls)] && (
+                    <Image src={classIcon[slug(pick.cls)]!} alt={`${race} ${pick.cls} icon`} width={28} height={28} format="webp" class="game-icon w-7 h-7 shrink-0" />
+                  )}
+                  <span class="font-serif text-[1.02rem]">{race} {pick.cls}</span>
+                </div>
+                <p class="text-[0.84rem] text-ink-soft leading-relaxed">{pick.reason}</p>
+              </div>
+              <span class="arrow-link mt-3 text-[0.8rem] font-semibold text-rust">Inspect combo <span class="arrow">→</span></span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
   <section class="py-8 grid gap-10 lg:grid-cols-[1.25fr_1fr]">
     <div>
       <h2 class="text-[1.3rem] mb-3">All {classes.length} playable {race} classes</h2>
-      <table class="data">
-        <thead><tr><th>Combination</th><th>Status</th><th class="text-right">Races sharing class</th><th></th></tr></thead>
-        <tbody>
-          {
-            classes.map((c) => {
-              const shared = val(`SELECT COUNT(*) FROM race_class WHERE class = ?`, c.class);
-              const isNew = newClasses.has(c.class);
-              return (
-                <tr>
-                  <td><a href={`/race-class/${slug(race)}-${slug(c.class)}/`} class="hover:text-rust font-medium">{race} {c.class}</a></td>
-                  <td>
-                    {isNew
-                      ? <span class="text-[0.66rem] font-semibold border border-rust text-rust px-1.5 py-px">new in Forever</span>
-                      : <span class="text-[0.78rem] text-ink-faint">Classic</span>}
-                  </td>
-                  <td class="text-right font-mono text-ink-faint">{shared}</td>
-                  <td class="text-right text-[0.82rem] text-ink-faint">
-                    <a href={`/classes/${slug(c.class)}/`} class="hover:text-rust arrow-link">calculator <span class="arrow">→</span></a>
-                  </td>
-                </tr>
-              );
-            })
-          }
-        </tbody>
-      </table>
+      <div tabindex="0" role="region" aria-label={`Playable classes for ${race}`} class="overflow-x-auto">
+        <table class="data">
+          <thead><tr><th>Combination</th><th>Status</th><th class="text-right">Races sharing class</th><th></th></tr></thead>
+          <tbody>
+            {
+              classes.map((c) => {
+                const shared = val(`SELECT COUNT(*) FROM race_class WHERE class = ?`, c.class);
+                const isNew = newClasses.has(c.class);
+                return (
+                  <tr>
+                    <td>
+                      <a href={`/race-class/${slug(race)}-${slug(c.class)}/`} class="inline-flex items-center gap-2 hover:text-rust font-semibold">
+                        {classIcon[slug(c.class)] && (
+                          <Image src={classIcon[slug(c.class)]!} alt={`${c.class} icon`} width={20} height={20} format="webp" class="game-icon w-5 h-5 shrink-0" />
+                        )}
+                        <span>{race} {c.class}</span>
+                      </a>
+                    </td>
+                    <td>
+                      {isNew
+                        ? <span class="tag !text-[0.68rem] !py-0 !px-1.5">new in Forever</span>
+                        : <span class="text-[0.78rem] text-ink-faint">Classic</span>}
+                    </td>
+                    <td class="text-right font-mono text-ink-faint">{shared}</td>
+                    <td class="text-right text-[0.82rem] text-ink-faint">
+                      <a href={`/classes/${slug(c.class)}/`} class="hover:text-rust arrow-link">calculator <span class="arrow">→</span></a>
+                    </td>
+                  </tr>
+                );
+              })
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="mt-8 pt-6 border-t border-rule">
+        <h2 class="text-[1.25rem] mb-3">Questions people ask</h2>
+        <div class="space-y-4">
+          {faq.map((f) => (
+            <div>
+              <h3 class="font-serif text-[0.98rem]">{f.q}</h3>
+              <p class="text-[0.88rem] text-ink-soft leading-relaxed mt-1">{f.a}</p>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
 
     <aside class="space-y-4">
@@ -153,9 +365,9 @@ const BLURB: Record<string, string> = {
         isSky && sibling && (
           <div class="tile p-4">
             <h2 class="font-serif text-[1.05rem] mb-2">The other Skyborne faction</h2>
-            <p class="text-[0.85rem] text-ink-soft">
-              The client also ships <a href={`/races/${slug(sibling)}/`} class="hover:text-rust underline decoration-rule-hard underline-offset-2">{sibling}</a>
-              as a separate playable race with its own active racial and class spread. See the{" "}
+            <p class="text-[0.85rem] text-ink-soft leading-relaxed">
+              The client also ships <a href={`/races/${slug(sibling)}/`} class="hover:text-rust underline decoration-rule-hard underline-offset-2">{sibling}</a>{" "}
+              as a separate playable race with its own active racial and class spread. Read the{" "}
               <a href="/guides/skyborne/" class="hover:text-rust underline decoration-rule-hard underline-offset-2">Skyborne guide</a>.
             </p>
           </div>

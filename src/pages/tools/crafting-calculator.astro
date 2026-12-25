@@ -17,15 +17,91 @@ const profCounts = all(`
 const totalRecipes = profCounts.reduce((s, p) => s + Number(p.n), 0);
 const totalReagents = val(`SELECT COUNT(*) FROM reagent_name`);
 
-// Pick 6 useful popular recipes present in client DB as instant examples
+// Pick 8 popular recipes present in client DB as instant quick-add buttons
 const featured = all(`
   SELECT r.spell_id, r.profession, r.spell_name, CAST(r.trivial_at AS INTEGER) AS tier
   FROM recipe r
-  WHERE r.spell_name IN ('Major Mana Potion', 'Sharpening Wheel', 'Camp Tent', 'Mana Well', 'Arcanite Bar', 'Mooncloth', 'Heavy Runecloth Bandage', 'Dense Dynamite')
+  WHERE r.spell_name IN ('Major Mana Potion', 'Sharpening Wheel', 'Camp Tent', 'Mana Well', 'Cerulean Dye', 'Sulfuric Acid', 'Heavy Runecloth Bandage', 'Dense Dynamite')
   GROUP BY r.spell_name
   ORDER BY r.profession, r.spell_name
   LIMIT 8
 `);
+
+// High-demand Forever crafting reference table (queried directly from client DB)
+const HIGH_DEMAND_NAMES = [
+  "Cerulean Dye", "Sulfuric Acid", "Sharpening Wheel", "Mana Well", "Camp Tent",
+  "Faction Banner", "Incense Candle", "Lodestone", "Camp Chair", "Reagent Bot",
+  "Major Mana Potion", "Elixir of the Mongoose", "Greater Arcane Elixir",
+  "Flask of the Titans", "Heavy Runecloth Bandage", "Goblin Sapper Charge",
+];
+const highDemand = all(`
+  SELECT r.spell_id, r.profession, r.spell_name, CAST(r.trivial_at AS INTEGER) AS tier,
+         (SELECT group_concat(x, ' · ') FROM (
+            SELECT i.name || ' ×' || SUM(rr.count) AS x
+            FROM recipe_reagent rr
+            JOIN reagent_name i ON CAST(i.id AS INTEGER) = rr.reagent_id
+            WHERE rr.spell_id = r.spell_id
+            GROUP BY rr.reagent_id
+            ORDER BY MIN(rr.slot)
+         )) AS mats
+  FROM recipe r
+  WHERE r.spell_name IN (${HIGH_DEMAND_NAMES.map(() => "?").join(",")})
+  GROUP BY r.spell_name
+  ORDER BY r.profession, r.spell_name
+`, ...HIGH_DEMAND_NAMES);
+
+const idByName = new Map(highDemand.map((r) => [r.spell_name, r.spell_id]));
+const KITS = [
+  {
+    id: "camp",
+    label: "5-Slot Camp Kit",
+    items: [
+      [idByName.get("Sharpening Wheel"), 1],
+      [idByName.get("Mana Well"), 1],
+      [idByName.get("Camp Chair"), 1],
+      [idByName.get("Incense Candle"), 1],
+      [idByName.get("Faction Banner"), 1],
+    ].filter(([id]) => Boolean(id)),
+  },
+  {
+    id: "raid",
+    label: "Raid Prep Bundle",
+    items: [
+      [idByName.get("Major Mana Potion"), 5],
+      [idByName.get("Elixir of the Mongoose"), 2],
+      [idByName.get("Greater Arcane Elixir"), 2],
+      [idByName.get("Heavy Runecloth Bandage"), 10],
+    ].filter(([id]) => Boolean(id)),
+  },
+  {
+    id: "cross",
+    label: "Forever Cross-Prof Mats",
+    items: [
+      [idByName.get("Cerulean Dye"), 5],
+      [idByName.get("Sulfuric Acid"), 5],
+      [idByName.get("Camp Tent"), 1],
+    ].filter(([id]) => Boolean(id)),
+  },
+];
+
+const WHY_DEMAND: Record<string, string> = {
+  "Cerulean Dye": "Cross-profession Forever reagent crafted by Alchemists and required by Tailors and other crafters.",
+  "Sulfuric Acid": "Cross-profession Alchemy reagent used in higher-tier Forever crafting recipes.",
+  "Sharpening Wheel": "Tier 1 Blacksmithing camp object granting a party Strength buff.",
+  "Mana Well": "Tier 1 Alchemy camp object granting Mana regeneration at any campfire.",
+  "Camp Tent": "Tier 1 Leatherworking camp object that generates 1 bar of Rested XP for everyone resting nearby.",
+  "Faction Banner": "Tier 1 Tailoring camp object granting a party Spirit buff.",
+  "Incense Candle": "Tier 1 Herbalism camp object granting a party Intellect buff.",
+  "Lodestone": "Tier 1 Mining camp object granting a party Melee Attack Power buff.",
+  "Camp Chair": "Tier 1 Skinning camp object granting +2% Critical Strike to the party.",
+  "Reagent Bot": "Tier 1 Engineering camp object letting dungeon/raid groups buy reagents in the field.",
+  "Major Mana Potion": "Core Level 60 healer and caster raid consumable.",
+  "Elixir of the Mongoose": "Premier Agility & Crit raid elixir for Rogues, Hunters, Warriors and Feral Druids.",
+  "Greater Arcane Elixir": "Staple Spell Power raid consumable for Mages, Warlocks and Balance Druids.",
+  "Flask of the Titans": "Endgame raid tank survivability flask (pairs with Forever's Alchemy Mixology passive).",
+  "Heavy Runecloth Bandage": "Buffed +25% in the Dec 1 hotfix — cheap zero-mana recovery between pulls.",
+  "Goblin Sapper Charge": "High-impact AoE burst consumable for dungeon speed clears, raids and PvP.",
+};
 
 const faq = [
   {
@@ -61,21 +137,29 @@ const faq = [
   />
 
   <section class="py-8" id="crafting-app" data-craft-app>
-    <!-- Featured quick-load chips -->
-    {featured.length > 0 && (
-      <div class="flex flex-wrap items-center gap-2 mb-5">
-        <span class="text-[0.78rem] font-semibold text-ink-faint">Quick add:</span>
-        {featured.map((f) => (
-          <button
-            type="button"
-            class="cc-chip"
-            data-quick-id={f.spell_id}
-          >
-            + {f.spell_name} <span class="opacity-65">({f.profession})</span>
-          </button>
-        ))}
-      </div>
-    )}
+    <!-- Featured quick-load chips & preset kits -->
+    <div class="flex flex-wrap items-center gap-2 mb-5">
+      <span class="text-[0.78rem] font-semibold text-rust">Load bundle:</span>
+      {KITS.map((k) => (
+        <button
+          type="button"
+          class="cc-chip !border-rust/60 !text-ember-lite"
+          data-load-kit={JSON.stringify(k.items)}
+        >
+          ★ {k.label}
+        </button>
+      ))}
+      <span class="text-[0.78rem] font-semibold text-ink-faint ml-2">Quick add:</span>
+      {featured.map((f) => (
+        <button
+          type="button"
+          class="cc-chip"
+          data-quick-id={f.spell_id}
+        >
+          + {f.spell_name} <span class="opacity-65">({f.profession})</span>
+        </button>
+      ))}
+    </div>
 
     <div class="grid gap-6 lg:grid-cols-[1.1fr_1fr] items-start">
       <!-- Left: Search & Pick Recipes -->
@@ -182,6 +266,43 @@ const faq = [
   </section>
 
   <AdBreak />
+
+  <!-- High-demand Forever recipes & cross-profession economy cheat sheet -->
+  <section class="py-8 border-t border-rule">
+    <h2 class="text-[1.35rem] mb-2">High-demand WoW Forever crafts &amp; cross-profession reagents</h2>
+    <p class="text-[0.9rem] text-ink-soft mb-4 max-w-[70ch]">
+      Unlike Classic Era, WoW Forever ties professions together through campfire buffs and cross-profession reagents
+      (such as Alchemy's <strong>Cerulean Dye</strong> and <strong>Sulfuric Acid</strong>). Click any craft below to queue its exact build {build} reagents straight into the calculator above.
+    </p>
+    <div tabindex="0" role="region" aria-label="High-demand WoW Forever crafts" class="overflow-x-auto">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>Craft</th>
+            <th>Profession</th>
+            <th>Exact client reagents</th>
+            <th>Why players buy or craft it</th>
+            <th class="text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {highDemand.map((r) => (
+            <tr>
+              <td class="font-semibold align-top whitespace-nowrap">{r.spell_name}</td>
+              <td class="align-top whitespace-nowrap">
+                <a href={`/professions/${slug(r.profession)}/`} class="text-ink-soft hover:text-rust">{r.profession}</a>
+              </td>
+              <td class="text-[0.83rem] text-ink-soft align-top">{r.mats}</td>
+              <td class="text-[0.83rem] text-ink-soft align-top">{WHY_DEMAND[r.spell_name] ?? "Live client recipe."}</td>
+              <td class="text-right align-top">
+                <a href="#crafting-app" class="cc-add-btn inline-block" data-table-add={r.spell_id}>+ Queue</a>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
 
   <section class="py-8 border-t border-rule grid gap-8 lg:grid-cols-2">
     <div>
@@ -389,6 +510,18 @@ const faq = [
     }
 
     root.addEventListener("click", (e) => {
+      const kitBtn = e.target.closest("[data-load-kit]");
+      if (kitBtn && DB) {
+        try {
+          const items = JSON.parse(kitBtn.dataset.loadKit);
+          queue.length = 0;
+          for (const [id, qty] of items) {
+            if (byId.has(id)) queue.push({ id, qty });
+          }
+          renderQueue();
+        } catch {}
+        return;
+      }
       const addBtn = e.target.closest("[data-add-id]");
       if (addBtn) { addRecipe(+addBtn.dataset.addId, 1); return; }
       const qk = e.target.closest("[data-quick-id]");
@@ -449,6 +582,13 @@ const faq = [
         btn.textContent = "Copied!";
         setTimeout(() => (btn.textContent = "Copy shopping list"), 1800);
       } catch {}
+    });
+
+    document.addEventListener("click", (e) => {
+      const tblAdd = e.target.closest("[data-table-add]");
+      if (tblAdd && DB) {
+        addRecipe(+tblAdd.dataset.tableAdd, 1);
+      }
     });
 
     fetch("/data/crafting-recipes.json")

@@ -5,7 +5,8 @@ import TalentCalculator from "../../components/TalentCalculator.astro";
 import Base from "../../layouts/Base.astro";
 import { all, slug, val } from "../../data/db.ts";
 import { Image } from "astro:assets";
-import { classIcon, feature } from "../../data/assets.ts";
+import { classIcon, specFor, feature, professionIcon } from "../../data/assets.ts";
+import { extractHotfixEntries } from "../../data/hotfix-extract.ts";
 
 const build = val(`SELECT value FROM meta WHERE key='build'`);
 
@@ -19,55 +20,204 @@ const { cls } = Astro.props;
 const allClasses = all(`SELECT DISTINCT class FROM race_class ORDER BY class`).map((c) => c.class);
 const races = all(`SELECT race, is_skyborne FROM race_class WHERE class = ? ORDER BY race`, cls);
 const newRaceSet = new Set(all(`SELECT race FROM race_class_new WHERE class = ?`, cls).map((r) => r.race));
-const talents = all(
-  `SELECT tab, tier, col, spell_name FROM talent_full WHERE class = ? ORDER BY tab, tier, col`,
-  cls,
-);
-const trees = [...new Set(talents.map((t) => t.tab).filter(Boolean))];
-const changed = val(`SELECT COUNT(*) FROM talent_node WHERE class = ? AND status IN ('new','changed')`, cls);
-const spellRanks = val(`SELECT COUNT(*) FROM spellbook WHERE class = ?`, cls);
-const newSpellsCount = val(
-  `SELECT COUNT(DISTINCT name) FROM spellbook s WHERE s.class = ? AND NOT EXISTS (SELECT 1 FROM spellbook t WHERE t.class = s.class AND t.name = s.name AND t.classic_status <> 'new')`,
-  cls,
-);
-const recipeCount = val(`SELECT COUNT(*) FROM recipe`);
+const racialsByRace = new Map<string, string[]>();
+for (const r of all(`SELECT race, name FROM racial ORDER BY race, ord`)) {
+  const arr = racialsByRace.get(r.race) ?? [];
+  arr.push(r.name);
+  racialsByRace.set(r.race, arr);
+}
 
-// 拉取该职业最近 3 次官方热修
-const classHotfixes = all(
-  `SELECT date_iso, date_label, bullet_count, tags FROM hotfix WHERE (',' || tags || ',') LIKE ? ORDER BY date_iso DESC LIMIT 3`,
+const talentNodes = all(
+  `SELECT name, spec, spec_order, row, max_ranks, ranks, icon, status
+     FROM talent_node WHERE class = ? ORDER BY spec_order, row, col`,
+  cls,
+);
+const specs = [...new Set(talentNodes.map((t) => t.spec))];
+const specCards = specs.map((spec) => {
+  const list = talentNodes.filter((t) => t.spec === spec);
+  const maxRow = Math.max(...list.map((t) => t.row));
+  const capstones = list.filter((t) => t.row === maxRow);
+  const newOnes = list.filter((t) => t.status === "new").slice(0, 4);
+  const changedCount = list.filter((t) => t.status === "new" || t.status === "changed").length;
+  const maxDesc = (raw: string) => {
+    try { const arr = JSON.parse(raw); return arr.at(-1) || arr[0] || ""; } catch { return ""; }
+  };
+  return {
+    spec,
+    img: specFor(cls, spec),
+    total: list.length,
+    changedCount,
+    capstones: capstones.map((t) => ({ name: t.name, icon: t.icon, status: t.status, desc: maxDesc(t.ranks) })),
+    highlights: newOnes.map((t) => ({ name: t.name, row: t.row, icon: t.icon, desc: maxDesc(t.ranks) })),
+  };
+});
+
+const changed = talentNodes.filter((t) => t.status === "new" || t.status === "changed").length;
+const spellRanks = val(`SELECT COUNT(*) FROM spellbook WHERE class = ?`, cls);
+const newSpells = all(
+  `SELECT s.name, MIN(s.level) AS learn_level, MAX(s.description) AS description
+     FROM spellbook s
+    WHERE s.class = ?
+      AND NOT EXISTS (SELECT 1 FROM spellbook t WHERE t.class = s.class AND t.name = s.name AND t.classic_status <> 'new')
+    GROUP BY s.name
+    ORDER BY learn_level, s.name`,
+  cls,
+);
+
+// 精准提取官方蓝帖中仅属于该职业的热修条款
+const rawClassHotfixes = all(
+  `SELECT date_iso, date_label, html, source_url FROM hotfix WHERE (',' || tags || ',') LIKE ? ORDER BY date_iso DESC`,
   `%,${cls},%`,
 );
+const extractedHotfixes = extractHotfixEntries(rawClassHotfixes, [cls], 4);
 
 const ROLE: Record<string, string> = {
-  Warrior: "Tank or melee DPS. Rage, and not much of it.",
-  Paladin: "Heals, tanks, or swings. Forever gives it to a third race.",
-  Hunter: "Ranged DPS with a pet. The solo-friendly pick.",
-  Rogue: "Melee DPS. Stealth, stuns, and a reworked kit in Forever.",
-  Priest: "Heals or shadow DPS. The healer most groups expect.",
-  Shaman: "Healer or DPS, melee and ranged. Bloodlust on demand.",
-  Mage: "Ranged DPS, portals, and food. Always wanted.",
-  Warlock: "Ranged DPS with pets and dots. Slow, sturdy, relentless.",
-  Druid: "Does everything. Forever's four-race club.",
+  Warrior: "Tank or melee DPS. Rage-driven frontline bruiser with top Level 60 scaling and Victory Rush leveling momentum.",
+  Paladin: "Plate hybrid that tanks, heals or swings a two-hander — now playable on Horde via Undead Paladin.",
+  Hunter: "Ranged DPS with a combat pet. Fastest low-gear solo leveler with expanded race access including Human Hunter.",
+  Rogue: "Stealth melee DPS built around energy burst, interrupts, poisons and reworked Forever talent trees.",
+  Priest: "Premier dungeon and raid healer (Discipline/Holy) plus sturdy Shadow DPS, backed by Penance and 12 racial spells.",
+  Shaman: "Totem powerhouse bringing Bloodlust, Windfury and Riptide — now playable on Alliance via Dwarf Shaman.",
+  Mage: "Ranged caster bringing AoE control, conjured food/water, Ice Lance, Arcane Blast and Teleport: Dalaran at Lv 50.",
+  Warlock: "DoT and demon master with zero-downtime soloing, party summons, Incinerate and new Troll Warlock access.",
+  Druid: "Four-role shapeshifter (Bear tank, Cat DPS, Moonkin caster, Resto healer) with both Skyborne races unlocked.",
 };
+
+const PRACTICAL: Record<string, {
+  profs: { name: string; why: string }[];
+  stats: string;
+  campFocus: string;
+  levelTip: string;
+}> = {
+  Warrior: {
+    profs: [
+      { name: "Mining", why: "+5% total max Health passive scales directly with raid gear and fuels Blacksmithing/Engineering." },
+      { name: "Blacksmithing", why: "Belt buckle bonus slot, Sharpening Wheel (+Strength camp buff) and weapon crafts." },
+      { name: "Engineering", why: "Grenades, target dummies and AoE pull tools that solve Warrior's ranged pull gap in dungeons." },
+      { name: "First Aid", why: "Secondary skill buffed +25% in the Dec 1 hotfix — cuts downtime between solo pulls." },
+    ],
+    stats: "Weapon DPS > Hit cap > Strength / Attack Power > Crit > Stamina (15 HP per Stamina above 20 after Dec 1 hotfix).",
+    campFocus: "Fishbowl (+8% stats), Sharpening Wheel (Strength), Lodestone (Melee AP), Camping Chair (+2% Crit) and First Aid Kit (Stamina).",
+    levelTip: "Chain dungeon quest runs once you reach level 15–18. Tank invites are instant, and Victory Rush at level 20 removes much of Classic's solo bandaging bottleneck.",
+  },
+  Paladin: {
+    profs: [
+      { name: "Mining", why: "+5% max Health passive benefits Protection tanks and Retribution survivability." },
+      { name: "Blacksmithing", why: "Belt buckle slot plus plate/weapon crafts and the Strength Sharpening Wheel camp buff." },
+      { name: "Engineering", why: "Adds a reliable ranged pull (bombs/dynamite) for Protection dungeon tanking." },
+      { name: "Alchemy", why: "Mixology stretches mana/healing elixirs for Holy healing and solo farming." },
+    ],
+    stats: "Holy: Intellect / MP5 / Healing Power. Prot: Stamina / Defense / Spell Power (threat). Ret: Weapon DPS / Strength / Hit / Crit.",
+    campFocus: "Fishbowl (+8% stats), Mana Well (Mana Regen for Prot/Holy), Sharpening Wheel (Strength) and First Aid Kit (Stamina).",
+    levelTip: "Holy Strike (Lv 6) and Seal of Fury (Lv 10) smooth out early levels and dungeon threat immediately. Keep a healing set in your bags to flex into any 5-player dungeon quest run.",
+  },
+  Hunter: {
+    profs: [
+      { name: "Engineering", why: "Crafts scopes, ammo upgrades, guns and Repair/Reagent Bots for long dungeon or farm loops." },
+      { name: "Skinning", why: "Natural match while grinding beasts, plus unlocks the +2% Crit Camping Chair." },
+      { name: "Leatherworking", why: "Crafted mail/leather pieces plus the Camp Tent for party Rested XP." },
+      { name: "Mining", why: "+5% max Health passive and bars for Engineering." },
+    ],
+    stats: "Ranged Weapon DPS > Hit cap > Agility > Attack Power / Crit > Intellect (mana pool for sustained boss fights).",
+    campFocus: "Fishbowl (+8% stats), Camping Chair (+2% Crit), First Aid Kit (Stamina) and Mana Well (Mana Regen).",
+    levelTip: "Keep pet Growl updated at pet trainers and grab Trueshot Aura (Lv 32) and Sniper Shot (Lv 48) as soon as they unlock. Pair Beast Mastery for effortless solo questing.",
+  },
+  Rogue: {
+    profs: [
+      { name: "Engineering", why: "Goblin Sapper Charge, grenades, goggles and PvP gadgets amplify Rogue burst and control." },
+      { name: "Mining", why: "+5% total Health passive plus ore supply for Engineering." },
+      { name: "Herbalism", why: "Supplies Swiftthistle for Thistle Tea and Blind/poison reagents without AH markup." },
+      { name: "First Aid", why: "Secondary skill (+25% bandage buff since Dec 1) pairs naturally with Gouge and Blind." },
+    ],
+    stats: "Main-hand Weapon DPS (slow for Swords/Maces, fast off-hand) > Hit cap > Agility / Attack Power > Crit.",
+    campFocus: "Fishbowl (+8% stats), Camping Chair (+2% Crit), Lodestone (Melee AP) and Sharpening Wheel (Strength).",
+    levelTip: "Don't skip Poised (Lv 18) and Shank (Lv 24) at trainers. Upgrade your main-hand weapon every 5–7 levels via dungeon quest rewards — weapon damage drives almost all of your leveling speed.",
+  },
+  Priest: {
+    profs: [
+      { name: "Tailoring", why: "5-tier Cloth Embroidery cloak enchant (Spell Power or Stamina, stacks with normal enchants) plus bags." },
+      { name: "Enchanting", why: "Turns unneeded dungeon quest rewards into enchanting mats and unlocks armor/all-stat camp objects." },
+      { name: "Alchemy", why: "Mixology boosts mana pots and elixirs for long raid progression." },
+      { name: "Herbalism", why: "Trainable in starter zones and pays for mounts and consumes effortlessly." },
+    ],
+    stats: "Healing: Intellect / Spirit / Healing Power / MP5. Shadow: Spell Power / Spell Hit > Intellect / Stamina.",
+    campFocus: "Fishbowl (+8% stats), Mana Well (Mana Regen), Incense Candle (Intellect) and Faction Banner (Spirit).",
+    levelTip: "Grab a strong wand early and weave Penance (Lv 40) offensively or defensively. Compare your race's two Priest-only spells on the Racials page before locking in your character.",
+  },
+  Shaman: {
+    profs: [
+      { name: "Alchemy", why: "Mixology extends mana/spell elixirs for Elemental/Restoration and crafts cross-profession reagents." },
+      { name: "Herbalism", why: "Feeds Alchemy while Ghost Wolf makes gathering loops noticeably faster." },
+      { name: "Engineering", why: "Strong PvP/dungeon utility plus Repair/Reagent Bots." },
+      { name: "Mining", why: "+5% max Health passive boosts Enhancement and Restoration durability." },
+    ],
+    stats: "Enhancement: Weapon DPS / Strength / Agility / Hit. Elemental: Spell Power / Spell Crit / Intellect. Resto: Healing Power / MP5 / Intellect.",
+    campFocus: "Fishbowl (+8% stats), Mana Well (Mana Regen), Incense Candle (Intellect) and Camping Chair (+2% Crit).",
+    levelTip: "Level 20–22 is a huge QoL breakpoint with Call of the Elements and Totemic Recall letting you drop and refund totems cleanly on every pull. Riptide arrives at level 50.",
+  },
+  Mage: {
+    profs: [
+      { name: "Tailoring", why: "5-tier Cloth Embroidery cloak enchant (Spell Power stacks with normal cloak enchants) and early bags." },
+      { name: "Enchanting", why: "No gathering node needed; disenchant dungeon quest drops and bring Enchanted Loot camp buffs." },
+      { name: "Engineering", why: "Sapper charges and grenades pair cleanly with Frost Nova AoE pulls and PvP burst." },
+      { name: "Herbalism", why: "Fast farming with Blink and city teleports for high-value herbs." },
+    ],
+    stats: "Spell Power / Spell Hit (raids) > Intellect / Spell Crit > Stamina (15 HP/Stam above 20 helps AoE pulls).",
+    campFocus: "Fishbowl (+8% stats), Incense Candle (Intellect), Mana Well (Mana Regen) and Camping Chair (+2% Crit).",
+    levelTip: "Pick up Ice Lance (Lv 28) to pair with Frost Nova/Fingers of Frost Shatter combos, and learn Teleport: Dalaran at Lv 50 (self-only — see the Mage Portals page for faction group portals).",
+  },
+  Warlock: {
+    profs: [
+      { name: "Tailoring", why: "5-tier Cloth Embroidery cloak enchant for Spell Power or Stamina plus Soul/Runecloth bags." },
+      { name: "Enchanting", why: "Converts quest/dungeon greens into gold while leveling with zero downtime." },
+      { name: "Engineering", why: "Extra burst and control in PvP alongside Death Coil and Fear." },
+      { name: "Mining", why: "+5% max Health directly feeds Life Tap and increases your effective mana pool." },
+    ],
+    stats: "Spell Power / Spell Hit > Stamina (doubles as mana via Life Tap, buffed to 15 HP/Stam above 20) > Intellect / Crit.",
+    campFocus: "Fishbowl (+8% stats), First Aid Kit (Stamina), Incense Candle (Intellect) and Mana Well (Mana Regen).",
+    levelTip: "Curse of the Elements unlocks early at Lv 20, Conflagrate at Lv 32 and Incinerate at Lv 50. Stack Stamina and Spell Power while questing so Life Tap + Drain Life keeps you moving non-stop.",
+  },
+  Druid: {
+    profs: [
+      { name: "Herbalism", why: "Travel Form / aquatic mobility plus simultaneous herb & ore tracking makes Druids top gatherers." },
+      { name: "Alchemy", why: "Mixology boosts stat/mana elixirs across all four Druid roles." },
+      { name: "Skinning", why: "Fast beast farming in Cat/Bear form plus the +2% Crit Camping Chair." },
+      { name: "Mining", why: "+5% total max Health multiplies Bear Form's health pool significantly." },
+    ],
+    stats: "Feral: Agility / Strength / Attack Power / Stamina. Balance: Spell Power / Spell Crit / Intellect. Resto: Healing Power / Spirit / MP5.",
+    campFocus: "Fishbowl (+8% stats), Camping Chair (+2% Crit), First Aid Kit (Stamina) and Mana Well (Mana Regen).",
+    levelTip: "Revive unlocks at level 12 in Forever (fixing Classic's out-of-combat resurrection gap!), Lacerate at Lv 34 gives Bear tanks steady threat, and Wild Growth arrives at Lv 50 for Restoration.",
+  },
+};
+
+const guide = PRACTICAL[cls];
 
 const faq = [
   {
     q: `How many talents does ${cls} have in WoW Forever?`,
-    a: `${cls} has ${talents.length} talents across ${trees.join(", ")} in live client build ${build}, with ${changed} new or reworked talents compared to Classic Era. You get 51 talent points by level 60.`,
+    a: `${cls} has ${talentNodes.length} talents across ${specs.join(", ")} in live client build ${build}, with ${changed} new or reworked talents compared to Classic Era. You get 51 talent points by level 60.`,
   },
   {
     q: `Which races can play ${cls} in WoW Forever?`,
     a: `${races.length} of 10 playable races can be a ${cls}: ${races.map((r) => r.race).join(", ")}.${newRaceSet.size ? ` Newly added combinations since Classic: ${[...newRaceSet].join(", ")}.` : ""}`,
   },
   {
-    q: `How many new trainer spells did ${cls} get in WoW Forever?`,
-    a: `The live client spellbook lists ${spellRanks} total ${cls} spell ranks across levels 1–60, including ${newSpellsCount} spells not present in Classic Era.`,
+    q: `What new trainer spells did ${cls} get in WoW Forever?`,
+    a: newSpells.length
+      ? `${cls} trainers teach ${newSpells.length} new spells not in Classic Era: ${newSpells.map((s) => `${s.name} (Lv ${s.learn_level})`).join(", ")} (${spellRanks} total spell ranks 1–60).`
+      : `The live client spellbook lists ${spellRanks} total ${cls} spell ranks across levels 1–60.`,
+  },
+  {
+    q: `What are the best professions for ${cls} in WoW Forever?`,
+    a: guide
+      ? `Top picks for ${cls} are ${guide.profs.slice(0, 3).map((p) => p.name).join(", ")} — ${guide.profs[0].why}`
+      : `Compare passive profession bonuses and camp buffs across all 12 professions on our Professions page.`,
   },
 ];
 ---
 <Base
-  title={`WoW Forever ${cls} talent calculator, races and spells`}
-  description={`Free WoW Forever ${cls} talent calculator with all ${talents.length} live talents, saved builds and hotfixes. Compare all ${races.length} playable ${cls} races and ${spellRanks} trainer spell ranks.`.slice(0, 165)}
+  title={`WoW Forever ${cls} Guide, Talent Calculator, New Spells & Hotfixes`}
+  description={`Complete WoW Forever ${cls} hub: live ${talentNodes.length}-talent calculator, ${specs.join("/")} capstones, ${newSpells.length} new spells, official hotfix notes, best races & professions (build ${build}).`.slice(0, 165)}
   crumbs={[{ href: "/", label: "Home" }, { href: "/classes/", label: "Classes" }, { label: cls }]}
   {build}
   {faq}
@@ -110,9 +260,9 @@ const faq = [
     cropFrame={true}
     icon={classIcon[slug(cls)]}
     iconAlt={`${cls} class icon`}
-    kicker="Class Talent Calculator"
-    tags={[`${races.length} of 10 races`, `${talents.length} talents`, `${changed} new or changed`, `${trees.length} trees`]}
-    title={`${cls} talent calculator & class data`}
+    kicker="Class Guide & Talent Calculator"
+    tags={[`${races.length} of 10 races`, `${talentNodes.length} talents`, `${changed} reworked`, `${newSpells.length} new spells`]}
+    title={`${cls} talent calculator & class guide`}
     subtitle={ROLE[cls] ?? ""}
   >
     <div class="mt-5 flex flex-wrap gap-2.5">
@@ -138,47 +288,170 @@ const faq = [
   <section class="py-8" id="talent-calculator">
     <h2 class="text-[1.4rem] mb-1">{cls} talent calculator</h2>
     <p class="text-[0.9rem] text-ink-soft mb-5 max-w-[68ch]">
-      All {talents.length} {cls} talents in their live spots (build <span class="font-mono">{build}</span>). Load a 31-point capstone starter, save named builds on your device, or copy the link to share.
+      All {talentNodes.length} {cls} talents in their live spots (build <span class="font-mono">{build}</span>). Load a 31-point capstone starter, save named builds on your device, or copy the link to share.
     </p>
     <TalentCalculator {cls} />
   </section>
 
   <AdBreak />
 
+  <!-- 三专精大招与核心新天赋拆解（客户端真数据） -->
+  <section class="py-8 border-t border-rule">
+    <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1">
+      <h2 class="text-[1.45rem]">{cls} specializations: capstones &amp; new Forever talents</h2>
+      <a href={`/classes/${slug(cls)}/talent-changes/`} class="text-[0.85rem] text-rust arrow-link font-semibold">Full Classic vs Forever diff <span class="arrow">→</span></a>
+    </div>
+    <p class="text-[0.9rem] text-ink-soft mb-5 max-w-[68ch]">
+      Key row-7 capstones and brand-new Forever talents pulled straight from build <span class="font-mono">{build}</span> tooltips so you can see what defines each tree at a glance.
+    </p>
+    <div class="grid gap-4 lg:grid-cols-3">
+      {specCards.map((sp) => (
+        <article class="tile p-5 flex flex-col justify-between space-y-4">
+          <div class="space-y-3.5">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-rule">
+              <div class="flex items-center gap-2.5">
+                {sp.img && <Image src={sp.img} alt={`${cls} ${sp.spec} icon`} width={32} height={32} format="webp" class="game-icon w-8 h-8 shrink-0" />}
+                <div>
+                  <h3 class="font-serif text-[1.08rem]">{sp.spec}</h3>
+                  <p class="text-[0.74rem] text-ink-faint">{sp.total} talents · {sp.changedCount} new/changed</p>
+                </div>
+              </div>
+            </div>
+
+            {sp.capstones.map((cap) => (
+              <div class="rounded-[8px] border border-rust/35 bg-paper-edge p-3">
+                <div class="flex items-center gap-2 mb-1">
+                  {cap.icon && <img src={`/icons/talents/${cap.icon}.jpg`} alt={`${cap.name} icon`} width="24" height="24" class="game-icon w-6 h-6 shrink-0" />}
+                  <p class="font-semibold text-[0.88rem] text-ink">{cap.name}</p>
+                  <span class="tag !text-[0.65rem] !py-0 !px-1.5 ml-auto">Capstone</span>
+                </div>
+                <p class="text-[0.8rem] text-ink-soft leading-relaxed">{cap.desc}</p>
+              </div>
+            ))}
+
+            {sp.highlights.length > 0 && (
+              <div>
+                <p class="text-[0.73rem] font-semibold uppercase tracking-wider text-ink-faint mb-2">New in Forever</p>
+                <ul class="space-y-2.5">
+                  {sp.highlights.map((h) => (
+                    <li class="flex items-start gap-2 text-[0.81rem]">
+                      {h.icon && <img src={`/icons/talents/${h.icon}.jpg`} alt={`${h.name} icon`} width="22" height="22" class="game-icon w-5 h-5 shrink-0 mt-0.5" />}
+                      <div>
+                        <p class="font-semibold text-ink">{h.name} <span class="font-mono text-[0.7rem] text-ink-faint">Row {h.row}</span></p>
+                        <p class="text-ink-soft leading-snug mt-0.5">{h.desc}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <!-- 1-60 级新技能里程碑 -->
+  {newSpells.length > 0 && (
+    <section class="py-8 border-t border-rule">
+      <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1">
+        <h2 class="text-[1.4rem]">New {cls} trainer spells while leveling (1–60)</h2>
+        <a href={`/classes/${slug(cls)}/spells/`} class="text-[0.85rem] text-rust arrow-link font-semibold">All {spellRanks} spell ranks <span class="arrow">→</span></a>
+      </div>
+      <p class="text-[0.9rem] text-ink-soft mb-4 max-w-[68ch]">
+        {newSpells.length} brand-new {cls} spells added in WoW Forever, ordered by the first level you can train them.
+      </p>
+      <div tabindex="0" role="region" aria-label={`New ${cls} trainer spells`} class="overflow-x-auto">
+        <table class="data">
+          <thead>
+            <tr>
+              <th class="w-20">Level</th>
+              <th class="w-48">Spell</th>
+              <th>What it does (live client tooltip)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {newSpells.map((sp) => (
+              <tr>
+                <td class="font-mono text-rust font-semibold align-top">Lv {sp.learn_level}</td>
+                <td class="font-semibold align-top">{sp.name}</td>
+                <td class="text-ink-soft text-[0.87rem] leading-relaxed align-top">{sp.description || "See full spellbook table for rank scaling."}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )}
+
+  <!-- 实战搭配：属性优先级、推荐专业、营地 Buff 与练级贴士 -->
+  {guide && (
+    <section class="py-8 border-t border-rule">
+      <h2 class="text-[1.4rem] mb-4">{cls} practical setup: stats, professions &amp; camp buffs</h2>
+      <div class="grid gap-4 lg:grid-cols-2">
+        <div class="tile p-5 space-y-4">
+          <div>
+            <h3 class="font-serif text-[1.02rem] text-rust">Stat priority</h3>
+            <p class="text-[0.88rem] text-ink-soft leading-relaxed mt-1">{guide.stats}</p>
+          </div>
+          <div class="pt-3 border-t border-rule">
+            <h3 class="font-serif text-[1.02rem] text-rust">Leveling &amp; group tip</h3>
+            <p class="text-[0.88rem] text-ink-soft leading-relaxed mt-1">{guide.levelTip}</p>
+          </div>
+          <div class="pt-3 border-t border-rule">
+            <h3 class="font-serif text-[1.02rem] text-rust">Best campsite buffs for {cls}</h3>
+            <p class="text-[0.88rem] text-ink-soft leading-relaxed mt-1">{guide.campFocus}</p>
+            <a href="/tools/camping-planner/" class="inline-block mt-2 text-[0.82rem] font-semibold text-rust arrow-link">
+              Build this campsite in the planner <span class="arrow">→</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="tile p-5">
+          <h3 class="font-serif text-[1.02rem] text-rust mb-3">Recommended professions for {cls}</h3>
+          <ul class="space-y-3">
+            {guide.profs.map((p) => (
+              <li class="flex items-start gap-3">
+                {professionIcon[p.name] && (
+                  <img src={professionIcon[p.name]} alt={`${p.name} icon`} width="28" height="28" class="game-icon w-7 h-7 shrink-0 mt-0.5" />
+                )}
+                <div class="text-[0.86rem]">
+                  <a href={`/professions/${slug(p.name)}/`} class="font-semibold text-ink hover:text-rust">{p.name}</a>
+                  <p class="text-ink-soft leading-snug mt-0.5">{p.why}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- 官方蓝帖热修原文直出 + 可选种族表 -->
   <section class="py-8 grid gap-10 lg:grid-cols-[1.3fr_1fr] border-t border-rule">
     <div class="space-y-8">
-      <div>
-        <h2 class="text-[1.3rem] mb-3">What changed for the {cls}</h2>
-        <p class="text-[0.92rem] text-ink-soft leading-relaxed">
-          {changed} of the {talents.length} talents are new or different from Classic, and {newSpellsCount} trainer spells are brand new in Forever.{" "}
-          <a href={`/classes/${slug(cls)}/talent-changes/`} class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Every change, talent by talent →</a>
-        </p>
-      </div>
-
-      {classHotfixes.length > 0 && (
+      {extractedHotfixes.length > 0 && (
         <div>
           <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
-            <h2 class="text-[1.2rem]">Recent official {cls} hotfixes</h2>
-            <a href={`/hotfixes/#${slug(cls)}`} class="text-[0.84rem] text-rust arrow-link">All {cls} hotfixes <span class="arrow">→</span></a>
+            <h2 class="text-[1.35rem]">Latest official {cls} hotfixes</h2>
+            <a href={`/hotfixes/#${slug(cls)}`} class="text-[0.84rem] text-rust arrow-link font-semibold">All {cls} hotfixes <span class="arrow">→</span></a>
           </div>
-          <div class="space-y-2.5">
-            {classHotfixes.map((h) => (
-              <a href={`/hotfixes/#hotfix-${h.date_iso}`} class="block tile p-4 hover:border-rust transition-colors">
-                <div class="flex flex-wrap items-baseline justify-between gap-2">
-                  <span class="font-serif text-[0.98rem]">{h.date_label}</span>
-                  <span class="font-mono text-[0.75rem] text-ink-faint">{h.bullet_count} live notes</span>
+          <div class="space-y-3">
+            {extractedHotfixes.map((h) => (
+              <article class="tile p-4">
+                <div class="flex items-baseline justify-between gap-2 pb-2 mb-2 border-b border-rule">
+                  <a href={`/hotfixes/#hotfix-${h.date_iso}`} class="font-serif text-[0.98rem] text-ember-lite hover:underline">{h.date_label}</a>
+                  <span class="text-[0.72rem] text-ink-faint">Blizzard blue post</span>
                 </div>
-                <p class="text-[0.82rem] text-ink-soft mt-1">
-                  Touched: {String(h.tags).split(",").join(" · ")}
-                </p>
-              </a>
+                <div class="cls-hf text-[0.85rem] text-ink-soft leading-relaxed" set:html={h.html} />
+              </article>
             ))}
           </div>
         </div>
       )}
 
       <div>
-        <h2 class="text-[1.2rem] mb-3">Questions people ask</h2>
+        <h2 class="text-[1.3rem] mb-3">Questions people ask</h2>
         <div class="space-y-4">
           {faq.map((f) => (
             <div>
@@ -191,17 +464,22 @@ const faq = [
     </div>
 
     <aside>
-      <h2 class="text-[1.15rem] mb-3">Races that can be a {cls}</h2>
+      <h2 class="text-[1.2rem] mb-3">Races that can play {cls} ({races.length}/10)</h2>
       <div tabindex="0" role="region" aria-label={`Playable races for ${cls}`} class="overflow-x-auto">
         <table class="data">
-          <thead><tr><th>Race</th><th class="text-right">Status</th></tr></thead>
+          <thead><tr><th>Race &amp; key racials</th><th class="text-right">Status</th></tr></thead>
           <tbody>
             {
               races.map((r) => (
                 <tr>
-                  <td><a href={`/race-class/${slug(r.race)}-${slug(cls)}/`} class="hover:text-rust font-medium">{r.race} {cls}</a></td>
-                  <td class="text-right">
-                    {newRaceSet.has(r.race) || r.is_skyborne ? <span class="tag">new in Forever</span> : <span class="text-[0.78rem] text-ink-faint">Classic</span>}
+                  <td>
+                    <a href={`/race-class/${slug(r.race)}-${slug(cls)}/`} class="hover:text-rust font-semibold">{r.race} {cls}</a>
+                    <span class="block text-[0.76rem] text-ink-faint mt-0.5">
+                      {(racialsByRace.get(r.race) ?? []).slice(0, 3).join(" · ")}
+                    </span>
+                  </td>
+                  <td class="text-right align-top">
+                    {newRaceSet.has(r.race) || r.is_skyborne ? <span class="tag">new</span> : <span class="text-[0.76rem] text-ink-faint">Classic</span>}
                   </td>
                 </tr>
               ))
@@ -212,20 +490,24 @@ const faq = [
 
       <div class="tile p-4 mt-6 space-y-2 text-[0.85rem] text-ink-soft">
         <p>
-          Leveling a {cls}? Check the{" "}
-          <a href="/tools/xp-calculator/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">XP calculator</a>,
-          plan your{" "}
-          <a href="/tools/camping-planner/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">campsite buffs</a>,
-          or price reagents across {Number(recipeCount).toLocaleString()} recipes in the{" "}
+          Leveling a {cls}? Estimate 1–60 hours in the{" "}
+          <a href="/tools/xp-calculator/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">XP calculator</a>{" "}
+          or price your craftable gear and consumes in the{" "}
           <a href="/tools/crafting-calculator/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">crafting calculator</a>.
         </p>
         <p>
-          Still deciding? Compare roles on the{" "}
-          <a href="/tier-list/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">role matrix</a>{" "}
-          or take the{" "}
-          <a href="/tools/class-picker/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">class picker</a>.
+          Compare {cls} across leveling, dungeons, raids and PvP on the{" "}
+          <a href="/tier-list/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Tier List</a>.
         </p>
       </div>
     </aside>
   </section>
+
+  <style is:global>
+    .cls-hf ul { list-style: square; margin: 0.3rem 0 0.5rem 1.2rem; }
+    .cls-hf ul ul { list-style: circle; margin: 0.2rem 0 0.35rem 1.1rem; }
+    .cls-hf li { margin: 0.25rem 0; }
+    .cls-hf em { color: var(--color-ochre); font-style: normal; }
+    .cls-hf strong { color: var(--color-ink); }
+  </style>
 </Base>

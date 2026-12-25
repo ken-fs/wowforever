@@ -47,8 +47,13 @@
      - 新增 `/dungeons/`（46 个副本/团本与 403 个 Boss，含 13 个 WoW Forever 新增实例标记与实时筛选/搜索，取代 `/tools/` 的 `in progress` 占位块）；
      - 新增 `/tools/camping-planner/`（3/5/10 篝火槽位 + 12 专业营地 Buff 叠加规划 + 客户端材料清单 + 3 套一键预设，并更新 `/guides/camping/` 互链）。
   3. **P2 泛需求高流量入口（2 个新落地页）**：
-     - 新增 `/tools/class-picker/`（4 维度互动职业与种族组合推荐器，精准导流至 56 个 `/race-class/*` 与天赋页）；
+     - 新增 `/tools/class-picker/`（4 维度互动职业与种族组合推荐器 + 九职业核心对比表，导流 56 个 `/race-class/*` 页）；
      - 新增 `/tier-list/`（Leveling / Dungeons / Raids / PvP 四视图无障碍 Tab 面板，结合实测热修日期与天赋重做数，直链职业与热修页）。
+  4. **视觉游戏化重塑 & 薄页实质补厚**：
+     - 全站换装艾泽拉斯暗夜烫金主题（`#100c08` + 铸金 `#dfb05c` + 离线 `Cinzel` 史诗衬线）、全导航暴雪游戏图标、通用原画横幅组件 `PageBanner.astro` 覆盖首页及 100+ 核心页；
+     - 9 个 `/classes/[class]/` 加厚至 1,546–1,818 词（新增 3 专精大招与新天赋卡片、1–60 新技能时间线、实用专业/属性/营地搭配 + 精准提取的官方蓝帖职业热修原文）；
+     - 10 个 `/races/[race]/` 从 192–344 词加厚至 460–617 词（PvE/PvP/Classic 差异、Top 3 推荐组合、FAQ JSON-LD）；
+     - `/dungeons/` 加厚至 3,913 词（每个副本/团本内嵌官方蓝帖热修与进本须知）；`/tools/crafting-calculator/` 加厚至 808 词（3 套一键套装 + 16 条高频刚需制造品速查表）；`/professions/` 与 `/races/` 补全总表与 FAQ。
 - **预期效果**：
   - 5 个新落地页 2 周内被 Google / Bing 收录，开始承接 `crafting calculator`、`dungeons`、`camping`、`tier list`、`which class` 相关词；
   - 站内停留时长与页面浏览深度提升，`/classes/[class]/` 与 `/tools/talent-calculator/` 排名从 p34 推进至前 15。

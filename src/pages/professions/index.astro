@@ -107,9 +107,45 @@ const campCount = all(`
         give a camp its buffs &mdash; and unlike most recipes, they have ongoing demand, because they are
         consumable and share an hourly cooldown.
       </p>
-      <a href="/guides/camping/" class="arrow-link inline-block mt-3 text-[0.9rem] hover:text-rust">
-        What each camp object does<span class="arrow"> →</span>
+      <a href="/tools/camping-planner/" class="arrow-link inline-block mt-3 text-[0.9rem] font-semibold text-rust">
+        Plan camp buffs &amp; materials<span class="arrow"> →</span>
       </a>
+    </div>
+  </section>
+
+  <section class="py-8 border-t border-rule">
+    <h2 class="text-[1.35rem] mb-3">Every profession's Forever passive perk &amp; camp buff</h2>
+    <p class="text-[0.88rem] text-ink-soft mb-4 max-w-[68ch]">
+      Choosing two primary professions matters more in WoW Forever because gathering and crafting skills grant real combat passives and campsite buffs.
+    </p>
+    <div tabindex="0" role="region" aria-label="WoW Forever profession passive bonuses" class="overflow-x-auto">
+      <table class="data">
+        <thead><tr><th>Profession</th><th>Passive / Unique Bonus</th><th>Campfire Contribution</th></tr></thead>
+        <tbody>
+          {[
+            ["Mining", "+5% total maximum Health passive", "Lodestone (Melee Attack Power) & Rock Garden"],
+            ["Tailoring", "5-tier Cloth Embroidery cloak enchant (stacks with normal enchants)", "Faction Banner (Spirit) & Loom"],
+            ["Alchemy", "Mixology (stronger, longer elixirs & flasks) + Cerulean Dye / Sulfuric Acid", "Mana Well (Mana Regen) & Alchemy Laboratory"],
+            ["Blacksmithing", "Belt buckle bonus slot + plate/weapon crafts", "Sharpening Wheel (Strength), Anvil & Master Forge"],
+            ["Engineering", "Bombs, scopes, goggles & utility summons", "Reagent Bot, Repair Bot & Workbench"],
+            ["Leatherworking", "Armor kits & crafted leather/mail gear", "Camp Tent (Rested XP for the whole party)"],
+            ["Enchanting", "Disenchanting + permanent weapon/gear enchants", "Enchanted Loot (Armor, Stats & Resistances)"],
+            ["Herbalism", "Starter-zone training + simultaneous herb & ore tracking", "Incense Candle (Intellect) & Greenhouse"],
+            ["Skinning", "Starter-zone training + beast materials", "Camping Chair (+2% Crit) & Field Guide"],
+            ["Cooking", "Secondary skill (no primary slot) + Feasts", "Campfire anchor (3 / 5 / 10 extra object slots)"],
+            ["Fishing", "Secondary skill (no primary slot)", "Fishbowl (+8% to all stats — strongest camp buff)"],
+            ["First Aid", "Secondary skill (+25% bandage healing since Dec 1 hotfix)", "First Aid Kit (Stamina) & Toxin Study"],
+          ].map(([name, bonus, camp]) => (
+            <tr>
+              <td class="whitespace-nowrap font-semibold">
+                <a href={`/professions/${slug(name)}/`} class="hover:text-rust">{name}</a>
+              </td>
+              <td class="text-[0.85rem] text-ink-soft">{bonus}</td>
+              <td class="text-[0.85rem] text-ink-soft">{camp}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   </section>
 </Base>

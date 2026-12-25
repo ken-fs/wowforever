@@ -4,6 +4,7 @@ import PageBanner from "../components/PageBanner.astro";
 import Base from "../layouts/Base.astro";
 import { all, val } from "../data/db.ts";
 import { feature, gameIcons } from "../data/assets.ts";
+import { extractHotfixEntries } from "../data/hotfix-extract.ts";
 
 const build = val(`SELECT value FROM meta WHERE key='build'`);
 
@@ -67,19 +68,42 @@ const LEVEL_HINT: Record<string, string> = {
   "2856": "Lv 60 Raid (New in Forever)",
 };
 
+const allHotfixes = all(`SELECT date_iso, date_label, html, source_url FROM hotfix ORDER BY date_iso DESC`);
+
+const PRACTICAL_NOTE: Record<string, string> = {
+  "3065": "Alliance's early intro dungeon (levels ~13–17, answer to Ragefire Chasm). Two quests wait right outside the entrance; a third starts from Belden Steelgrill in Dun Morogh. Bring a Lv 17+ tank for the first pull.",
+  "2999": "Entrance sits inside Undercity (left side entering the city). Alliance grabs all 4 quests inside; Horde has 6 quests split across Undercity (Apothecarium & Sylvanas's room), the Brill caravan and inside.",
+  "2998": "New mid-20s Wetlands dungeon added in Forever. Grab dungeon quests before entering — quest XP carries leveling far faster than grinding dungeon trash.",
+  "2959": "Brand-new 9-boss Forever dungeon set in Dalaran. Note for Mages: Teleport: Dalaran unlocks at level 50 as a self-only spell (there is no group Portal: Dalaran).",
+  "2970": "New mid-to-high leveling Forever dungeon with 6 encounters. Bring water-breathing or mobility utility and stack a 5-slot Journeyman camp before pulling.",
+  "3039": "New Forever dungeon with 5 boss encounters added alongside Classic's 40s bracket.",
+  "2994": "New Forever 5-boss instance set on Alcaz Island.",
+  "2974": "New late-leveling 7-boss dungeon added in WoW Forever.",
+  "3001": "New 11-boss endgame Forever dungeon tuned for pre-raid level 60 groups.",
+  "2875": "Expanded 11-boss Karazhan Crypts instance indexed in the live Forever client.",
+  "2981": "Brand-new 13-boss Level 60 raid in WoW Forever. Check recent hotfixes below for live boss tuning and loot improvements.",
+  "3052": "Brand-new 9-boss Level 60 raid in WoW Forever. Received multiple December balance passes including enemy health tuning and encounter fixes.",
+  "2856": "8-boss Scarlet Enclave raid indexed in live client build.",
+};
+
 const instances = rawMaps.map((m) => {
   const numId = Number(m.id);
   const isNew = numId >= 2700;
   const bosses = bossByMap.get(String(m.id)) || [];
   const kindLabel = m.kind === 2 ? "Raid" : "Dungeon";
+  const nameStr = String(m.name);
+  const shortAlias = nameStr.replace(/^The\s+/i, "");
+  const hotfixes = extractHotfixEntries(allHotfixes, [nameStr, shortAlias], 2);
   return {
     id: String(m.id),
-    name: String(m.name),
+    name: nameStr,
     kind: m.kind === 2 ? "raid" : "dungeon",
     kindLabel,
     isNew,
     maxPlayers: m.max_players > 0 ? m.max_players : null,
     bosses,
+    note: PRACTICAL_NOTE[String(m.id)] ?? null,
+    hotfixes,
     hint: LEVEL_HINT[String(m.id)] || (isNew ? (m.kind === 2 ? "New Forever Raid" : "New Forever Instance") : (m.kind === 2 ? "Lv 60 Raid" : "Classic Dungeon")),
   };
 });
@@ -178,6 +202,9 @@ const faq = [
 
             <h2 class="text-[1.22rem] leading-snug">{inst.name}</h2>
             <p class="text-[0.8rem] text-ink-faint mt-0.5">{inst.hint} · Map ID <span class="font-mono">{inst.id}</span></p>
+            {inst.note && (
+              <p class="text-[0.83rem] text-ink-soft leading-relaxed mt-2">{inst.note}</p>
+            )}
 
             <details class="mt-3 pt-3 border-t border-rule" open={inst.isNew && inst.bosses.length <= 13}>
               <summary class="cursor-pointer text-[0.82rem] font-semibold text-ink-soft hover:text-rust">
@@ -187,25 +214,54 @@ const faq = [
                 {inst.bosses.map((b) => <li>{b}</li>)}
               </ol>
             </details>
+
+            {inst.hotfixes.length > 0 && (
+              <details class="mt-2.5 pt-2.5 border-t border-rule">
+                <summary class="cursor-pointer text-[0.8rem] font-semibold text-rust hover:text-ember-lite">
+                  Recent official hotfixes ({inst.hotfixes.length} · latest {inst.hotfixes[0].date_label})
+                </summary>
+                <div class="mt-2 space-y-2.5">
+                  {inst.hotfixes.map((hf) => (
+                    <div class="rounded-[8px] border border-rule bg-paper-edge p-3">
+                      <p class="font-mono text-[0.72rem] text-ember-lite mb-1">{hf.date_label}</p>
+                      <div class="dg-hf text-[0.8rem] text-ink-soft leading-relaxed" set:html={hf.html} />
+                    </div>
+                  ))}
+                </div>
+              </details>
+            )}
           </div>
         </article>
       ))}
     </div>
   </section>
 
-  <section class="py-8 border-t border-rule max-w-[72ch]">
-    <h2 class="text-[1.3rem] mb-4">Questions people ask</h2>
-    <div class="space-y-5">
-      {faq.map((f) => (
-        <div>
-          <h3 class="font-serif text-[1.03rem]">{f.q}</h3>
-          <p class="text-[0.9rem] text-ink-soft leading-relaxed mt-1">{f.a}</p>
-        </div>
-      ))}
+  <section class="py-8 border-t border-rule grid gap-8 lg:grid-cols-2">
+    <div>
+      <h2 class="text-[1.3rem] mb-3">Before your first dungeon or raid run in WoW Forever</h2>
+      <ul class="text-[0.88rem] text-ink-soft leading-relaxed space-y-2.5 list-disc pl-5">
+        <li><strong>Always collect dungeon quests first:</strong> Forever moved leveling XP out of dungeon trash and into dungeon quests — a single full quest run is worth up to two levels. See <a href="/guides/dungeons/" class="underline decoration-rule-hard hover:decoration-rust">Hall of Thanes &amp; Ruins of Lordaeron quest pickups</a>.</li>
+        <li><strong>Drop a 5-slot or 10-slot campfire outside:</strong> Sit for 1 minute to stack Fishbowl (+8% all stats), Camping Chair (+2% Crit) and primary stat buffs before pulling. Plan your group setup in the <a href="/tools/camping-planner/" class="underline decoration-rule-hard hover:decoration-rust">Campsite Buff Planner</a>.</li>
+        <li><strong>Health &amp; consumables scale higher since Dec 1:</strong> Stamina above 20 grants 15 Health per point (up from 10) and bandages/potions/food heal 25% more — stock <a href="/tools/crafting-calculator/" class="underline decoration-rule-hard hover:decoration-rust">Heavy Runecloth Bandages &amp; Mana Potions</a> before endgame runs.</li>
+      </ul>
+    </div>
+    <div>
+      <h2 class="text-[1.3rem] mb-4">Questions people ask</h2>
+      <div class="space-y-4">
+        {faq.map((f) => (
+          <div>
+            <h3 class="font-serif text-[1rem]">{f.q}</h3>
+            <p class="text-[0.88rem] text-ink-soft leading-relaxed mt-1">{f.a}</p>
+          </div>
+        ))}
+      </div>
     </div>
   </section>
 
   <style is:global>
+    .dg-hf ul { list-style: square; margin: 0.25rem 0 0.4rem 1.15rem; }
+    .dg-hf li { margin: 0.2rem 0; }
+    .dg-hf em { color: var(--color-ochre); font-style: normal; }
     .dg-pill {
       border: 1px solid var(--color-rule-hard); background: var(--color-card); color: var(--color-ink-soft);
       border-radius: 999px; padding: 0.32rem 0.78rem; font-size: 0.8rem; font-weight: 600; cursor: pointer;
