@@ -1,0 +1,383 @@
+---
+import AdBreak from "../../components/AdBreak.astro";
+import Base from "../../layouts/Base.astro";
+import { all, slug, val } from "../../data/db.ts";
+import { Image } from "astro:assets";
+import { classIcon } from "../../data/assets.ts";
+
+const build = val(`SELECT value FROM meta WHERE key='build'`);
+
+const combos = all(`SELECT race, class, is_skyborne FROM race_class ORDER BY class, race`);
+const newComboSet = new Set(all(`SELECT race || '|' || class AS k FROM race_class_new`).map((r) => r.k));
+const talentStats = all(`
+  SELECT class, COUNT(*) AS total, SUM(status IN ('new','changed')) AS changed,
+         GROUP_CONCAT(DISTINCT spec) AS specs
+  FROM talent_node GROUP BY class
+`);
+const newSpellStats = all(`
+  SELECT class, COUNT(DISTINCT name) AS n
+  FROM spellbook s
+  WHERE NOT EXISTS (SELECT 1 FROM spellbook t WHERE t.class = s.class AND t.name = s.name AND t.classic_status <> 'new')
+  GROUP BY class
+`);
+
+const ALLIANCE = new Set(["Human", "Dwarf", "Night Elf", "Gnome", "High Order Skyborne"]);
+const HORDE = new Set(["Orc", "Undead", "Tauren", "Troll", "Windshaper Skyborne"]);
+
+const CLASS_META: Record<string, {
+  roles: string[];
+  focus: Record<string, number>;
+  utility: string[];
+  blurb: string;
+  keyHook: string;
+}> = {
+  Warrior: {
+    roles: ["tank", "melee"],
+    focus: { solo: 2, dungeon: 5, raid: 5, pvp: 4 },
+    utility: ["none"],
+    blurb: "Premier physical scaling and primary tank. Slower solo leveling, top-tier in groups with a healer.",
+    keyHook: "Gets Victory Rush and major Protection/Arms talent reworks in Forever.",
+  },
+  Paladin: {
+    roles: ["tank", "healer", "melee", "hybrid"],
+    focus: { solo: 4, dungeon: 5, raid: 5, pvp: 4 },
+    utility: ["buffs"],
+    blurb: "Plate hybrid that can tank, heal or melee DPS with strong blessings and defensive cooldowns.",
+    keyHook: "Now available on Horde via Undead Paladin — one of the biggest changes in Forever.",
+  },
+  Hunter: {
+    roles: ["ranged"],
+    focus: { solo: 5, dungeon: 4, raid: 4, pvp: 5 },
+    utility: ["pet"],
+    blurb: "Fastest, safest solo leveler with a personal tank pet, kiting tools and steady ranged damage.",
+    keyHook: "Expanded race pool (incl. Human Hunter) and reworked Survival/Beast Mastery trees.",
+  },
+  Rogue: {
+    roles: ["melee"],
+    focus: { solo: 4, dungeon: 4, raid: 5, pvp: 5 },
+    utility: ["stealth"],
+    blurb: "High single-target melee burst, stealth skips, interrupts and lockpicking.",
+    keyHook: "Reworked talent trees and poison updates across live hotfixes.",
+  },
+  Priest: {
+    roles: ["healer", "ranged", "hybrid"],
+    focus: { solo: 4, dungeon: 5, raid: 5, pvp: 5 },
+    utility: ["buffs"],
+    blurb: "Gold-standard healer (Discipline/Holy) plus sturdy Shadow DPS with Fortitude and dispel utility.",
+    keyHook: "Gains Penance and 12 race-specific Priest spells across 6 playable races (incl. Gnome Priest).",
+  },
+  Shaman: {
+    roles: ["healer", "melee", "ranged", "hybrid"],
+    focus: { solo: 4, dungeon: 5, raid: 5, pvp: 4 },
+    utility: ["buffs"],
+    blurb: "Totem powerhouse bringing Bloodlust, Windfury, group healing and flexible Elemental/Enhancement specs.",
+    keyHook: "Now playable on Alliance via Dwarf Shaman alongside expanded totems and talent trees.",
+  },
+  Mage: {
+    roles: ["ranged"],
+    focus: { solo: 5, dungeon: 5, raid: 5, pvp: 5 },
+    utility: ["buffs"],
+    blurb: "Top AoE control, free food/water, Arcane Intellect, and city teleports/portals (incl. Teleport: Dalaran at Lv 50).",
+    keyHook: "Adds Ice Lance and major Arcane/Fire/Frost reworks, plus Orc Mage on Horde.",
+  },
+  Warlock: {
+    roles: ["ranged"],
+    focus: { solo: 5, dungeon: 4, raid: 5, pvp: 5 },
+    utility: ["pet", "buffs"],
+    blurb: "Relentless DoT and demon master with zero-downtime leveling, Healthstones, Soulstones and party summons.",
+    keyHook: "Troll Warlock joins Horde, with heavily reworked Affliction, Demonology and Destruction trees.",
+  },
+  Druid: {
+    roles: ["tank", "healer", "melee", "ranged", "hybrid"],
+    focus: { solo: 5, dungeon: 5, raid: 4, pvp: 5 },
+    utility: ["stealth", "buffs"],
+    blurb: "Only four-role shapeshifter: Bear tank, Cat stealth DPS, Moonkin caster or Restoration healer.",
+    keyHook: "Both Skyborne races can roll Druid, and Balance received major Starlight Wrath / Moon and Stars updates.",
+  },
+};
+
+const classCards = Object.entries(CLASS_META).map(([cls, meta]) => {
+  const ts = talentStats.find((x) => x.class === cls);
+  const ns = newSpellStats.find((x) => x.class === cls);
+  const clsCombos = combos
+    .filter((c) => c.class === cls)
+    .map((c) => ({
+      race: c.race,
+      slug: `${slug(c.race)}-${slug(cls)}`,
+      faction: ALLIANCE.has(c.race) ? "alliance" : HORDE.has(c.race) ? "horde" : "any",
+      skyborne: Boolean(c.is_skyborne),
+      isNew: newComboSet.has(`${c.race}|${cls}`) || Boolean(c.is_skyborne),
+    }));
+  return {
+    cls,
+    clsSlug: slug(cls),
+    specs: ts?.specs ? String(ts.specs).split(",") : [],
+    talents: Number(ts?.total || 0),
+    changed: Number(ts?.changed || 0),
+    newSpells: Number(ns?.n || 0),
+    combos: clsCombos,
+    ...meta,
+  };
+});
+
+const faq = [
+  {
+    q: "Which WoW Forever class is best for solo leveling?",
+    a: "Hunter, Warlock, Mage and Druid are the smoothest solo levelers thanks to pets, self-sustain, AoE control and travel speed. Every class benefits heavily from running dungeon quests in Forever.",
+  },
+  {
+    q: "Which new race and class combinations were added in WoW Forever?",
+    a: "WoW Forever adds 16 new combinations over Classic Era, including Undead Paladin, Dwarf Shaman, Gnome Priest, Human Hunter, Orc Mage, Troll Warlock, plus High Order Skyborne and Windshaper Skyborne.",
+  },
+  {
+    q: "Can both factions play Paladin and Shaman in WoW Forever?",
+    a: "Yes. Undead can play Paladin on Horde, and Dwarf can play Shaman on Alliance, giving both factions access to every class.",
+  },
+];
+---
+<Base
+  title="Which WoW Forever Class Should I Play? Interactive Class & Race Picker"
+  description={`Answer four quick questions to match your playstyle to the best WoW Forever class and race combination across all 9 classes and 56 live client combos (build ${build}).`.slice(0, 165)}
+  crumbs={[{ href: "/", label: "Home" }, { href: "/tools/", label: "Tools" }, { label: "Class & race picker" }]}
+  {build}
+  {faq}
+>
+  <header class="pt-8 pb-6 border-b border-rule">
+    <div class="flex flex-wrap gap-2 mb-3">
+      <span class="tag">9 classes</span>
+      <span class="tag">56 race × class combos</span>
+      <span class="tag">16 new in Forever</span>
+    </div>
+    <h1 class="text-[2rem] sm:text-[2.4rem] leading-tight max-w-[26ch]">Which WoW Forever class should you play?</h1>
+    <p class="mt-3 max-w-[68ch] text-ink-soft leading-relaxed">
+      Toggle what you care about below and watch the top classes and legal race combinations update instantly using live build{" "}
+      <span class="font-mono">{build}</span> data.
+    </p>
+  </header>
+
+  <section class="py-8" data-picker-app>
+    <div class="grid gap-6 lg:grid-cols-[1fr_1.35fr] items-start">
+      <!-- Left: 4 preference pickers -->
+      <div class="tile p-5 space-y-5">
+        <div>
+          <p class="text-[0.8rem] font-semibold text-ink-faint mb-2">1. What role do you want to play?</p>
+          <div class="flex flex-wrap gap-1.5" role="group" aria-label="Role preference">
+            {[
+              ["any", "Any role"],
+              ["tank", "Tank"],
+              ["healer", "Healer"],
+              ["melee", "Melee DPS"],
+              ["ranged", "Ranged DPS"],
+              ["hybrid", "Multi-role Hybrid"],
+            ].map(([val, label]) => (
+              <button type="button" class:list={["pk-pill", val === "any" && "pk-on"]} data-pk-group="role" data-pk-val={val} aria-pressed={val === "any" ? "true" : "false"}>{label}</button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <p class="text-[0.8rem] font-semibold text-ink-faint mb-2">2. Where will you spend most of your time?</p>
+          <div class="flex flex-wrap gap-1.5" role="group" aria-label="Content focus">
+            {[
+              ["solo", "Solo leveling 1–60"],
+              ["dungeon", "5-player dungeons"],
+              ["raid", "Level 60 raids"],
+              ["pvp", "PvP & battlegrounds"],
+            ].map(([val, label]) => (
+              <button type="button" class:list={["pk-pill", val === "solo" && "pk-on"]} data-pk-group="focus" data-pk-val={val} aria-pressed={val === "solo" ? "true" : "false"}>{label}</button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <p class="text-[0.8rem] font-semibold text-ink-faint mb-2">3. Faction or race preference</p>
+          <div class="flex flex-wrap gap-1.5" role="group" aria-label="Faction preference">
+            {[
+              ["any", "Either faction"],
+              ["alliance", "Alliance"],
+              ["horde", "Horde"],
+              ["skyborne", "Skyborne (new races)"],
+            ].map(([val, label]) => (
+              <button type="button" class:list={["pk-pill", val === "any" && "pk-on"]} data-pk-group="faction" data-pk-val={val} aria-pressed={val === "any" ? "true" : "false"}>{label}</button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <p class="text-[0.8rem] font-semibold text-ink-faint mb-2">4. Extras you enjoy</p>
+          <div class="flex flex-wrap gap-1.5" role="group" aria-label="Utility preference">
+            {[
+              ["any", "No preference"],
+              ["pet", "Combat pet"],
+              ["stealth", "Stealth"],
+              ["buffs", "Group buffs / portals / summons"],
+            ].map(([val, label]) => (
+              <button type="button" class:list={["pk-pill", val === "any" && "pk-on"]} data-pk-group="utility" data-pk-val={val} aria-pressed={val === "any" ? "true" : "false"}>{label}</button>
+            ))}
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2.5 pt-3 border-t border-rule text-[0.84rem] text-ink-soft cursor-pointer">
+          <input type="checkbox" class="accent-rust w-4 h-4" data-pk-new-only />
+          <span>Highlight only <strong>new Forever race × class combos</strong> (16 combos)</span>
+        </label>
+      </div>
+
+      <!-- Right: Live Ranked Recommendations -->
+      <div class="space-y-4" data-pk-output aria-live="polite">
+        {classCards.slice(0, 3).map((c, idx) => (
+          <article class="tile p-5">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                {classIcon[c.clsSlug] && (
+                  <Image src={classIcon[c.clsSlug]!} alt={`${c.cls} icon`} width={36} height={36} format="webp" class="rounded-[6px]" />
+                )}
+                <div>
+                  <span class="tag">#{idx + 1} Pick</span>
+                  <h2 class="text-[1.25rem] mt-1">{c.cls}</h2>
+                </div>
+              </div>
+              <a href={`/classes/${c.clsSlug}/#talent-calculator`} class="btn-ember !py-2 !px-3.5 !text-[0.82rem]">Talent calculator</a>
+            </div>
+            <p class="text-[0.88rem] text-ink-soft mt-3 leading-relaxed">{c.blurb} {c.keyHook}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+
+    <script type="application/json" data-picker-json set:html={JSON.stringify(classCards)}></script>
+  </section>
+
+  <AdBreak />
+
+  <section class="py-8 border-t border-rule grid gap-8 lg:grid-cols-2">
+    <div>
+      <h2 class="text-[1.25rem] mb-3">Compare deeper</h2>
+      <ul class="space-y-2 text-[0.9rem] text-ink-soft">
+        <li><a href="/tier-list/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">WoW Forever Tier List &amp; Role Matrix →</a> — compare all 9 classes side by side for leveling, dungeons, raids and PvP.</li>
+        <li><a href="/race-class/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Full 56 Race × Class Matrix →</a> — see every legal combination and all 16 new Forever additions.</li>
+        <li><a href="/racials/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">All 40 Racials + 12 Priest Racials →</a> — compare combat actives and weapon/stat passives.</li>
+      </ul>
+    </div>
+    <div>
+      <h2 class="text-[1.25rem] mb-3">Questions people ask</h2>
+      <div class="space-y-4">
+        {faq.map((f) => (
+          <div>
+            <h3 class="font-serif text-[0.98rem]">{f.q}</h3>
+            <p class="text-[0.88rem] text-ink-soft leading-relaxed mt-1">{f.a}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <style is:global>
+    .pk-pill {
+      border: 1px solid var(--color-rule-hard); background: var(--color-paper-edge); color: var(--color-ink-soft);
+      border-radius: 999px; padding: 0.3rem 0.72rem; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+    }
+    .pk-pill:hover { border-color: var(--color-rust); color: var(--color-ink); }
+    .pk-pill.pk-on {
+      border-color: var(--color-rust); color: var(--color-ink);
+      background: color-mix(in srgb, var(--color-rust) 18%, var(--color-card));
+    }
+  </style>
+
+  <script is:inline>
+  (() => {
+    const root = document.querySelector("[data-picker-app]");
+    if (!root) return;
+    const DATA = JSON.parse(root.querySelector("[data-picker-json]").textContent);
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+    const state = { role: "any", focus: "solo", faction: "any", utility: "any", newOnly: false };
+
+    function matchingCombos(c) {
+      return c.combos.filter((cb) => {
+        if (state.faction === "alliance" && cb.faction !== "alliance") return false;
+        if (state.faction === "horde" && cb.faction !== "horde") return false;
+        if (state.faction === "skyborne" && !cb.skyborne) return false;
+        if (state.newOnly && !cb.isNew) return false;
+        return true;
+      });
+    }
+
+    function render() {
+      const ranked = DATA.map((c) => {
+        const combos = matchingCombos(c);
+        let score = (c.focus[state.focus] || 3) * 10;
+        if (state.role !== "any") {
+          score += c.roles.includes(state.role) ? 35 : -50;
+        }
+        if (state.utility !== "any") {
+          score += c.utility.includes(state.utility) ? 20 : -15;
+        }
+        if (!combos.length) score -= 120;
+        else if (state.newOnly) score += combos.length * 4;
+        return { c, combos, score };
+      })
+        .filter((x) => x.combos.length > 0 && (state.role === "any" || x.c.roles.includes(state.role)))
+        .sort((a, b) => b.score - a.score);
+
+      const out = root.querySelector("[data-pk-output]");
+      if (!ranked.length) {
+        out.innerHTML = `<div class="tile p-6"><p class="font-serif text-[1.1rem]">No exact match for that filter combo.</p><p class="text-[0.88rem] text-ink-soft mt-2">Try switching off "Only new combos" or widening your faction/role choice.</p></div>`;
+        return;
+      }
+
+      const top = ranked.slice(0, 4);
+      out.innerHTML = top.map(({ c, combos }, idx) => {
+        const comboLinks = combos.map((cb) =>
+          `<a href="/race-class/${esc(cb.slug)}/" class="inline-flex items-center gap-1 rounded-[7px] border border-rule-hard bg-paper-edge px-2.5 py-1 text-[0.78rem] hover:border-rust hover:text-rust">` +
+          `<span>${esc(cb.race)} ${esc(c.cls)}</span>` +
+          (cb.isNew ? `<span class="text-[0.65rem] text-ochre font-semibold">new</span>` : "") +
+          `</a>`
+        ).join("");
+        return (
+          `<article class="tile p-5 ${idx === 0 ? "border-rust/70" : ""}">` +
+            `<div class="flex flex-wrap items-start justify-between gap-3">` +
+              `<div>` +
+                `<div class="flex flex-wrap items-center gap-2">` +
+                  `<span class="tag">${idx === 0 ? "Best match" : `Match #${idx + 1}`}</span>` +
+                  `<span class="font-mono text-[0.74rem] text-ink-faint">${c.changed} talents reworked · ${c.newSpells} new spells</span>` +
+                `</div>` +
+                `<h2 class="text-[1.35rem] mt-1.5">${esc(c.cls)} <span class="text-[0.82rem] font-sans font-normal text-ink-faint">(${esc(c.specs.join(" / "))})</span></h2>` +
+              `</div>` +
+              `<div class="flex gap-2">` +
+                `<a href="/classes/${esc(c.clsSlug)}/#talent-calculator" class="btn-ember !py-1.5 !px-3 !text-[0.8rem]">Talents</a>` +
+                `<a href="/classes/${esc(c.clsSlug)}/spells/" class="rounded-[10px] border border-rule-hard bg-card px-3 py-1.5 text-[0.8rem] font-semibold hover:border-rust">Spells</a>` +
+              `</div>` +
+            `</div>` +
+            `<p class="text-[0.88rem] text-ink-soft mt-2.5 leading-relaxed">${esc(c.blurb)} <strong class="text-ink">${esc(c.keyHook)}</strong></p>` +
+            `<div class="mt-3.5 pt-3 border-t border-rule">` +
+              `<p class="text-[0.74rem] font-semibold text-ink-faint mb-2">Matching race combinations (${combos.length}) — click to inspect racials:</p>` +
+              `<div class="flex flex-wrap gap-1.5">${comboLinks}</div>` +
+            `</div>` +
+          `</article>`
+        );
+      }).join("");
+    }
+
+    root.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-pk-group]");
+      if (!btn) return;
+      const g = btn.dataset.pkGroup;
+      state[g] = btn.dataset.pkVal;
+      root.querySelectorAll(`[data-pk-group="${g}"]`).forEach((b) => {
+        const on = b === btn;
+        b.classList.toggle("pk-on", on);
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      render();
+    });
+
+    root.querySelector("[data-pk-new-only]")?.addEventListener("change", (e) => {
+      state.newOnly = Boolean(e.target.checked);
+      render();
+    });
+
+    render();
+  })();
+  </script>
+</Base>

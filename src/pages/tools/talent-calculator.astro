@@ -1,4 +1,5 @@
 ---
+import AdBreak from "../../components/AdBreak.astro";
 import Base from "../../layouts/Base.astro";
 import { all, slug, val } from "../../data/db.ts";
 import { Image } from "astro:assets";
@@ -11,21 +12,46 @@ const classes = all(
      FROM talent_node GROUP BY class ORDER BY class`,
 );
 const total = classes.reduce((a, c) => a + c.n, 0);
+const totalChanged = classes.reduce((a, c) => a + c.changed, 0);
+
+const faq = [
+  {
+    q: "How many talent points do you get in WoW Forever?",
+    a: "Characters earn 1 talent point per level starting at level 10, for 51 total points at level 60. Each row in a tree unlocks after spending 5 points in higher rows of that same tree.",
+  },
+  {
+    q: "Are the talent trees updated for live WoW Forever hotfixes?",
+    a: `Yes. Tree layouts, row gates and prerequisite arrows are rebuilt from live client build ${build}, and rank tooltips sync with Talents Forever (CC BY 4.0) to reflect server-side hotfixes.`,
+  },
+  {
+    q: "Can I save and share my WoW Forever talent builds?",
+    a: "Yes. Every class calculator updates your URL hash automatically for one-click sharing and lets you save multiple named builds locally on your device.",
+  },
+];
 ---
 <Base
-  title="WoW Forever talent calculator: all nine classes"
-  description={`Free WoW Forever talent calculator for all nine classes: ${total} talents from the beta client in their real spots, row gates and arrows included. Share any build.`.slice(0, 165)}
+  title="WoW Forever talent calculator: all nine classes (live trees)"
+  description={`Free WoW Forever talent calculator for all nine classes: ${total} live talents (${totalChanged} new or changed since Classic), row gates, arrows, capstone starters and saved builds.`.slice(0, 165)}
   crumbs={[{ href: "/", label: "Home" }, { href: "/tools/", label: "Tools" }, { label: "Talent calculator" }]}
   {build}
+  {faq}
 >
   <header class="pt-8 pb-6 border-b border-rule">
-    <p class="tag mb-3">Tool</p>
-    <h1 class="text-[2rem] sm:text-[2.4rem] leading-tight max-w-[24ch]">WoW Forever talent calculator</h1>
-    <p class="mt-3 max-w-[64ch] text-ink-soft leading-relaxed">
-      Pick a class. Every tree is read from the beta client, build <span class="font-mono">{build}</span>:
-      where each talent sits, how many ranks it has, which arrows lock it, and the 5-points-per-row gates.
-      51 points at level 60.
+    <div class="flex flex-wrap gap-2 mb-3">
+      <span class="tag">Live build {build}</span>
+      <span class="tag">{total} talents · {totalChanged} reworked</span>
+      <span class="tag">51 points at Lv 60</span>
+    </div>
+    <h1 class="text-[2rem] sm:text-[2.4rem] leading-tight max-w-[26ch]">WoW Forever talent calculator</h1>
+    <p class="mt-3 max-w-[66ch] text-ink-soft leading-relaxed">
+      Pick a class below to open its full three-tree planner. Every tree is read from the live game client (build{" "}
+      <span class="font-mono">{build}</span>): exact talent slots, rank counts, prerequisite arrows, 5-points-per-row gates,
+      31-point capstone starters, and device-saved builds.
     </p>
+    <div class="mt-4 flex flex-wrap gap-3 text-[0.86rem]">
+      <a href="/tools/legacy-calculator/" class="arrow-link font-semibold text-rust">Looking for the 16-point Legacy tree? <span class="arrow">→</span></a>
+      <a href="/tools/class-picker/" class="arrow-link text-ink-soft hover:text-ink">Not sure which class to play? <span class="arrow">→</span></a>
+    </div>
   </header>
 
   <section class="py-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -33,27 +59,44 @@ const total = classes.reduce((a, c) => a + c.n, 0);
       <a href={`/classes/${slug(c.class)}/#talent-calculator`} class="card block p-4">
         <span class="flex items-center gap-2.5">
           {classIcon[slug(c.class)] && (
-            <Image src={classIcon[slug(c.class)]!} alt="" width={28} height={28} format="webp" aria-hidden="true" />
+            <Image src={classIcon[slug(c.class)]!} alt={`${c.class} class icon`} width={32} height={32} format="webp" class="rounded-[6px]" />
           )}
           <span class="font-serif text-[1.15rem]">{c.class}</span>
         </span>
-        <span class="block mt-1 text-[0.82rem] text-ink-faint">{c.specs.split(",").join(" · ")}</span>
-        <span class="block mt-0.5 text-[0.82rem] text-ink-faint">{c.n} talents · {c.changed} new or changed</span>
+        <span class="block mt-1.5 text-[0.84rem] text-ink-soft">{c.specs.split(",").join(" · ")}</span>
+        <span class="block mt-1 text-[0.78rem] text-ink-faint">{c.n} talents · {c.changed} new or changed vs Classic</span>
+        <span class="arrow-link mt-3 text-[0.82rem] font-semibold text-rust">Open {c.class} calculator <span class="arrow">→</span></span>
       </a>
     ))}
   </section>
 
-  <section class="py-8 border-t border-rule max-w-[70ch]">
-    <h2 class="text-[1.2rem] mb-2">How it works</h2>
-    <ul class="text-[0.92rem] text-ink-soft space-y-1.5 list-disc pl-5">
-      <li>Click a talent to add a point. Right-click or Shift+click takes one back. On a phone, tap to add and tap the − to remove.</li>
-      <li>Rows open every 5 points spent in that tree. An arrow means the talent above has to be maxed first.</li>
-      <li>The link in your address bar is your build. Copy it to share.</li>
-      <li>Want to know what changed? Each class has a page with every talent next to its Classic version.</li>
-    </ul>
-    <p class="text-[0.8rem] text-ink-faint mt-4">
-      Rank text from <a href="https://talentsforever.com/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Talents Forever</a> (CC BY 4.0).
-      Icons from Blizzard's own icon renders.
-    </p>
+  <AdBreak />
+
+  <section class="py-8 border-t border-rule grid gap-8 lg:grid-cols-2">
+    <div>
+      <h2 class="text-[1.25rem] mb-3">How the calculator works</h2>
+      <ul class="text-[0.9rem] text-ink-soft space-y-2 list-disc pl-5">
+        <li><strong>Desktop:</strong> Click to add a point, right-click or Shift+click to refund one.</li>
+        <li><strong>Mobile:</strong> Tap a talent to add a point, then tap its <span class="font-mono">−</span> button to remove one.</li>
+        <li><strong>Starters &amp; saved builds:</strong> Load any spec's legal 31-point capstone starter in one click, or save named PvE/PvP setups locally.</li>
+        <li><strong>Shareable URLs:</strong> The link in your address bar encodes your exact build. Copy and share anywhere.</li>
+      </ul>
+      <p class="text-[0.8rem] text-ink-faint mt-4">
+        Rank text from <a href="https://talentsforever.com/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Talents Forever</a> (CC BY 4.0).
+        Icons from Blizzard's official client assets.
+      </p>
+    </div>
+
+    <div>
+      <h2 class="text-[1.25rem] mb-3">Questions people ask</h2>
+      <div class="space-y-4">
+        {faq.map((f) => (
+          <div>
+            <h3 class="font-serif text-[0.98rem]">{f.q}</h3>
+            <p class="text-[0.88rem] text-ink-soft leading-relaxed mt-1">{f.a}</p>
+          </div>
+        ))}
+      </div>
+    </div>
   </section>
 </Base>

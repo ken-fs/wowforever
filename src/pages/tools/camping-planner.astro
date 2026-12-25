@@ -1,0 +1,414 @@
+---
+import AdBreak from "../../components/AdBreak.astro";
+import Base from "../../layouts/Base.astro";
+import { all, slug, val } from "../../data/db.ts";
+
+const build = val(`SELECT value FROM meta WHERE key='build'`);
+
+// Load camp_object joined with real client reagent lists where matched
+const rawObjects = all(`
+  SELECT o.profession, o.object, o.tier, o.recipe,
+         (SELECT group_concat(x, ' · ') FROM (
+            SELECT i.name || ' ×' || rr.count AS x
+            FROM recipe_reagent rr
+            JOIN reagent_name i ON CAST(i.id AS INTEGER) = rr.reagent_id
+            WHERE rr.spell_id = r.spell_id
+            ORDER BY rr.slot
+         )) AS mats
+  FROM camp_object o
+  LEFT JOIN recipe r ON lower(r.spell_name) = lower(o.recipe)
+  GROUP BY o.profession, o.object, o.tier, o.recipe
+  ORDER BY o.profession, o.tier
+`);
+
+// Verified effects matching src/content/guides/camping.md (never invented)
+const EFFECTS: Record<string, { role: string; t1: string; t2: string; t3: string; cat: string }> = {
+  Cooking: { role: "Campfire Anchor", cat: "Anchor", t1: "Basic Campfire Kit — 3 extra object slots", t2: "Journeyman Campfire Kit — 5 slots + Cookie's Feast (Stamina food)", t3: "Expert Campfire Kit — 10 extra object slots" },
+  Fishing: { role: "All Stats (+8%)", cat: "Stat Buff", t1: "Fishbowl — +8% to all stats", t2: "Fishing Rack — uncommon fish for 1 hour + skill & lures", t3: "Fishing Hut — rare fish on top of Tier 1 & 2" },
+  Skinning: { role: "Crit (+2%)", cat: "Stat Buff", t1: "Camping Chair — +2% Critical Strike", t2: "Field Guide — track beasts", t3: "Trapper's Workbench — holds one trap" },
+  Blacksmithing: { role: "Strength + Repair", cat: "Stat Buff", t1: "Sharpening Wheel — Strength buff", t2: "Anvil — repair gear in the field", t3: "Master Forge — craft forge recipes anywhere" },
+  Mining: { role: "Melee Attack Power", cat: "Stat Buff", t1: "Lodestone — melee Attack Power buff", t2: "Rock Garden — spawns a mining node over time", t3: "Molten Foundry — smelt/foundry recipes anywhere" },
+  Herbalism: { role: "Intellect", cat: "Stat Buff", t1: "Incense Candle — Intellect buff", t2: "Greenhouse — grow herbs from seeds", t3: "Not confirmed in current client footage" },
+  Tailoring: { role: "Spirit", cat: "Stat Buff", t1: "Faction Banner — Spirit buff", t2: "Spinning Wheel — higher-tier reagents", t3: "Loom — loom recipes anywhere" },
+  "First Aid": { role: "Stamina", cat: "Stat Buff", t1: "First Aid Kit — Stamina buff", t2: "Toxin Study — healing potions & antivenoms", t3: "Plague Doctor's Laboratory — higher-tier potions" },
+  Alchemy: { role: "Mana Regen", cat: "Utility", t1: "Mana Well — mana regeneration buff", t2: "Fermentor — higher-tier reagents", t3: "Alchemy Laboratory — lab-only recipes anywhere" },
+  Enchanting: { role: "Armor & Resistances", cat: "Stat Buff", t1: "Enchanted Loot — armor, stats & resistances", t2: "Arcane Salvager — improved disenchanting", t3: "Arcane Forge — arcane-forge recipes anywhere" },
+  Engineering: { role: "Vendor & Repair Bots", cat: "Utility", t1: "Reagent Bot — buy reagents in the field", t2: "Repair Bot — repair anywhere", t3: "Anarchist's Workbench — engineering workbench anywhere" },
+  Leatherworking: { role: "Rested XP", cat: "Leveling", t1: "Camp Tent — grants 1 bar of Rested XP to nearby players", t2: "Tanning Rack — higher-tier reagents", t3: "Sewing Machine — recipe unlock" },
+};
+
+const CONTRIBUTABLE = Object.keys(EFFECTS).filter((p) => p !== "Cooking");
+const profData = CONTRIBUTABLE.map((prof) => {
+  const objs = rawObjects.filter((o) => o.profession === prof);
+  return {
+    prof,
+    slug: slug(prof),
+    ...EFFECTS[prof],
+    tiers: [1, 2, 3].map((t) => {
+      const row = objs.find((o) => o.tier === t);
+      return {
+        tier: t,
+        object: row?.object ?? null,
+        mats: row?.mats ?? null,
+        effect: t === 1 ? EFFECTS[prof].t1 : t === 2 ? EFFECTS[prof].t2 : EFFECTS[prof].t3,
+      };
+    }),
+  };
+});
+
+const faq = [
+  {
+    q: "How many objects can a WoW Forever campsite hold?",
+    a: "A Basic Campfire holds 3 extra profession objects, a Journeyman Campfire holds 5, and an Expert Campfire holds 10. Each nearby player can contribute one object on a shared one-hour cooldown.",
+  },
+  {
+    q: "Do Tier 2 and Tier 3 camp objects keep the Tier 1 stat buff?",
+    a: "Yes. Higher-tier camp objects stack with lower tiers — placing a Tier 3 object still grants the Tier 1 stat buff and Tier 2 utility, plus unlocks portable crafting recipes.",
+  },
+  {
+    q: "Which camp buff is the strongest for dungeons and raids?",
+    a: "Fishing's Fishbowl (+8% to all stats) is the largest single stat increase, followed by Skinning's Camping Chair (+2% Crit) and primary stat objects like Sharpening Wheel (Strength), Incense Candle (Intellect), First Aid Kit (Stamina) and Faction Banner (Spirit).",
+  },
+];
+---
+<Base
+  title="WoW Forever Campsite Planner — Campfire Slots, Buffs & Materials"
+  description={`Plan your WoW Forever campsite: pick Basic (3), Journeyman (5) or Expert (10) campfire slots, combine all 12 profession camp buffs and check live client craft materials (build ${build}).`.slice(0, 165)}
+  crumbs={[{ href: "/", label: "Home" }, { href: "/tools/", label: "Tools" }, { label: "Campsite planner" }]}
+  {build}
+  {faq}
+>
+  <header class="pt-8 pb-6 border-b border-rule">
+    <div class="flex flex-wrap gap-2 mb-3">
+      <span class="tag">Unlocks at Lv 5</span>
+      <span class="tag">3 / 5 / 10 slots</span>
+      <span class="tag">12 professions</span>
+      <span class="tag">Sit 1 min for buffs</span>
+    </div>
+    <h1 class="text-[2rem] sm:text-[2.4rem] leading-tight max-w-[26ch]">WoW Forever campsite buff planner</h1>
+    <p class="mt-3 max-w-[68ch] text-ink-soft leading-relaxed">
+      Pick your Cooking campfire tier and click the professions your party brings. Remember the core rule:{" "}
+      <strong>each player can contribute one object per hour</strong>, and Tier 3 automatically stacks Tier 1 + Tier 2 effects.
+    </p>
+  </header>
+
+  <section class="py-8" data-camp-app>
+    <!-- Fire tier + quick presets -->
+    <div class="tile p-5 mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Campfire tier">
+        <span class="text-[0.8rem] font-semibold text-ink-faint mr-1">Campfire tier:</span>
+        <button type="button" class="cp-pill" data-fire="3" aria-pressed="false">Basic (3 slots)</button>
+        <button type="button" class="cp-pill cp-on" data-fire="5" aria-pressed="true">Journeyman (5 slots)</button>
+        <button type="button" class="cp-pill" data-fire="10" aria-pressed="false">Expert (10 slots)</button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-[0.78rem] font-semibold text-ink-faint">Presets:</span>
+        <button type="button" class="cp-preset" data-preset="leveling">Leveling (3)</button>
+        <button type="button" class="cp-preset" data-preset="dungeon">Dungeon (5)</button>
+        <button type="button" class="cp-preset" data-preset="raid">Full Raid (10)</button>
+        <button type="button" class="text-[0.78rem] text-ink-faint hover:text-rust underline decoration-rule-hard underline-offset-2 ml-1 cursor-pointer" data-cp-reset>Clear</button>
+      </div>
+    </div>
+
+    <div class="grid gap-6 lg:grid-cols-[1.25fr_1fr] items-start">
+      <!-- Left: Profession cards to toggle -->
+      <div class="grid gap-3 sm:grid-cols-2">
+        {profData.map((p) => (
+          <div class="tile p-4 transition-colors" data-cp-card={p.prof}>
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="font-serif text-[1.02rem]">{p.prof}</p>
+                <p class="text-[0.78rem] text-rust font-semibold mt-0.5">{p.role}</p>
+              </div>
+              <button
+                type="button"
+                class="cp-toggle"
+                data-cp-toggle={p.prof}
+                aria-pressed="false"
+              >
+                + Add
+              </button>
+            </div>
+            <p class="text-[0.8rem] text-ink-soft mt-2 leading-snug">{p.t1}</p>
+            <div class="mt-3 flex items-center justify-between gap-2">
+              <div class="flex gap-1" role="group" aria-label={`${p.prof} camp tier`}>
+                {[1, 2, 3].map((t) => (
+                  <button
+                    type="button"
+                    class:list={["cp-tier", t === 1 && "cp-tier-on"]}
+                    data-cp-tier={p.prof}
+                    data-tier={t}
+                    disabled={t === 3 && !p.tiers[2].object}
+                  >
+                    T{t}
+                  </button>
+                ))}
+              </div>
+              <a href={`/professions/${p.slug}/`} class="text-[0.74rem] text-ink-faint hover:text-rust">Recipes →</a>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <!-- Right: Live Campsite Summary -->
+      <aside class="tile p-5 lg:sticky lg:top-20 space-y-5">
+        <div class="flex items-baseline justify-between gap-2 pb-3 border-b border-rule">
+          <div>
+            <p class="text-[0.74rem] font-semibold text-ink-faint">Slots used</p>
+            <p class="font-serif text-[1.8rem] leading-none mt-1">
+              <span class="text-rust" data-cp-used>0</span><span class="text-ink-faint"> / <span data-cp-cap>5</span></span>
+            </p>
+          </div>
+          <p class="text-[0.78rem] text-ink-soft text-right max-w-[20ch]" data-cp-note>
+            Cooking campfire anchors the camp; add up to 5 profession objects.
+          </p>
+        </div>
+
+        <div>
+          <h2 class="text-[1.05rem] mb-2">Active buffs &amp; utilities</h2>
+          <ul class="space-y-2 text-[0.84rem] text-ink-soft" data-cp-buffs aria-live="polite">
+            <li class="text-ink-faint">Select professions on the left to build your campsite.</li>
+          </ul>
+        </div>
+
+        <div class="pt-4 border-t border-rule">
+          <h2 class="text-[1.05rem] mb-2">Known client materials</h2>
+          <ul class="space-y-1.5 text-[0.82rem] text-ink-soft" data-cp-mats>
+            <li class="text-ink-faint">Materials appear here when matched in client build {build}.</li>
+          </ul>
+          <p class="text-[0.75rem] text-ink-faint mt-3">
+            Want to price camp items on the AH? Open the{" "}
+            <a href="/tools/crafting-calculator/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">crafting calculator →</a>
+          </p>
+        </div>
+      </aside>
+    </div>
+
+    <script type="application/json" data-camp-json set:html={JSON.stringify(profData)}></script>
+  </section>
+
+  <AdBreak />
+
+  <section class="py-8 border-t border-rule">
+    <h2 class="text-[1.35rem] mb-3">All 12 professions — Tier 1 to Tier 3 camp objects</h2>
+    <p class="text-[0.88rem] text-ink-soft mb-4 max-w-[68ch]">
+      Full reference of every camp object across all tiers. Read our{" "}
+      <a href="/guides/camping/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">in-depth camping guide</a>{" "}
+      for the Level 5 unlock quest (<em>The Great Outdoors</em>) and stacking nuances.
+    </p>
+    <div tabindex="0" role="region" aria-label="All profession camp objects" class="overflow-x-auto">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>Profession</th>
+            <th>Tier 1</th>
+            <th>Tier 2</th>
+            <th>Tier 3</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="font-semibold"><a href="/professions/cooking/" class="hover:text-rust">Cooking</a></td>
+            <td>{EFFECTS.Cooking.t1}</td>
+            <td>{EFFECTS.Cooking.t2}</td>
+            <td>{EFFECTS.Cooking.t3}</td>
+          </tr>
+          {profData.map((p) => (
+            <tr>
+              <td class="font-semibold"><a href={`/professions/${p.slug}/`} class="hover:text-rust">{p.prof}</a></td>
+              <td>{p.t1}</td>
+              <td>{p.t2}</td>
+              <td class="text-ink-soft">{p.t3}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="py-8 border-t border-rule max-w-[72ch]">
+    <h2 class="text-[1.3rem] mb-4">Questions people ask</h2>
+    <div class="space-y-5">
+      {faq.map((f) => (
+        <div>
+          <h3 class="font-serif text-[1.03rem]">{f.q}</h3>
+          <p class="text-[0.9rem] text-ink-soft leading-relaxed mt-1">{f.a}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <style is:global>
+    .cp-pill, .cp-preset {
+      border: 1px solid var(--color-rule-hard); background: var(--color-paper-edge); color: var(--color-ink-soft);
+      border-radius: 999px; padding: 0.3rem 0.72rem; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+    }
+    .cp-pill:hover, .cp-preset:hover { border-color: var(--color-rust); color: var(--color-ink); }
+    .cp-pill.cp-on {
+      border-color: var(--color-rust); color: var(--color-ink);
+      background: color-mix(in srgb, var(--color-rust) 18%, var(--color-card));
+    }
+    .cp-toggle {
+      border: 1px solid var(--color-rule-hard); background: var(--color-paper-edge); color: var(--color-ink);
+      border-radius: 8px; padding: 0.25rem 0.65rem; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+    }
+    .cp-toggle[aria-pressed="true"] {
+      border-color: var(--color-rust); background: var(--color-rust); color: var(--color-paper);
+    }
+    .cp-tier {
+      border: 1px solid var(--color-rule-hard); background: var(--color-paper); color: var(--color-ink-faint);
+      border-radius: 6px; padding: 0.15rem 0.45rem; font-size: 0.72rem; font-family: var(--font-mono); cursor: pointer;
+    }
+    .cp-tier.cp-tier-on { border-color: var(--color-ochre); color: var(--color-ochre); }
+    .cp-tier:disabled { opacity: 0.35; cursor: not-allowed; }
+    [data-cp-card][data-selected="1"] {
+      border-color: color-mix(in srgb, var(--color-rust) 65%, var(--color-rule));
+    }
+  </style>
+
+  <script is:inline>
+  (() => {
+    const root = document.querySelector("[data-camp-app]");
+    if (!root) return;
+    const DATA = JSON.parse(root.querySelector("[data-camp-json]").textContent);
+    const byProf = new Map(DATA.map((p) => [p.prof, p]));
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+    let cap = 5;
+    const selected = new Map(); // prof -> tier (1|2|3)
+    const tiers = new Map(DATA.map((p) => [p.prof, 1]));
+
+    const PRESETS = {
+      leveling: { cap: 3, picks: [["Fishing", 1], ["Leatherworking", 1], ["First Aid", 1]] },
+      dungeon: { cap: 5, picks: [["Fishing", 1], ["Skinning", 1], ["Blacksmithing", 2], ["First Aid", 1], ["Alchemy", 1]] },
+      raid: {
+        cap: 10,
+        picks: [
+          ["Fishing", 1], ["Skinning", 1], ["Blacksmithing", 3], ["Mining", 1],
+          ["Herbalism", 1], ["Tailoring", 1], ["First Aid", 1], ["Alchemy", 3],
+          ["Enchanting", 1], ["Engineering", 2],
+        ],
+      },
+    };
+
+    function render() {
+      root.querySelector("[data-cp-used]").textContent = String(selected.size);
+      root.querySelector("[data-cp-cap]").textContent = String(cap);
+      root.querySelector("[data-cp-note]").textContent =
+        selected.size >= cap
+          ? `Campfire full (${cap}/${cap}). Upgrade campfire tier or remove an object.`
+          : `${cap - selected.size} slot${cap - selected.size === 1 ? "" : "s"} remaining (${selected.size} players needed).`;
+
+      root.querySelectorAll("[data-fire]").forEach((b) => {
+        const on = +b.dataset.fire === cap;
+        b.classList.toggle("cp-on", on);
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+
+      for (const p of DATA) {
+        const card = root.querySelector(`[data-cp-card="${CSS.escape(p.prof)}"]`);
+        const btn = root.querySelector(`[data-cp-toggle="${CSS.escape(p.prof)}"]`);
+        const isSel = selected.has(p.prof);
+        card?.setAttribute("data-selected", isSel ? "1" : "0");
+        if (btn) {
+          btn.setAttribute("aria-pressed", isSel ? "true" : "false");
+          btn.textContent = isSel ? "Added ✓" : "+ Add";
+        }
+        const curTier = tiers.get(p.prof) || 1;
+        card?.querySelectorAll("[data-cp-tier]").forEach((tb) => {
+          tb.classList.toggle("cp-tier-on", +tb.dataset.tier === curTier);
+        });
+      }
+
+      const buffsEl = root.querySelector("[data-cp-buffs]");
+      const matsEl = root.querySelector("[data-cp-mats]");
+      if (!selected.size) {
+        buffsEl.innerHTML = `<li class="text-ink-faint">Select professions on the left to build your campsite.</li>`;
+        matsEl.innerHTML = `<li class="text-ink-faint">Materials appear here when matched in client data.</li>`;
+        return;
+      }
+
+      const buffItems = [];
+      const matItems = [];
+      for (const [prof, t] of selected.entries()) {
+        const p = byProf.get(prof);
+        if (!p) continue;
+        const stacked = p.tiers.slice(0, t).filter((x) => x.object);
+        buffItems.push(
+          `<li class="rounded-[8px] border border-rule bg-paper-edge p-2.5">` +
+            `<p class="font-semibold text-ink">${esc(prof)} <span class="font-mono text-[0.72rem] text-ochre">Tier ${t}</span></p>` +
+            stacked.map((x) => `<p class="text-[0.8rem] text-ink-soft mt-0.5">• ${esc(x.effect)}</p>`).join("") +
+          `</li>`
+        );
+        const topObj = p.tiers[t - 1];
+        if (topObj?.mats) {
+          matItems.push(`<li><strong>${esc(topObj.object)}</strong>: ${esc(topObj.mats)}</li>`);
+        } else if (topObj?.object) {
+          matItems.push(`<li><strong>${esc(topObj.object)}</strong>: <span class="text-ink-faint">reagents not linked in client table</span></li>`);
+        }
+      }
+      buffsEl.innerHTML = buffItems.join("");
+      matsEl.innerHTML = matItems.length ? matItems.join("") : `<li class="text-ink-faint">No linked recipe reagents for this selection.</li>`;
+    }
+
+    root.addEventListener("click", (e) => {
+      const fire = e.target.closest("[data-fire]");
+      if (fire) {
+        cap = +fire.dataset.fire;
+        while (selected.size > cap) {
+          const last = [...selected.keys()].at(-1);
+          selected.delete(last);
+        }
+        render();
+        return;
+      }
+
+      const preset = e.target.closest("[data-preset]");
+      if (preset) {
+        const cfg = PRESETS[preset.dataset.preset];
+        if (!cfg) return;
+        cap = cfg.cap;
+        selected.clear();
+        for (const [prof, t] of cfg.picks) {
+          tiers.set(prof, t);
+          selected.set(prof, t);
+        }
+        render();
+        return;
+      }
+
+      if (e.target.closest("[data-cp-reset]")) {
+        selected.clear();
+        render();
+        return;
+      }
+
+      const tog = e.target.closest("[data-cp-toggle]");
+      if (tog) {
+        const prof = tog.dataset.cpToggle;
+        if (selected.has(prof)) selected.delete(prof);
+        else if (selected.size < cap) selected.set(prof, tiers.get(prof) || 1);
+        render();
+        return;
+      }
+
+      const tb = e.target.closest("[data-cp-tier]");
+      if (tb && !tb.disabled) {
+        const prof = tb.dataset.cpTier;
+        const t = +tb.dataset.tier;
+        tiers.set(prof, t);
+        if (selected.has(prof)) selected.set(prof, t);
+        render();
+      }
+    });
+
+    // Load 5-player Dungeon preset initially so page is immediately useful
+    for (const [prof, t] of PRESETS.dungeon.picks) {
+      tiers.set(prof, t);
+      selected.set(prof, t);
+    }
+    render();
+  })();
+  </script>
+</Base>

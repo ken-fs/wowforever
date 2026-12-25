@@ -90,7 +90,7 @@ const description = `Complete WoW Forever ${cls} spells by level list (${abiliti
   <header class="pt-8 pb-6 border-b border-rule">
     <div class="flex items-center gap-3 mb-3">
       {classIcon[slug(cls)] && (
-        <Image src={classIcon[slug(cls)]!} alt="" width={44} height={44} format="webp" class="shrink-0" aria-hidden="true" />
+        <Image src={classIcon[slug(cls)]!} alt={`${cls} class icon`} width={44} height={44} format="webp" class="shrink-0" aria-hidden="true" />
       )}
       <p class="tag">Trainer list</p>
     </div>

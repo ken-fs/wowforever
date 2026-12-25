@@ -26,7 +26,7 @@ const guides = (await getCollection("guides")).sort(
             {guideImage[g.id] && (
               <span class="zoom-frame block self-start rounded-[9px] overflow-hidden"><Image
                 src={guideImage[g.id]!}
-                alt=""
+                alt={g.data.title}
                 widths={[180, 360]}
                 sizes="180px"
                 format="webp"

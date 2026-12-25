@@ -54,7 +54,7 @@ const others = all.filter((g) => g.id !== guide.id).slice(0, 6);
         <figure class="mt-6">
           <Image
             src={header}
-            alt=""
+            alt={guide.data.title}
             widths={[640, 1100]}
             sizes="(max-width: 1100px) 100vw, 1100px"
             format="webp"

@@ -51,7 +51,7 @@ const roleHint = {
               <td>
                 <span class="flex items-center gap-2.5">
                   {classIcon[slug(c.class)] && (
-                    <Image src={classIcon[slug(c.class)]!} alt="" width={28} height={28}
+                    <Image src={classIcon[slug(c.class)]!} alt={`${c.class} class icon`} width={28} height={28}
                       format="webp" class="shrink-0" aria-hidden="true" />
                   )}
                   <a href={`/classes/${slug(c.class)}/`} class="font-medium hover:text-rust">{c.class}</a>
@@ -76,7 +76,7 @@ const roleHint = {
           <div class="border-t-2 border-rule-hard pt-3">
             <span class="flex items-baseline gap-2">
               {classIcon[slug(c.class)] && (
-                <Image src={classIcon[slug(c.class)]!} alt="" width={22} height={22} format="webp" aria-hidden="true" />
+                <Image src={classIcon[slug(c.class)]!} alt={`${c.class} icon`} width={22} height={22} format="webp" aria-hidden="true" />
               )}
               <a href={`/classes/${slug(c.class)}/`} class="font-serif text-[1.05rem] hover:text-rust">{c.class}</a>
             </span>

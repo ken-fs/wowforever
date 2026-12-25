@@ -136,7 +136,7 @@ const desc = `Interactive WoW Forever Legacy calculator: plan your ${cap} points
           <div class="lc-tree tile p-4" data-tree={t}>
             <div class="flex items-center justify-between mb-2" style={`width:${W}px`}>
               <div class="flex items-center gap-2">
-                {tree.icon && <img src={`/icons/talents/${tree.icon}.jpg`} alt="" width="24" height="24" class="rounded-[4px] border border-rule-hard" />}
+                {tree.icon && <img src={`/icons/talents/${tree.icon}.jpg`} alt={`${tree.name} Legacy tree icon`} width="24" height="24" class="rounded-[4px] border border-rule-hard" />}
                 <h2 class="font-serif text-[1.08rem]">{tree.name}</h2>
               </div>
               <span class="font-mono text-[0.85rem] text-ink-faint"><span data-spent={t}>0</span> pts</span>
@@ -180,7 +180,7 @@ const desc = `Interactive WoW Forever Legacy calculator: plan your ${cap} points
                     {x.ph ? (
                       <span class="lc-fallback text-ink-faint">?</span>
                     ) : x.ic ? (
-                      <img src={`/icons/talents/${x.ic}.jpg`} alt="" width={ICON} height={ICON} loading="lazy" decoding="async" />
+                      <img src={`/icons/talents/${x.ic}.jpg`} alt={`${x.n} Legacy perk icon`} width={ICON} height={ICON} loading="lazy" decoding="async" />
                     ) : (
                       <span class="lc-fallback">{x.n.slice(0, 2)}</span>
                     )}

@@ -116,7 +116,7 @@ const desc = `Every XP buff in WoW Forever, how Camp Tent and Well Rested Legacy
               <label class="flex items-start gap-2.5 cursor-pointer group">
                 <input type="checkbox" data-pct={b.pct} class="mt-1 accent-[#e44b3c]" />
                 {buffFor(b.name) && (
-                  <Image src={buffFor(b.name)!} alt="" width={32} height={32} format="webp"
+                  <Image src={buffFor(b.name)!} alt={`${b.name} XP buff icon`} width={32} height={32} format="webp"
                     class="shrink-0 border border-rule" aria-hidden="true" />
                 )}
                 <span>

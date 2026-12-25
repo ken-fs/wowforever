@@ -10,8 +10,8 @@ facts:
     v: "3 / 5 / 10"
   - k: "sit time for buffs"
     v: "1 min"
-updated: 2026-09-28
-build: "1.60.1.70009"
+updated: 2026-12-25
+build: "1.60.2.71567"
 sources:
   - label: "Blizzard — Forever Deep Dive Panel Recap (camping design intent)"
     url: "https://worldofwarcraft.blizzard.com/en-us/news/24303313"
@@ -22,6 +22,8 @@ sources:
 ---
 
 Camping tries to make the campfire a place, not a consumable.
+
+> **Interactive tool:** Want to test slot combos and see exact materials? Open the [WoW Forever Campsite Buff Planner](/tools/camping-planner/).
 
 You drop objects. Other people sit at them. What you get depends on which professions showed up.
 

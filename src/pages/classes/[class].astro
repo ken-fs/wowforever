@@ -2,9 +2,9 @@
 import AdBreak from "../../components/AdBreak.astro";
 import TalentCalculator from "../../components/TalentCalculator.astro";
 import Base from "../../layouts/Base.astro";
-import { all, one, slug, val } from "../../data/db.ts";
+import { all, slug, val } from "../../data/db.ts";
 import { Image } from "astro:assets";
-import { classIcon, specFor } from "../../data/assets.ts";
+import { classIcon } from "../../data/assets.ts";
 
 const build = val(`SELECT value FROM meta WHERE key='build'`);
 
@@ -15,7 +15,9 @@ export async function getStaticPaths() {
 
 const { cls } = Astro.props;
 
+const allClasses = all(`SELECT DISTINCT class FROM race_class ORDER BY class`).map((c) => c.class);
 const races = all(`SELECT race, is_skyborne FROM race_class WHERE class = ? ORDER BY race`, cls);
+const newRaceSet = new Set(all(`SELECT race FROM race_class_new WHERE class = ?`, cls).map((r) => r.race));
 const talents = all(
   `SELECT tab, tier, col, spell_name FROM talent_full WHERE class = ? ORDER BY tab, tier, col`,
   cls,
@@ -23,11 +25,19 @@ const talents = all(
 const trees = [...new Set(talents.map((t) => t.tab).filter(Boolean))];
 const changed = val(`SELECT COUNT(*) FROM talent_node WHERE class = ? AND status IN ('new','changed')`, cls);
 const spellRanks = val(`SELECT COUNT(*) FROM spellbook WHERE class = ?`, cls);
-
-// 这个职业相关的配方（如果专业数据能对上的话）
+const newSpellsCount = val(
+  `SELECT COUNT(DISTINCT name) FROM spellbook s WHERE s.class = ? AND NOT EXISTS (SELECT 1 FROM spellbook t WHERE t.class = s.class AND t.name = s.name AND t.classic_status <> 'new')`,
+  cls,
+);
 const recipeCount = val(`SELECT COUNT(*) FROM recipe`);
 
-const ROLE = {
+// 拉取该职业最近 3 次官方热修
+const classHotfixes = all(
+  `SELECT date_iso, date_label, bullet_count, tags FROM hotfix WHERE (',' || tags || ',') LIKE ? ORDER BY date_iso DESC LIMIT 3`,
+  `%,${cls},%`,
+);
+
+const ROLE: Record<string, string> = {
   Warrior: "Tank or melee DPS. Rage, and not much of it.",
   Paladin: "Heals, tanks, or swings. Forever gives it to a third race.",
   Hunter: "Ranged DPS with a pet. The solo-friendly pick.",
@@ -38,37 +48,90 @@ const ROLE = {
   Warlock: "Ranged DPS with pets and dots. Slow, sturdy, relentless.",
   Druid: "Does everything. Forever's four-race club.",
 };
+
+const faq = [
+  {
+    q: `How many talents does ${cls} have in WoW Forever?`,
+    a: `${cls} has ${talents.length} talents across ${trees.join(", ")} in live client build ${build}, with ${changed} new or reworked talents compared to Classic Era. You get 51 talent points by level 60.`,
+  },
+  {
+    q: `Which races can play ${cls} in WoW Forever?`,
+    a: `${races.length} of 10 playable races can be a ${cls}: ${races.map((r) => r.race).join(", ")}.${newRaceSet.size ? ` Newly added combinations since Classic: ${[...newRaceSet].join(", ")}.` : ""}`,
+  },
+  {
+    q: `How many new trainer spells did ${cls} get in WoW Forever?`,
+    a: `The live client spellbook lists ${spellRanks} total ${cls} spell ranks across levels 1–60, including ${newSpellsCount} spells not present in Classic Era.`,
+  },
+];
 ---
 <Base
   title={`WoW Forever ${cls} talent calculator, races and spells`}
-  description={`Free WoW Forever ${cls} talent calculator with all ${talents.length} live talents and hotfixes. Share a build, see all ${races.length} playable ${cls} races and trainer spells.`.slice(0, 165)}
+  description={`Free WoW Forever ${cls} talent calculator with all ${talents.length} live talents, saved builds and hotfixes. Compare all ${races.length} playable ${cls} races and ${spellRanks} trainer spell ranks.`.slice(0, 165)}
   crumbs={[{ href: "/", label: "Home" }, { href: "/classes/", label: "Classes" }, { label: cls }]}
   {build}
+  {faq}
 >
-  <header class="pt-8 pb-6 border-b border-rule">
+  <!-- 9 职业 + Legacy 顶部快捷切换条 -->
+  <nav class="pt-4 pb-3 border-b border-rule overflow-x-auto" aria-label="Switch class talent calculator">
+    <div class="flex items-center gap-1.5 min-w-max">
+      {allClasses.map((c) => {
+        const active = c === cls;
+        return (
+          <a
+            href={`/classes/${slug(c)}/`}
+            aria-current={active ? "page" : undefined}
+            class:list={[
+              "inline-flex items-center gap-1.5 rounded-[8px] border px-2.5 py-1.5 text-[0.8rem] font-semibold transition-colors",
+              active
+                ? "border-rust bg-rust/15 text-ink"
+                : "border-rule bg-card/70 text-ink-soft hover:border-rule-hard hover:text-ink",
+            ]}
+          >
+            {classIcon[slug(c)] && (
+              <Image src={classIcon[slug(c)]!} alt={`${c} class icon`} width={18} height={18} format="webp" class="rounded-[3px] shrink-0" />
+            )}
+            <span>{c}</span>
+          </a>
+        );
+      })}
+      <a
+        href="/tools/legacy-calculator/"
+        class="inline-flex items-center gap-1 rounded-[8px] border border-rule-hard bg-paper-edge px-2.5 py-1.5 text-[0.8rem] font-semibold text-ochre hover:border-ochre"
+      >
+        Legacy tree →
+      </a>
+    </div>
+  </nav>
+
+  <header class="pt-7 pb-6 border-b border-rule">
     <div class="flex items-center gap-3 mb-3">
       {classIcon[slug(cls)] && (
-        <Image src={classIcon[slug(cls)]!} alt="" width={44} height={44} format="webp"
-          class="shrink-0" aria-hidden="true" />
+        <Image src={classIcon[slug(cls)]!} alt={`${cls} icon`} width={44} height={44} format="webp" class="shrink-0 rounded-[8px]" />
       )}
       <div class="flex flex-wrap gap-2">
-      <span class="tag">{races.length} of 10 races</span>
-      <span class="tag">{talents.length} talents</span>
-      <span class="tag">{trees.length} trees</span>
+        <span class="tag">{races.length} of 10 races</span>
+        <span class="tag">{talents.length} talents</span>
+        <span class="tag">{changed} new or changed</span>
+        <span class="tag">{trees.length} trees</span>
       </div>
     </div>
-    <h1 class="text-[2rem] leading-tight">{cls}</h1>
-    <p class="mt-3 max-w-[62ch] text-ink-soft leading-relaxed">{ROLE[cls] ?? ""}</p>
+    <h1 class="text-[2rem] sm:text-[2.3rem] leading-tight">{cls} talent calculator &amp; class data</h1>
+    <p class="mt-3 max-w-[64ch] text-ink-soft leading-relaxed">{ROLE[cls] ?? ""}</p>
     <div class="mt-5 flex flex-wrap gap-3">
-      <a href={`/classes/${slug(cls)}/talent-changes/`} class="card px-4 py-2.5 text-[0.92rem]">
+      <a href={`/classes/${slug(cls)}/talent-changes/`} class="card px-4 py-2.5 text-[0.9rem]">
         {cls} changes vs Classic <span class="text-ink-faint">· {changed} talents new or changed</span>
       </a>
-      <a href={`/classes/${slug(cls)}/spells/`} class="card px-4 py-2.5 text-[0.92rem]">
+      <a href={`/classes/${slug(cls)}/spells/`} class="card px-4 py-2.5 text-[0.9rem]">
         Spells by level <span class="text-ink-faint">· {spellRanks} ranks, 1 to 60</span>
       </a>
       {cls === "Mage" && (
-        <a href="/classes/mage/portals/" class="card px-4 py-2.5 text-[0.92rem]">
+        <a href="/classes/mage/portals/" class="card px-4 py-2.5 text-[0.9rem]">
           Portals and teleports <span class="text-ink-faint">· incl. Dalaran</span>
+        </a>
+      )}
+      {cls === "Priest" && (
+        <a href="/racials/#priest-racials" class="card px-4 py-2.5 text-[0.9rem]">
+          Priest racial spells <span class="text-ink-faint">· all 12 across 6 races</span>
         </a>
       )}
     </div>
@@ -76,9 +139,8 @@ const ROLE = {
 
   <section class="py-8" id="talent-calculator">
     <h2 class="text-[1.4rem] mb-1">{cls} talent calculator</h2>
-    <p class="text-[0.9rem] text-ink-soft mb-5 max-w-[66ch]">
-      All {talents.length} {cls} talents in their live spots. Plan a build, then copy the
-      link to share it.
+    <p class="text-[0.9rem] text-ink-soft mb-5 max-w-[68ch]">
+      All {talents.length} {cls} talents in their live spots (build <span class="font-mono">{build}</span>). Load a 31-point capstone starter, save named builds on your device, or copy the link to share.
     </p>
     <TalentCalculator {cls} />
   </section>
@@ -86,40 +148,84 @@ const ROLE = {
   <AdBreak />
 
   <section class="py-8 grid gap-10 lg:grid-cols-[1.3fr_1fr] border-t border-rule">
-    <div>
-      <h2 class="text-[1.3rem] mb-3">What changed for the {cls}</h2>
-      <p class="text-[0.92rem] text-ink-soft leading-relaxed">
-        {changed} of the {talents.length} talents are new or different from Classic, and the trainer list moved
-        too. <a href={`/classes/${slug(cls)}/talent-changes/`} class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Every change, talent by talent →</a>
-      </p>
-      <p class="text-[0.9rem] text-ink-soft leading-relaxed mt-3">
-        Tracking live balance passes? Filter <a href={`/hotfixes/#${slug(cls)}`} class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">official {cls} hotfixes →</a>
-        {cls === "Priest" && <> or compare all <a href="/racials/#priest-racials" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">12 Priest racial spells →</a></>}
-      </p>
+    <div class="space-y-8">
+      <div>
+        <h2 class="text-[1.3rem] mb-3">What changed for the {cls}</h2>
+        <p class="text-[0.92rem] text-ink-soft leading-relaxed">
+          {changed} of the {talents.length} talents are new or different from Classic, and {newSpellsCount} trainer spells are brand new in Forever.{" "}
+          <a href={`/classes/${slug(cls)}/talent-changes/`} class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Every change, talent by talent →</a>
+        </p>
+      </div>
+
+      {classHotfixes.length > 0 && (
+        <div>
+          <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+            <h2 class="text-[1.2rem]">Recent official {cls} hotfixes</h2>
+            <a href={`/hotfixes/#${slug(cls)}`} class="text-[0.84rem] text-rust arrow-link">All {cls} hotfixes <span class="arrow">→</span></a>
+          </div>
+          <div class="space-y-2.5">
+            {classHotfixes.map((h) => (
+              <a href={`/hotfixes/#hotfix-${h.date_iso}`} class="block tile p-4 hover:border-rust transition-colors">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <span class="font-serif text-[0.98rem]">{h.date_label}</span>
+                  <span class="font-mono text-[0.75rem] text-ink-faint">{h.bullet_count} live notes</span>
+                </div>
+                <p class="text-[0.82rem] text-ink-soft mt-1">
+                  Touched: {String(h.tags).split(",").join(" · ")}
+                </p>
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div>
+        <h2 class="text-[1.2rem] mb-3">Questions people ask</h2>
+        <div class="space-y-4">
+          {faq.map((f) => (
+            <div>
+              <h3 class="font-serif text-[0.98rem]">{f.q}</h3>
+              <p class="text-[0.88rem] text-ink-soft leading-relaxed mt-1">{f.a}</p>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
 
     <aside>
       <h2 class="text-[1.15rem] mb-3">Races that can be a {cls}</h2>
-      <table class="data">
-        <thead><tr><th>Race</th><th></th></tr></thead>
-        <tbody>
-          {
-            races.map((r) => (
-              <tr>
-                <td><a href={`/race-class/${slug(r.race)}-${slug(cls)}/`} class="hover:text-rust">{r.race}</a></td>
-                <td class="text-right">{r.is_skyborne ? <span class="tag">new</span> : null}</td>
-              </tr>
-            ))
-          }
-        </tbody>
-      </table>
+      <div tabindex="0" role="region" aria-label={`Playable races for ${cls}`} class="overflow-x-auto">
+        <table class="data">
+          <thead><tr><th>Race</th><th class="text-right">Status</th></tr></thead>
+          <tbody>
+            {
+              races.map((r) => (
+                <tr>
+                  <td><a href={`/race-class/${slug(r.race)}-${slug(cls)}/`} class="hover:text-rust font-medium">{r.race} {cls}</a></td>
+                  <td class="text-right">
+                    {newRaceSet.has(r.race) || r.is_skyborne ? <span class="tag">new in Forever</span> : <span class="text-[0.78rem] text-ink-faint">Classic</span>}
+                  </td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
 
-      <div class="tile p-4 mt-6">
-        <p class="text-[0.85rem] text-ink-soft">
-          Leveling this class? The{" "}
-          <a href="/tools/xp-calculator/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">XP calculator</a>
-          works out what 1&ndash;60 costs with your buffs up. {Number(recipeCount).toLocaleString()} profession
-          recipes are indexed too.
+      <div class="tile p-4 mt-6 space-y-2 text-[0.85rem] text-ink-soft">
+        <p>
+          Leveling a {cls}? Check the{" "}
+          <a href="/tools/xp-calculator/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">XP calculator</a>,
+          plan your{" "}
+          <a href="/tools/camping-planner/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">campsite buffs</a>,
+          or price reagents across {Number(recipeCount).toLocaleString()} recipes in the{" "}
+          <a href="/tools/crafting-calculator/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">crafting calculator</a>.
+        </p>
+        <p>
+          Still deciding? Compare roles on the{" "}
+          <a href="/tier-list/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">role matrix</a>{" "}
+          or take the{" "}
+          <a href="/tools/class-picker/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">class picker</a>.
         </p>
       </div>
     </aside>

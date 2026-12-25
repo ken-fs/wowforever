@@ -47,7 +47,7 @@ const byRace = Object.fromEntries(
               <th class="text-center w-[1%] whitespace-nowrap">
                 <span class="flex flex-col items-center gap-1">
                   {classIcon[slug(c)] && (
-                    <Image src={classIcon[slug(c)]!} alt="" width={20} height={20} format="webp" aria-hidden="true" />
+                    <Image src={classIcon[slug(c)]!} alt={`${c} icon`} width={20} height={20} format="webp" aria-hidden="true" />
                   )}
                   <span>{c}</span>
                 </span>

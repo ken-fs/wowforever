@@ -106,7 +106,7 @@ const desc = `Yes, ${race} can play ${cls} in WoW Forever${isNewCombo ? " (new c
   <header class="pt-8 pb-6 border-b border-rule">
     <div class="flex items-center gap-4 mb-3">
       {classIcon[slug(cls)] && (
-        <Image src={classIcon[slug(cls)]!} alt="" width={52} height={52} format="webp"
+        <Image src={classIcon[slug(cls)]!} alt={`${race} ${cls} icon`} width={52} height={52} format="webp"
           class="shrink-0 rounded-[8px]" aria-hidden="true" />
       )}
       <div class="flex flex-wrap gap-2">
@@ -152,7 +152,7 @@ const desc = `Yes, ${race} can play ${cls} in WoW Forever${isNewCombo ? " (new c
         {racials.map((r) => (
           <div class="tile p-4 flex gap-3.5 items-start">
             {r.icon ? (
-              <img src={`/icons/talents/${r.icon}.jpg`} alt="" width="40" height="40" loading="lazy" decoding="async" class="rounded-[6px] border border-rule-hard shrink-0 mt-0.5" />
+              <img src={`/icons/talents/${r.icon}.jpg`} alt={`${r.name} racial icon`} width="40" height="40" loading="lazy" decoding="async" class="rounded-[6px] border border-rule-hard shrink-0 mt-0.5" />
             ) : (
               <span class="w-10 h-10 rounded-[6px] border border-rule-hard flex items-center justify-center font-mono text-[0.8rem] shrink-0">{r.name.slice(0, 2)}</span>
             )}
@@ -180,7 +180,7 @@ const desc = `Yes, ${race} can play ${cls} in WoW Forever${isNewCombo ? " (new c
             {classRacials.map((cr) => (
               <div class="tile p-4 flex gap-3.5 items-start border-ochre/50">
                 {cr.icon ? (
-                  <img src={`/icons/talents/${cr.icon}.jpg`} alt="" width="40" height="40" loading="lazy" decoding="async" class="rounded-[6px] border border-ochre shrink-0 mt-0.5" />
+                  <img src={`/icons/talents/${cr.icon}.jpg`} alt={`${cr.name} Priest racial icon`} width="40" height="40" loading="lazy" decoding="async" class="rounded-[6px] border border-ochre shrink-0 mt-0.5" />
                 ) : null}
                 <div>
                   <div class="flex flex-wrap items-center gap-2">
@@ -211,7 +211,7 @@ const desc = `Yes, ${race} can play ${cls} in WoW Forever${isNewCombo ? " (new c
                 <td>
                   <span class="flex items-center gap-2.5">
                     {t.tab && specFor(cls, t.tab) && (
-                      <Image src={specFor(cls, t.tab)!} alt="" width={26} height={26}
+                      <Image src={specFor(cls, t.tab)!} alt={`${cls} ${t.tab} icon`} width={26} height={26}
                         format="webp" class="shrink-0" aria-hidden="true" />
                     )}
                     <span>{t.tab || "—"}</span>

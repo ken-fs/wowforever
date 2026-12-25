@@ -1,0 +1,467 @@
+---
+import AdBreak from "../../components/AdBreak.astro";
+import Base from "../../layouts/Base.astro";
+import { all, val, slug } from "../../data/db.ts";
+
+const build = val(`SELECT value FROM meta WHERE key='build'`);
+const profCounts = all(`
+  SELECT r.profession, COUNT(DISTINCT r.spell_id) AS n
+  FROM recipe r
+  JOIN recipe_reagent rr ON rr.spell_id = r.spell_id
+  WHERE r.profession NOT LIKE '%[DNT]%'
+  GROUP BY r.profession
+  ORDER BY r.profession
+`);
+const totalRecipes = profCounts.reduce((s, p) => s + Number(p.n), 0);
+const totalReagents = val(`SELECT COUNT(*) FROM reagent_name`);
+
+// Pick 6 useful popular recipes present in client DB as instant examples
+const featured = all(`
+  SELECT r.spell_id, r.profession, r.spell_name, CAST(r.trivial_at AS INTEGER) AS tier
+  FROM recipe r
+  WHERE r.spell_name IN ('Major Mana Potion', 'Sharpening Wheel', 'Camp Tent', 'Mana Well', 'Arcanite Bar', 'Mooncloth', 'Heavy Runecloth Bandage', 'Dense Dynamite')
+  GROUP BY r.spell_name
+  ORDER BY r.profession, r.spell_name
+  LIMIT 8
+`);
+
+const faq = [
+  {
+    q: "How many WoW Forever recipes are in this crafting calculator?",
+    a: `All ${totalRecipes.toLocaleString()} craftable recipes with verified reagent lists across ${profCounts.length} professions are indexed straight from live client build ${build}, covering ${Number(totalReagents).toLocaleString()} unique reagents.`,
+  },
+  {
+    q: "Does the calculator save my Auction House reagent prices?",
+    a: "Yes. Any gold or silver unit price you type for a reagent is stored locally in your browser so you do not have to re-enter prices for common mats like Runecloth, Mithril Bar or Black Lotus across recipes.",
+  },
+  {
+    q: "Can I combine multiple recipes into one shopping list?",
+    a: "Yes. Add as many recipes as you want to the crafting queue, set quantities (such as ×5 or ×20), and the reagent summary automatically merges shared materials into one combined shopping list and total gold cost.",
+  },
+];
+---
+<Base
+  title="WoW Forever Crafting Calculator — Reagent Costs & Batch Shopping List"
+  description={`Calculate exact reagents, batch shopping lists and gold profit across ${totalRecipes.toLocaleString()} live WoW Forever recipes for all ${profCounts.length} professions (build ${build}).`.slice(0, 165)}
+  crumbs={[{ href: "/", label: "Home" }, { href: "/tools/", label: "Tools" }, { label: "Crafting calculator" }]}
+  {build}
+  {faq}
+>
+  <header class="pt-8 pb-6 border-b border-rule">
+    <div class="flex flex-wrap gap-2 mb-3">
+      <span class="tag">Live build {build}</span>
+      <span class="tag">{totalRecipes.toLocaleString()} recipes</span>
+      <span class="tag">{profCounts.length} professions</span>
+      <span class="tag">{Number(totalReagents).toLocaleString()} reagents</span>
+    </div>
+    <h1 class="text-[2rem] sm:text-[2.4rem] leading-tight max-w-[26ch]">WoW Forever crafting &amp; reagent calculator</h1>
+    <p class="mt-3 max-w-[68ch] text-ink-soft leading-relaxed">
+      Search any recipe across all {profCounts.length} professions, stack multiple crafts into a batch queue, and enter your realm's Auction House prices to see total crafting cost and profit. Reagent prices stay saved on your device.
+    </p>
+  </header>
+
+  <section class="py-8" id="crafting-app" data-craft-app>
+    <!-- Featured quick-load chips -->
+    {featured.length > 0 && (
+      <div class="flex flex-wrap items-center gap-2 mb-5">
+        <span class="text-[0.78rem] font-semibold text-ink-faint">Quick add:</span>
+        {featured.map((f) => (
+          <button
+            type="button"
+            class="cc-chip"
+            data-quick-id={f.spell_id}
+          >
+            + {f.spell_name} <span class="opacity-65">({f.profession})</span>
+          </button>
+        ))}
+      </div>
+    )}
+
+    <div class="grid gap-6 lg:grid-cols-[1.1fr_1fr] items-start">
+      <!-- Left: Search & Pick Recipes -->
+      <div class="tile p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-[1.15rem]">1. Pick recipes</h2>
+          <span class="font-mono text-[0.76rem] text-ink-faint" data-cc-status>Loading {totalRecipes.toLocaleString()} recipes…</span>
+        </div>
+
+        <div class="grid gap-2.5 sm:grid-cols-[1fr_11.5rem] mb-4">
+          <label for="cc-query" class="sr-only">Search recipe or reagent name</label>
+          <input
+            id="cc-query"
+            type="search"
+            placeholder="Search recipe or reagent (e.g. Potion, Camp, Thorium)…"
+            class="w-full rounded-[10px] border border-rule-hard bg-paper px-3.5 py-2 text-[0.9rem] text-ink placeholder:text-ink-faint focus:outline-none focus:border-rust"
+            data-cc-query
+          />
+          <label for="cc-prof" class="sr-only">Filter by profession</label>
+          <select
+            id="cc-prof"
+            class="rounded-[10px] border border-rule-hard bg-paper px-3 py-2 text-[0.86rem] text-ink focus:outline-none focus:border-rust"
+            data-cc-prof
+          >
+            <option value="all">All professions ({totalRecipes})</option>
+            {profCounts.map((p) => (
+              <option value={p.profession}>{p.profession} ({p.n})</option>
+            ))}
+          </select>
+        </div>
+
+        <div class="divide-y divide-rule max-h-[28rem] overflow-y-auto pr-1" data-cc-results aria-live="polite">
+          <p class="py-6 text-center text-[0.86rem] text-ink-faint">Loading live recipe database…</p>
+        </div>
+      </div>
+
+      <!-- Right: Crafting Queue + Merged Shopping List + Cost -->
+      <div class="space-y-5">
+        <div class="tile p-5">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h2 class="text-[1.15rem]">2. Crafting queue</h2>
+            <button type="button" class="text-[0.78rem] text-ink-faint hover:text-rust underline decoration-rule-hard underline-offset-2 cursor-pointer" data-cc-clear>
+              Clear queue
+            </button>
+          </div>
+          <div data-cc-queue class="space-y-2">
+            <p class="text-[0.86rem] text-ink-faint py-3">Click "+ Add" on any recipe to start a shopping list.</p>
+          </div>
+        </div>
+
+        <div class="tile p-5">
+          <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+            <h2 class="text-[1.15rem]">3. Combined reagents &amp; gold cost</h2>
+            <button type="button" class="text-[0.76rem] text-ink-faint hover:text-rust underline decoration-rule-hard underline-offset-2 cursor-pointer" data-cc-copy>
+              Copy shopping list
+            </button>
+          </div>
+
+          <div class="grid gap-3 grid-cols-2 sm:grid-cols-3 mb-4">
+            <div class="rounded-[10px] border border-rule bg-paper-edge p-3">
+              <p class="text-[0.72rem] text-ink-faint font-semibold">Total craft cost</p>
+              <p class="font-mono text-[1.25rem] text-rust mt-0.5" data-cc-total-cost>0.00g</p>
+            </div>
+            <div class="rounded-[10px] border border-rule bg-paper-edge p-3">
+              <p class="text-[0.72rem] text-ink-faint font-semibold">Sale revenue (opt.)</p>
+              <label for="cc-sell" class="sr-only">Optional total sale value in gold</label>
+              <input
+                id="cc-sell"
+                type="number"
+                min="0"
+                step="0.1"
+                placeholder="0g"
+                class="w-full mt-0.5 bg-transparent font-mono text-[1.15rem] text-ink placeholder:text-ink-faint focus:outline-none"
+                data-cc-sell
+              />
+            </div>
+            <div class="rounded-[10px] border border-rule bg-paper-edge p-3 col-span-2 sm:col-span-1">
+              <p class="text-[0.72rem] text-ink-faint font-semibold">Net profit</p>
+              <p class="font-mono text-[1.25rem] mt-0.5" data-cc-profit>—</p>
+            </div>
+          </div>
+
+          <div tabindex="0" role="region" aria-label="Combined reagent shopping list" class="overflow-x-auto">
+            <table class="data">
+              <thead>
+                <tr>
+                  <th>Reagent</th>
+                  <th class="text-right w-16">Qty</th>
+                  <th class="text-right w-28">AH price (g)</th>
+                  <th class="text-right w-24">Subtotal</th>
+                </tr>
+              </thead>
+              <tbody data-cc-mats>
+                <tr><td colspan="4" class="text-ink-faint text-[0.85rem] py-4">No reagents queued yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-[0.75rem] text-ink-faint mt-3">
+            Enter unit prices in gold (e.g. <span class="font-mono">0.25</span> = 25s). Prices save automatically in your browser.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <AdBreak />
+
+  <section class="py-8 border-t border-rule grid gap-8 lg:grid-cols-2">
+    <div>
+      <h2 class="text-[1.25rem] mb-3">Browse full profession guides</h2>
+      <p class="text-[0.88rem] text-ink-soft mb-4">
+        Need passive profession bonuses, camp objects or cheapest 1–100 starter paths? Open any profession page:
+      </p>
+      <div class="grid gap-2 grid-cols-2 sm:grid-cols-3 text-[0.86rem]">
+        {profCounts.map((p) => (
+          <a href={`/professions/${slug(p.profession)}/`} class="card px-3 py-2 flex items-center justify-between">
+            <span>{p.profession}</span>
+            <span class="font-mono text-[0.75rem] text-ink-faint">{p.n}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+
+    <div>
+      <h2 class="text-[1.25rem] mb-3">Questions people ask</h2>
+      <div class="space-y-4">
+        {faq.map((f) => (
+          <div>
+            <h3 class="font-serif text-[0.98rem]">{f.q}</h3>
+            <p class="text-[0.88rem] text-ink-soft leading-relaxed mt-1">{f.a}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <style is:global>
+    .cc-chip {
+      border: 1px solid var(--color-rule-hard); background: var(--color-card); color: var(--color-ink-soft);
+      border-radius: 999px; padding: 0.25rem 0.7rem; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+    }
+    .cc-chip:hover { border-color: var(--color-rust); color: var(--color-ink); }
+    .cc-add-btn {
+      border: 1px solid var(--color-rule-hard); background: var(--color-paper-edge); color: var(--color-ink);
+      border-radius: 7px; padding: 0.28rem 0.65rem; font-size: 0.78rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .cc-add-btn:hover { border-color: var(--color-rust); color: var(--color-ember-lite); }
+  </style>
+
+  <script is:inline>
+  (() => {
+    const root = document.querySelector("[data-craft-app]");
+    if (!root) return;
+    const PRICE_KEY = "wowforever_ah_prices_v1";
+    const $ = (s) => root.querySelector(s);
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+    let DB = null; // { reagents: Record<id, name>, recipes: [id, prof, name, tier, [[rid, cnt], ...]] }
+    let byId = new Map();
+    const queue = []; // { id, qty }
+    let prices = {};
+    try { prices = JSON.parse(localStorage.getItem(PRICE_KEY) || "{}"); } catch {}
+
+    function savePrices() {
+      try { localStorage.setItem(PRICE_KEY, JSON.stringify(prices)); } catch {}
+    }
+
+    function fmtGold(g) {
+      if (!Number.isFinite(g) || g === 0) return "0.00g";
+      return `${g.toFixed(2)}g`;
+    }
+
+    function renderResults() {
+      if (!DB) return;
+      const q = ($("[data-cc-query]")?.value || "").trim().toLowerCase();
+      const prof = $("[data-cc-prof]")?.value || "all";
+      const list = [];
+      for (const r of DB.recipes) {
+        if (prof !== "all" && r[1] !== prof) continue;
+        if (q) {
+          const nameHit = r[2].toLowerCase().includes(q);
+          const matHit = !nameHit && r[4].some(([rid]) => (DB.reagents[rid] || "").toLowerCase().includes(q));
+          if (!nameHit && !matHit) continue;
+        }
+        list.push(r);
+        if (list.length >= 60) break;
+      }
+      const status = $("[data-cc-status]");
+      if (status) status.textContent = q || prof !== "all" ? `Showing ${list.length}${list.length === 60 ? "+" : ""} matches` : `${DB.recipes.length.toLocaleString()} recipes indexed`;
+
+      const container = $("[data-cc-results]");
+      if (!list.length) {
+        container.innerHTML = `<p class="py-6 text-center text-[0.86rem] text-ink-faint">No recipes matched "${esc(q)}". Try another item or switch profession.</p>`;
+        return;
+      }
+      container.innerHTML = list.map((r) => {
+        const matsStr = r[4].map(([rid, cnt]) => `${DB.reagents[rid] || `#${rid}`} ×${cnt}`).join(" · ");
+        return (
+          `<div class="py-2.5 flex items-start justify-between gap-3">` +
+            `<div class="min-w-0">` +
+              `<p class="font-medium text-[0.9rem] leading-snug">${esc(r[2])} <span class="text-[0.74rem] text-ink-faint font-mono">${esc(r[1])}${r[3] ? ` · gray @${r[3]}` : ""}</span></p>` +
+              `<p class="text-[0.78rem] text-ink-soft mt-0.5 truncate" title="${esc(matsStr)}">${esc(matsStr)}</p>` +
+            `</div>` +
+            `<button type="button" class="cc-add-btn shrink-0" data-add-id="${r[0]}">+ Add</button>` +
+          `</div>`
+        );
+      }).join("");
+    }
+
+    function addRecipe(id, qty = 1) {
+      const existing = queue.find((x) => x.id === id);
+      if (existing) existing.qty += qty;
+      else queue.push({ id, qty });
+      renderQueue();
+    }
+
+    function renderQueue() {
+      const qEl = $("[data-cc-queue]");
+      const mEl = $("[data-cc-mats]");
+      if (!queue.length) {
+        qEl.innerHTML = `<p class="text-[0.86rem] text-ink-faint py-3">Click "+ Add" on any recipe to start a shopping list.</p>`;
+        mEl.innerHTML = `<tr><td colspan="4" class="text-ink-faint text-[0.85rem] py-4">No reagents queued yet.</td></tr>`;
+        $("[data-cc-total-cost]").textContent = "0.00g";
+        $("[data-cc-profit]").textContent = "—";
+        return;
+      }
+
+      qEl.innerHTML = queue.map((item, idx) => {
+        const r = byId.get(item.id);
+        if (!r) return "";
+        return (
+          `<div class="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-rule bg-paper-edge px-3 py-2">` +
+            `<div class="min-w-0">` +
+              `<p class="text-[0.88rem] font-medium truncate">${esc(r[2])}</p>` +
+              `<p class="text-[0.72rem] text-ink-faint">${esc(r[1])}</p>` +
+            `</div>` +
+            `<div class="flex items-center gap-1.5">` +
+              `<button type="button" class="cc-add-btn !px-2" data-q-dec="${idx}" aria-label="Decrease quantity">−</button>` +
+              `<input type="number" min="1" max="999" value="${item.qty}" data-q-qty="${idx}" aria-label="Quantity for ${esc(r[2])}" class="w-14 text-center rounded-[6px] border border-rule-hard bg-paper py-0.5 font-mono text-[0.84rem]" />` +
+              `<button type="button" class="cc-add-btn !px-2" data-q-inc="${idx}" aria-label="Increase quantity">+</button>` +
+              `<button type="button" class="text-ink-faint hover:text-rust px-1 cursor-pointer" data-q-del="${idx}" aria-label="Remove ${esc(r[2])}">×</button>` +
+            `</div>` +
+          `</div>`
+        );
+      }).join("");
+
+      // Merge reagents
+      const totals = new Map();
+      for (const item of queue) {
+        const r = byId.get(item.id);
+        if (!r) continue;
+        for (const [rid, cnt] of r[4]) {
+          totals.set(rid, (totals.get(rid) || 0) + cnt * item.qty);
+        }
+      }
+
+      const sorted = [...totals.entries()].sort((a, b) => b[1] - a[1]);
+      mEl.innerHTML = sorted.map(([rid, qty]) => {
+        const name = DB.reagents[rid] || `Item #${rid}`;
+        const p = prices[rid] ?? "";
+        const sub = Number(p) > 0 ? Number(p) * qty : 0;
+        return (
+          `<tr>` +
+            `<td class="font-medium">${esc(name)}</td>` +
+            `<td class="text-right font-mono">${qty}</td>` +
+            `<td class="text-right"><input type="number" min="0" step="0.05" placeholder="0" value="${esc(p)}" data-price-id="${rid}" aria-label="Unit price in gold for ${esc(name)}" class="w-20 text-right rounded-[6px] border border-rule-hard bg-paper px-2 py-0.5 font-mono text-[0.82rem]" /></td>` +
+            `<td class="text-right font-mono text-ink-soft" data-sub-id="${rid}">${sub ? fmtGold(sub) : "—"}</td>` +
+          `</tr>`
+        );
+      }).join("");
+
+      updateTotals(sorted);
+    }
+
+    function updateTotals(sortedEntries) {
+      let totalCost = 0;
+      const entries = sortedEntries || (() => {
+        const totals = new Map();
+        for (const item of queue) {
+          const r = byId.get(item.id);
+          if (!r) continue;
+          for (const [rid, cnt] of r[4]) totals.set(rid, (totals.get(rid) || 0) + cnt * item.qty);
+        }
+        return [...totals.entries()];
+      })();
+
+      for (const [rid, qty] of entries) {
+        const p = Number(prices[rid] || 0);
+        const sub = p > 0 ? p * qty : 0;
+        totalCost += sub;
+        const subCell = root.querySelector(`[data-sub-id="${rid}"]`);
+        if (subCell) subCell.textContent = sub ? fmtGold(sub) : "—";
+      }
+
+      $("[data-cc-total-cost]").textContent = fmtGold(totalCost);
+      const sellVal = Number($("[data-cc-sell]")?.value || 0);
+      const profEl = $("[data-cc-profit]");
+      if (sellVal > 0) {
+        const diff = sellVal - totalCost;
+        profEl.textContent = `${diff >= 0 ? "+" : ""}${diff.toFixed(2)}g`;
+        profEl.style.color = diff >= 0 ? "var(--color-moss)" : "var(--color-rust)";
+      } else {
+        profEl.textContent = "—";
+        profEl.style.color = "";
+      }
+    }
+
+    root.addEventListener("click", (e) => {
+      const addBtn = e.target.closest("[data-add-id]");
+      if (addBtn) { addRecipe(+addBtn.dataset.addId, 1); return; }
+      const qk = e.target.closest("[data-quick-id]");
+      if (qk && DB) { addRecipe(+qk.dataset.quickId, 1); return; }
+      const inc = e.target.closest("[data-q-inc]");
+      if (inc) { queue[+inc.dataset.qInc].qty++; renderQueue(); return; }
+      const dec = e.target.closest("[data-q-dec]");
+      if (dec) {
+        const i = +dec.dataset.qDec;
+        if (queue[i].qty > 1) queue[i].qty--;
+        else queue.splice(i, 1);
+        renderQueue();
+        return;
+      }
+      const del = e.target.closest("[data-q-del]");
+      if (del) { queue.splice(+del.dataset.qDel, 1); renderQueue(); return; }
+    });
+
+    root.addEventListener("input", (e) => {
+      if (e.target.matches("[data-cc-query], [data-cc-prof]")) { renderResults(); return; }
+      if (e.target.matches("[data-q-qty]")) {
+        const i = +e.target.dataset.qQty;
+        queue[i].qty = Math.max(1, Math.min(999, parseInt(e.target.value, 10) || 1));
+        renderQueue();
+        return;
+      }
+      if (e.target.matches("[data-price-id]")) {
+        const rid = e.target.dataset.priceId;
+        const val = e.target.value.trim();
+        if (val === "") delete prices[rid];
+        else prices[rid] = val;
+        savePrices();
+        updateTotals();
+        return;
+      }
+      if (e.target.matches("[data-cc-sell]")) { updateTotals(); }
+    });
+
+    $("[data-cc-clear]")?.addEventListener("click", () => { queue.length = 0; renderQueue(); });
+    $("[data-cc-copy]")?.addEventListener("click", async (e) => {
+      if (!queue.length || !DB) return;
+      const lines = ["WoW Forever Crafting List:"];
+      for (const item of queue) {
+        const r = byId.get(item.id);
+        if (r) lines.push(`- ${item.qty}x ${r[2]} (${r[1]})`);
+      }
+      lines.push("", "Reagents:");
+      const totals = new Map();
+      for (const item of queue) {
+        const r = byId.get(item.id);
+        if (!r) continue;
+        for (const [rid, cnt] of r[4]) totals.set(rid, (totals.get(rid) || 0) + cnt * item.qty);
+      }
+      for (const [rid, qty] of totals) lines.push(`- ${qty}x ${DB.reagents[rid] || rid}`);
+      const btn = e.currentTarget;
+      try {
+        await navigator.clipboard.writeText(lines.join("\n"));
+        btn.textContent = "Copied!";
+        setTimeout(() => (btn.textContent = "Copy shopping list"), 1800);
+      } catch {}
+    });
+
+    fetch("/data/crafting-recipes.json")
+      .then((r) => r.json())
+      .then((data) => {
+        DB = data;
+        byId = new Map(data.recipes.map((r) => [r[0], r]));
+        renderResults();
+        // Pre-load first featured recipe so visitors immediately see live math
+        const firstQuick = root.querySelector("[data-quick-id]");
+        if (firstQuick && byId.has(+firstQuick.dataset.quickId)) {
+          addRecipe(+firstQuick.dataset.quickId, 1);
+        }
+      })
+      .catch(() => {
+        const status = $("[data-cc-status]");
+        if (status) status.textContent = "Could not load recipe index.";
+      });
+  })();
+  </script>
+</Base>

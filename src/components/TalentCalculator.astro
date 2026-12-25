@@ -8,6 +8,7 @@
  *   - 第 r 行要在本系先投 5×(r−1) 点（TraitCond.SpentAmountRequired 0/5/…/30）
  *   - 有箭头的天赋要先把前置点满
  * 分享：build 存在 URL hash（#t=…），每系一串数字，按 行、列 排序，末尾的 0 省掉。
+ * 2026-12-25 升级：新增单树清空、专精 31 点起手模板、localStorage 命名保存/读取、完整图标 alt。
  */
 import { all, slug } from "../data/db.ts";
 
@@ -36,9 +37,9 @@ const edges = edgeRows.map((e) => {
 // 网格尺寸（px）：图标 44，格距 58
 const PITCH = 58, ICON = 44, COLS = 4, ROWS = 7;
 const W = COLS * PITCH, H = ROWS * PITCH;
-const cx = (c) => (c - 1) * PITCH + PITCH / 2;
-const cy = (r) => (r - 1) * PITCH + PITCH / 2;
-const data = { cls, cap: 51, changes: `/classes/${slug(cls)}/talent-changes/`, trees, edges };
+const cx = (c: number) => (c - 1) * PITCH + PITCH / 2;
+const cy = (r: number) => (r - 1) * PITCH + PITCH / 2;
+const data = { cls, clsSlug: slug(cls), cap: 51, changes: `/classes/${slug(cls)}/talent-changes/`, trees, edges };
 ---
 <div class="tcalc" data-tcalc>
   <div class="flex flex-wrap items-end justify-between gap-4 mb-4">
@@ -56,9 +57,42 @@ const data = { cls, cap: 51, changes: `/classes/${slug(cls)}/talent-changes/`, t
         <p class="font-mono text-[1.6rem] leading-none mt-1" data-level>—</p>
       </div>
     </div>
-    <div class="flex gap-2">
-      <button type="button" class="tc-btn" data-reset>Reset</button>
+    <div class="flex flex-wrap gap-2">
+      <button type="button" class="tc-btn" data-save-toggle>Save build</button>
+      <button type="button" class="tc-btn" data-reset>Reset all</button>
       <button type="button" class="btn-ember" data-copy>Copy link</button>
+    </div>
+  </div>
+
+  <!-- Quick spec starter loader + saved builds bar -->
+  <div class="tile p-4 mb-5 space-y-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="text-[0.78rem] font-semibold text-ink-faint mr-1">Quick 31-pt capstone starter:</span>
+      {trees.map((tree, t) => (
+        <button type="button" class="tc-chip" data-starter={t}>
+          {tree.name} capstone
+        </button>
+      ))}
+      <span class="text-[0.74rem] text-ink-faint ml-auto">Loads a legal 31-point path to the tree capstone so you can customize the remaining 20 points.</span>
+    </div>
+
+    <div class="hidden pt-3 border-t border-rule flex flex-wrap items-center gap-2" data-save-row>
+      <label for="tc-save-name" class="sr-only">Build name</label>
+      <input
+        id="tc-save-name"
+        type="text"
+        maxlength="40"
+        placeholder={`e.g. ${cls} PvE Raids or Leveling`}
+        class="rounded-[8px] border border-rule-hard bg-paper px-3 py-1.5 text-[0.84rem] text-ink placeholder:text-ink-faint w-60 max-w-full"
+        data-save-input
+      />
+      <button type="button" class="tc-btn !py-1.5 !px-3 !text-[0.82rem]" data-save-confirm>Save locally</button>
+      <span class="text-[0.75rem] text-ink-faint" data-save-status></span>
+    </div>
+
+    <div class="hidden pt-3 border-t border-rule" data-saved-wrap>
+      <p class="text-[0.75rem] font-semibold text-ink-faint mb-2">Saved {cls} builds (stored on this device)</p>
+      <div class="flex flex-wrap gap-2" data-saved-list></div>
     </div>
   </div>
 
@@ -75,7 +109,15 @@ const data = { cls, cap: 51, changes: `/classes/${slug(cls)}/talent-changes/`, t
       <div class="tc-tree" data-tree={t}>
         <div class="flex items-baseline justify-between mb-2" style={`width:${W}px`}>
           <h3 class="font-serif text-[1.1rem]">{tree.name}</h3>
-          <span class="font-mono text-[0.85rem] text-ink-faint" data-spent={t}>0</span>
+          <div class="flex items-center gap-2.5">
+            <span class="font-mono text-[0.85rem] text-ink-faint" data-spent={t}>0</span>
+            <button
+              type="button"
+              class="text-[0.72rem] text-ink-faint hover:text-rust underline decoration-rule-hard underline-offset-2 cursor-pointer"
+              data-reset-tree={t}
+              aria-label={`Reset ${tree.name} tree`}
+            >Reset</button>
+          </div>
         </div>
         <div class="relative" style={`width:${W}px;height:${H}px`}>
           <svg class="absolute inset-0 pointer-events-none" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
@@ -90,7 +132,6 @@ const data = { cls, cap: 51, changes: `/classes/${slug(cls)}/talent-changes/`, t
               return <path d={path} class="tc-arrow" data-edge={`${a}-${b}`} marker-end={`url(#tc-head-${t})`} />;
             })}
             <defs>
-              {/* marker 不继承线条颜色，所以亮/暗各一个，JS 切 marker-end */}
               <marker id={`tc-head-${t}`} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
                 <path d="M0,0 L8,4 L0,8 z" fill="#3a3f3a" />
               </marker>
@@ -103,7 +144,7 @@ const data = { cls, cap: 51, changes: `/classes/${slug(cls)}/talent-changes/`, t
             <div class="tc-cell absolute" style={`left:${cx(x.c) - ICON / 2}px;top:${cy(x.r) - ICON / 2}px`} data-cell={`${t}-${i}`}>
               <button type="button" class="tc-talent" data-t={t} data-i={i} aria-label={`${x.n}, 0 of ${x.m}`}>
                 {x.ic
-                  ? <img src={`/icons/talents/${x.ic}.jpg`} alt="" width={ICON} height={ICON} loading="lazy" decoding="async" />
+                  ? <img src={`/icons/talents/${x.ic}.jpg`} alt={`${x.n} (${cls} ${tree.name} talent)`} width={ICON} height={ICON} loading="lazy" decoding="async" />
                   : <span class="tc-fallback">{x.n.slice(0, 2)}</span>}
                 <span class="tc-rank" data-rank>0/{x.m}</span>
               </button>
@@ -127,9 +168,19 @@ const data = { cls, cap: 51, changes: `/classes/${slug(cls)}/talent-changes/`, t
 <style>
   .tc-btn {
     border: 1px solid var(--color-rule-hard); padding: 0.6rem 1rem; font-size: 0.88rem; font-weight: 600;
-    background: var(--color-card); border-radius: 10px;
+    background: var(--color-card); border-radius: 10px; cursor: pointer;
   }
   .tc-btn:hover { border-color: var(--color-rust); color: var(--color-ember-lite); }
+  .tc-chip {
+    border: 1px solid var(--color-rule-hard); background: var(--color-paper-edge); color: var(--color-ink-soft);
+    border-radius: 999px; padding: 0.25rem 0.72rem; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+  }
+  .tc-chip:hover { border-color: var(--color-rust); color: var(--color-ink); }
+  .tc-saved-pill {
+    display: inline-flex; align-items: center; gap: 0.45rem;
+    border: 1px solid var(--color-rule-hard); background: var(--color-paper-edge);
+    border-radius: 8px; padding: 0.28rem 0.55rem; font-size: 0.78rem;
+  }
   .tc-cell { width: 44px; height: 44px; }
   .tc-talent {
     position: relative; display: block; width: 44px; height: 44px; padding: 0;
@@ -140,9 +191,8 @@ const data = { cls, cap: 51, changes: `/classes/${slug(cls)}/talent-changes/`, t
   .tc-fallback { line-height: 40px; text-align: center; font-family: var(--font-mono, monospace); font-size: .8rem; }
   .tc-talent[data-state="locked"] { filter: grayscale(1); opacity: .45; }
   .tc-talent[data-state="open"] { border-color: var(--color-ink-faint); }
-  .tc-talent[data-state="part"] { border-color: var(--color-moss); }
+  .tc-talent[data-state="part"] { border-color: var(--color-moss); box-shadow: 0 0 14px -6px color-mix(in srgb, var(--color-moss) 80%, transparent); }
   .tc-talent[data-state="max"] { border-color: var(--color-ochre); box-shadow: 0 0 18px -4px color-mix(in srgb, var(--color-ochre) 70%, transparent); }
-  .tc-talent[data-state="part"] { box-shadow: 0 0 14px -6px color-mix(in srgb, var(--color-moss) 80%, transparent); }
   .tc-talent:focus-visible { outline: 2px solid var(--color-rust); outline-offset: 2px; }
   .tc-rank {
     position: absolute; right: -8px; bottom: -8px; font: 600 .62rem/1 var(--font-mono, monospace);
@@ -167,9 +217,10 @@ const data = { cls, cap: 51, changes: `/classes/${slug(cls)}/talent-changes/`, t
   if (!root) return;
   const D = JSON.parse(root.querySelector("[data-tcalc-data]").textContent);
   const T = D.trees;
+  const STORAGE_KEY = `wowforever_builds_${D.clsSlug}`;
   const pts = T.map((t) => t.talents.map(() => 0));
-  const pre = T.map((t) => t.talents.map(() => [])); // 每个天赋的前置
-  const dep = T.map((t) => t.talents.map(() => [])); // 每个天赋解锁的
+  const pre = T.map((t) => t.talents.map(() => []));
+  const dep = T.map((t) => t.talents.map(() => []));
   for (const [t, a, b] of D.edges) { pre[t][b].push(a); dep[t][a].push(b); }
   const $ = (s) => root.querySelector(s);
   const total = () => pts.flat().reduce((a, b) => a + b, 0);
@@ -204,6 +255,67 @@ const data = { cls, cap: 51, changes: `/classes/${slug(cls)}/talent-changes/`, t
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const TAG = { new: "New in Forever", changed: "Changed since Classic", moved: "Moved since Classic", same: "Same as Classic" };
   let shown = null;
+
+  function encode() {
+    return pts.map((r) => r.join("").replace(/0+$/, "")).join("-").replace(/-+$/, "");
+  }
+
+  function loadCode(code) {
+    pts.forEach((r) => r.fill(0));
+    const parts = String(code || "").split("-");
+    let progress = true;
+    while (progress) {
+      progress = false;
+      T.forEach((tree, t) => tree.talents.forEach((x, i) => {
+        const want = Math.min(x.m, +(parts[t]?.[i] ?? 0));
+        while (pts[t][i] < want && canAdd(t, i)) { pts[t][i]++; progress = true; }
+      }));
+    }
+    shown = null;
+    render();
+  }
+
+  // Fill a legal 31-point path down to the tree's row-7 capstone (deterministic & client-legal)
+  function loadCapstoneStarter(t) {
+    pts.forEach((r) => r.fill(0));
+    const tree = T[t];
+    // Collect prerequisites of the deepest talent(s) first so arrows are always unlocked
+    const maxRow = Math.max(...tree.talents.map((x) => x.r));
+    const mustMax = new Set();
+    const queue = [];
+    tree.talents.forEach((x, i) => { if (x.r === maxRow) queue.push(i); });
+    while (queue.length) {
+      const idx = queue.shift();
+      if (mustMax.has(idx)) continue;
+      mustMax.add(idx);
+      for (const p of pre[t][idx]) queue.push(p);
+    }
+    // Step row by row from row 1..maxRow
+    for (let row = 1; row <= maxRow; row++) {
+      // First max any required prerequisite on this row
+      tree.talents.forEach((x, i) => {
+        if (x.r === row && mustMax.has(i)) {
+          while (canAdd(t, i)) pts[t][i]++;
+        }
+      });
+      // Then fill up to 5*row points (up to 30 before final row)
+      const target = row < maxRow ? Math.min(30, row * 5) : 31;
+      for (let pass = 0; pass < 3 && spent(t) < target; pass++) {
+        tree.talents.forEach((x, i) => {
+          if (x.r <= row && spent(t) < target) {
+            while (spent(t) < target && canAdd(t, i)) pts[t][i]++;
+          }
+        });
+      }
+    }
+    // Ensure capstone itself is picked
+    tree.talents.forEach((x, i) => {
+      if (x.r === maxRow && canAdd(t, i)) pts[t][i]++;
+    });
+    shown = null;
+    render();
+  }
+
   function info(t, i) {
     shown = [t, i];
     const x = T[t].talents[i], p = pts[t][i], w = why(t, i);
@@ -249,21 +361,63 @@ const data = { cls, cap: 51, changes: `/classes/${slug(cls)}/talent-changes/`, t
       el.toggleAttribute("data-on", maxed(t, a));
       el.setAttribute("marker-end", `url(#tc-head-${maxed(t, a) ? "on-" : ""}${t})`);
     }
-    const code = pts.map((r) => r.join("").replace(/0+$/, "")).join("-").replace(/-+$/, "");
+    const code = encode();
     history.replaceState(null, "", tot ? `#t=${code}` : location.pathname + location.search);
     if (shown) info(...shown);
+  }
+
+  // Saved builds in localStorage
+  function readSaved() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
+    catch { return []; }
+  }
+  function writeSaved(list) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch {}
+  }
+  function renderSaved() {
+    const list = readSaved();
+    const wrap = $("[data-saved-wrap]");
+    const container = $("[data-saved-list]");
+    if (!wrap || !container) return;
+    if (!list.length) { wrap.classList.add("hidden"); return; }
+    wrap.classList.remove("hidden");
+    container.innerHTML = list.map((b, idx) =>
+      `<span class="tc-saved-pill">` +
+      `<button type="button" class="hover:text-rust cursor-pointer font-medium" data-load-saved="${idx}">${esc(b.name)} <span class="font-mono text-ink-faint">(${esc(b.split)})</span></button>` +
+      `<button type="button" class="text-ink-faint hover:text-rust cursor-pointer" data-del-saved="${idx}" aria-label="Delete ${esc(b.name)}">×</button>` +
+      `</span>`
+    ).join("");
   }
 
   function add(t, i) { if (canAdd(t, i)) { pts[t][i]++; render(); } info(t, i); }
   function remove(t, i) { if (canRemove(t, i)) { pts[t][i]--; render(); } info(t, i); }
 
   root.addEventListener("click", (e) => {
+    const starter = e.target.closest("[data-starter]");
+    if (starter) { loadCapstoneStarter(+starter.dataset.starter); return; }
+    const rt = e.target.closest("[data-reset-tree]");
+    if (rt) { pts[+rt.dataset.resetTree].fill(0); shown = null; render(); return; }
+    const loadBtn = e.target.closest("[data-load-saved]");
+    if (loadBtn) {
+      const item = readSaved()[+loadBtn.dataset.loadSaved];
+      if (item) loadCode(item.code);
+      return;
+    }
+    const delBtn = e.target.closest("[data-del-saved]");
+    if (delBtn) {
+      const list = readSaved();
+      list.splice(+delBtn.dataset.delSaved, 1);
+      writeSaved(list);
+      renderSaved();
+      return;
+    }
     const m = e.target.closest("[data-minus]");
     if (m) { remove(+m.dataset.t, +m.dataset.i); return; }
     const b = e.target.closest(".tc-talent");
     if (!b) return;
     (e.shiftKey ? remove : add)(+b.dataset.t, +b.dataset.i);
   });
+
   root.addEventListener("contextmenu", (e) => {
     const b = e.target.closest(".tc-talent");
     if (!b) return;
@@ -278,6 +432,7 @@ const data = { cls, cap: 51, changes: `/classes/${slug(cls)}/talent-changes/`, t
     const b = e.target.closest(".tc-talent");
     if (b) info(+b.dataset.t, +b.dataset.i);
   });
+
   $("[data-reset]").addEventListener("click", () => { pts.forEach((r) => r.fill(0)); shown = null; render(); });
   $("[data-copy]").addEventListener("click", async (e) => {
     const btn = e.currentTarget;
@@ -286,19 +441,30 @@ const data = { cls, cap: 51, changes: `/classes/${slug(cls)}/talent-changes/`, t
     setTimeout(() => (btn.textContent = "Copy link"), 1800);
   });
 
-  // 读 #t= ：逐点按规则加，不合法的点自动丢掉（旧 build 的链接在新树上也不会搞出非法状态）
-  const m = /#t=([0-9-]+)/.exec(location.hash);
-  if (m) {
-    const parts = m[1].split("-");
-    let progress = true;
-    while (progress) {
-      progress = false;
-      T.forEach((tree, t) => tree.talents.forEach((x, i) => {
-        const want = Math.min(x.m, +(parts[t]?.[i] ?? 0));
-        while (pts[t][i] < want && canAdd(t, i)) { pts[t][i]++; progress = true; }
-      }));
+  const saveRow = $("[data-save-row]");
+  const saveInput = $("[data-save-input]");
+  const saveStatus = $("[data-save-status]");
+  $("[data-save-toggle]")?.addEventListener("click", () => {
+    saveRow?.classList.toggle("hidden");
+    if (saveRow && !saveRow.classList.contains("hidden")) saveInput?.focus();
+  });
+  $("[data-save-confirm]")?.addEventListener("click", () => {
+    if (!total()) {
+      if (saveStatus) saveStatus.textContent = "Spend at least 1 point before saving.";
+      return;
     }
-  }
-  render();
+    const name = (saveInput?.value || "").trim() || `${D.cls} ${T.map((_, t) => spent(t)).join("/")}`;
+    const list = readSaved().filter((x) => x.name !== name);
+    list.unshift({ name, split: T.map((_, t) => spent(t)).join("/"), code: encode() });
+    writeSaved(list.slice(0, 12));
+    if (saveInput) saveInput.value = "";
+    if (saveStatus) saveStatus.textContent = `Saved "${name}".`;
+    renderSaved();
+  });
+
+  const m = /#t=([0-9-]+)/.exec(location.hash);
+  if (m) loadCode(m[1]);
+  else render();
+  renderSaved();
 })();
 </script>

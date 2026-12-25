@@ -1,0 +1,300 @@
+---
+import AdBreak from "../components/AdBreak.astro";
+import Base from "../layouts/Base.astro";
+import { all, slug, val } from "../data/db.ts";
+import { Image } from "astro:assets";
+import { classIcon } from "../data/assets.ts";
+
+const build = val(`SELECT value FROM meta WHERE key='build'`);
+const latestHotfix = val(`SELECT date_label FROM hotfix ORDER BY date_iso DESC LIMIT 1`) ?? "December 18, 2026";
+const latestHotfixIso = val(`SELECT date_iso FROM hotfix ORDER BY date_iso DESC LIMIT 1`) ?? "2026-12-18";
+
+const talentMap = new Map(
+  all(`SELECT class, COUNT(*) AS total, SUM(status IN ('new','changed')) AS changed FROM talent_node GROUP BY class`)
+    .map((r) => [r.class, { total: Number(r.total), changed: Number(r.changed) }]),
+);
+
+const hotfixCountMap = new Map<string, number>();
+for (const h of all(`SELECT tags FROM hotfix`)) {
+  for (const t of String(h.tags || "").split(",")) {
+    if (t) hotfixCountMap.set(t, (hotfixCountMap.get(t) || 0) + 1);
+  }
+}
+
+interface TierEntry {
+  cls: string;
+  tier: "S" | "A" | "B";
+  spec: string;
+  role: string;
+  why: string;
+}
+
+const VIEWS: { id: string; label: string; subtitle: string; entries: TierEntry[] }[] = [
+  {
+    id: "leveling",
+    label: "Leveling (1–60)",
+    subtitle: "Solo quest speed, downtime, survival and dungeon-quest flexibility.",
+    entries: [
+      { cls: "Hunter", tier: "S", spec: "Beast Mastery", role: "Ranged DPS", why: "Pet tanks while you chain-pull; fastest low-gear solo speed even after the Dec 4 burst tuning." },
+      { cls: "Warlock", tier: "S", spec: "Affliction / Demonology", role: "Ranged DPS", why: "Near-zero downtime with Life Tap, Drain Life and Voidwalker/Felguard sustain; cheap mount path." },
+      { cls: "Mage", tier: "S", spec: "Frost", role: "Ranged DPS", why: "Free food/water, Frost AoE control, Ice Lance, and city Teleports (incl. Dalaran at Lv 50)." },
+      { cls: "Druid", tier: "A", spec: "Feral / Balance", role: "Hybrid", why: "Travel Form + self-heals + stealth skips; can queue as Tank, Healer or DPS for dungeon quests." },
+      { cls: "Paladin", tier: "A", spec: "Retribution / Protection", role: "Hybrid", why: "Sturdy plate soloing, reliable dungeon tank/healer invites, now on both factions via Undead." },
+      { cls: "Priest", tier: "A", spec: "Shadow / Discipline", role: "Healer / DPS", why: "Penance and Wand + Spirit Tap give steady solo pace with instant dungeon healer groups." },
+      { cls: "Shaman", tier: "A", spec: "Enhancement / Elemental", role: "Hybrid", why: "Ghost Wolf travel, totems and strong mid-game damage; Alliance access via Dwarf Shaman." },
+      { cls: "Rogue", tier: "B", spec: "Combat", role: "Melee DPS", why: "Strong single-target damage and Vanish escape, though more reliant on weapon upgrades and food." },
+      { cls: "Warrior", tier: "B", spec: "Arms / Fury", role: "Tank / Melee", why: "Victory Rush helps solo momentum, but Warriors still shine brightest in dungeon quest groups." },
+    ],
+  },
+  {
+    id: "dungeons",
+    label: "Dungeons (5-Player)",
+    subtitle: "Group invite demand, AoE/control, tanking and healing throughput across 1–60 dungeons.",
+    entries: [
+      { cls: "Mage", tier: "S", spec: "Frost / Arcane", role: "Ranged DPS", why: "Polymorph, Frost Nova, Blizzard slow, Arcane Intellect and conjured water for the healer." },
+      { cls: "Priest", tier: "S", spec: "Discipline / Holy", role: "Healer", why: "Penance + shields + Magic dispel make Priest the safest all-round 5-player healer." },
+      { cls: "Warrior", tier: "S", spec: "Protection / Arms", role: "Tank / DPS", why: "High dungeon uptime and AoE threat with Cleave/Sweeping Strikes; instant group invites." },
+      { cls: "Paladin", tier: "S", spec: "Protection / Holy", role: "Tank / Healer", why: "Multi-target dungeon tanking (Consecration) and strong blessings; highly sought on Horde and Alliance." },
+      { cls: "Shaman", tier: "A", spec: "Restoration / Elemental", role: "Healer / DPS", why: "Bloodlust, Chain Heal, tremor/poison cleansing and burst AoE make trash packs melt." },
+      { cls: "Druid", tier: "A", spec: "Feral / Restoration", role: "Tank / Healer", why: "Flexible Bear tanking, Innervate and Combat Resurrection cover group mistakes." },
+      { cls: "Warlock", tier: "A", spec: "Affliction / Destruction", role: "Ranged DPS", why: "Summoning stone replacement, Healthstones, Soulstone wipe protection and strong AoE." },
+      { cls: "Rogue", tier: "A", spec: "Combat", role: "Melee DPS", why: "Sap, Kick interrupts and reliable cleave damage on boss and trash encounters." },
+      { cls: "Hunter", tier: "B", spec: "Marksmanship / BM", role: "Ranged DPS", why: "Freezing Trap control and strong boss DPS; watch pet positioning in tight corridors." },
+    ],
+  },
+  {
+    id: "raids",
+    label: "Raids (Level 60)",
+    subtitle: "Endgame raid utility, scaling and role demand across Molten Core, Onyxia, Hyjal Summit & Barrow Deeps.",
+    entries: [
+      { cls: "Warrior", tier: "S", spec: "Fury / Protection", role: "Tank / Melee", why: "Top gear scaling in 60 raids alongside reliable main-tank mitigation and execute phase." },
+      { cls: "Shaman", tier: "S", spec: "Restoration / Enhancement", role: "Healer / Support", why: "Bloodlust, Windfury and mana/stat totems guarantee multiple raid spots on both factions." },
+      { cls: "Priest", tier: "S", spec: "Holy / Discipline / Shadow", role: "Healer / DPS", why: "Essential raid healing, Fortitude, dispels and Fear Ward (Dwarf / Skyborne Priest racials)." },
+      { cls: "Paladin", tier: "S", spec: "Holy / Protection / Ret", role: "Healer / Support", why: "Blessings (Kings/Salvation/Might/Wisdom) and efficient tank healing stay mandatory in raids." },
+      { cls: "Mage", tier: "A", spec: "Fire / Frost / Arcane", role: "Ranged DPS", why: "High sustained caster DPS, decurse utility and raid-wide Intellect + conjured water." },
+      { cls: "Warlock", tier: "A", spec: "Affliction / Destruction", role: "Ranged DPS", why: "Mandatory Curses (Elements/Recklessness/Shadow), Healthstones and summoning logistics." },
+      { cls: "Rogue", tier: "A", spec: "Combat / Assassination", role: "Melee DPS", why: "Consistent single-target boss DPS and interrupts; scales sharply with raid weapons." },
+      { cls: "Druid", tier: "A", spec: "Restoration / Feral / Balance", role: "Hybrid", why: "Mark of the Wild, Battle Rez, Innervate and reworked Balance/Feral raid support." },
+      { cls: "Hunter", tier: "A", spec: "Marksmanship / Survival", role: "Ranged DPS", why: "Tranquilizing Shot, pulling utility and Trueshot Aura keep Hunters essential in raid comps." },
+    ],
+  },
+  {
+    id: "pvp",
+    label: "PvP & Battlegrounds",
+    subtitle: "Control, burst, survivability and battleground impact (incl. post-Dec 1 Stamina health scaling).",
+    entries: [
+      { cls: "Mage", tier: "S", spec: "Frost", role: "Ranged Control", why: "Blink, Ice Block, Polymorph, roots and Ice Lance burst control nearly every skirmish." },
+      { cls: "Priest", tier: "S", spec: "Discipline / Shadow", role: "Healer / DPS", why: "Offensive & defensive Magic Dispel, shields, Psychic Scream and Penance dominate group fights." },
+      { cls: "Warlock", tier: "S", spec: "SL / Affliction", role: "Ranged DPS", why: "Higher Stamina health pools (15 HP/Stam above 20 after Dec 1) make Warlocks even harder to kill." },
+      { cls: "Rogue", tier: "A", spec: "Subtlety / Assassination", role: "Melee Control", why: "Stealth opener, stunlock chains and node capping win battleground objectives." },
+      { cls: "Druid", tier: "A", spec: "Feral / Restoration", role: "Flag Carrier / Healer", why: "Root breaks, Travel Form and mobility remain unmatched for Warsong Gulch flag carrying." },
+      { cls: "Paladin", tier: "A", spec: "Holy / Retribution", role: "Support / Burst", why: "Blessing of Freedom, Divine Shield and Cleanse turn melee teammates into unstoppable threats." },
+      { cls: "Hunter", tier: "A", spec: "Marksmanship / Survival", role: "Ranged DPS", why: "Long-range pressure, Viper Sting, Scatter Shot and traps excel in open battlegrounds." },
+      { cls: "Shaman", tier: "A", spec: "Elemental / Restoration", role: "Burst / Support", why: "Purge, Grounding Totem, Earthbind and Elemental burst swing team fights." },
+      { cls: "Warrior", tier: "A", spec: "Arms", role: "Melee DPS", why: "Mortal Strike healing reduction makes Arms Warriors mandatory in premades with a pocket healer." },
+    ],
+  },
+];
+
+const TIER_STYLE: Record<string, string> = {
+  S: "border-rust text-rust bg-rust/15",
+  A: "border-ochre text-ochre bg-ochre/12",
+  B: "border-rule-hard text-ink-soft bg-paper-edge",
+};
+
+const faq = [
+  {
+    q: "How does wowforever.one build its WoW Forever tier list?",
+    a: `Each role summary pairs live client build ${build} talent/spell reworks with Blizzard's official hotfixes through ${latestHotfix} (including the Dec 1 Stamina health scaling pass and Dec 4–18 class tuning).`,
+  },
+  {
+    q: "Is every class viable in WoW Forever Level 60 raids?",
+    a: "Yes. Because WoW Forever reworked 390+ talents and unlocked Paladin for Horde (Undead) and Shaman for Alliance (Dwarf), raid compositions want every class for buffs, dispels, interrupts and utility.",
+  },
+  {
+    q: "Which races have the strongest combat racials in WoW Forever?",
+    a: "Dwarf (Artisan's Precision +1% hit, Stoneform), Orc (Blood Fury, Hardiness), Human (weapon skills, Perception), Troll (Berserking), Undead (Will of the Forsaken) and the two Skyborne races all stand out depending on role. Compare all 40 racials on our Racials page.",
+  },
+];
+---
+<Base
+  title="WoW Forever Tier List — Leveling, Dungeons, Raids & PvP Role Matrix"
+  description={`Data-backed WoW Forever tier list for Leveling, Dungeons, Raids and PvP (build ${build}, updated after ${latestHotfix} hotfixes), with direct links to talent trees and class changes.`.slice(0, 165)}
+  crumbs={[{ href: "/", label: "Home" }, { label: "Tier list & role matrix" }]}
+  {build}
+  {faq}
+>
+  <header class="pt-8 pb-6 border-b border-rule">
+    <div class="flex flex-wrap gap-2 mb-3">
+      <span class="tag">Build {build}</span>
+      <span class="tag">Hotfixes through <time datetime={latestHotfixIso}>{latestHotfix}</time></span>
+      <span class="tag">4 activity views</span>
+    </div>
+    <h1 class="text-[2rem] sm:text-[2.4rem] leading-tight max-w-[26ch]">WoW Forever tier list &amp; class role matrix</h1>
+    <p class="mt-3 max-w-[68ch] text-ink-soft leading-relaxed">
+      No class is dead in Forever, but different activities reward different kits. Switch between Leveling, Dungeons, Raids and PvP below — every card links straight to live client talent trees, class changes and official hotfixes.
+    </p>
+    <div class="mt-4 flex flex-wrap gap-4 text-[0.86rem]">
+      <a href="/tools/class-picker/" class="arrow-link font-semibold text-rust">Want personalized picks? Try the interactive Class Picker <span class="arrow">→</span></a>
+      <a href="/racials/" class="arrow-link text-ink-soft hover:text-ink">Compare all 40 racials <span class="arrow">→</span></a>
+    </div>
+  </header>
+
+  <AdBreak />
+
+  <!-- Modern Web Guidance accessible single-row scrolling tabs -->
+  <section class="py-8" data-tl-tabs>
+    <div
+      role="tablist"
+      aria-label="WoW Forever tier list categories"
+      class="flex overflow-x-auto border-b border-rule mb-6 gap-1"
+    >
+      {VIEWS.map((v, idx) => (
+        <button
+          type="button"
+          role="tab"
+          id={`tl-tab-${v.id}`}
+          aria-selected={idx === 0 ? "true" : "false"}
+          tabindex={idx === 0 ? "0" : "-1"}
+          data-tl-tab={v.id}
+          class="tl-tab shrink-0 px-4 py-3 text-[0.9rem] font-semibold cursor-pointer"
+        >
+          {v.label}
+        </button>
+      ))}
+    </div>
+
+    {VIEWS.map((v, idx) => (
+      <div
+        role="tabpanel"
+        id={`tl-panel-${v.id}`}
+        aria-labelledby={`tl-tab-${v.id}`}
+        hidden={idx !== 0 ? "until-found" : undefined}
+        data-tl-panel={v.id}
+      >
+        <div class="space-y-4">
+          <p class="text-[0.9rem] text-ink-soft">{v.subtitle}</p>
+          <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+            {v.entries.map((item) => {
+              const tInfo = talentMap.get(item.cls);
+              const hfCount = hotfixCountMap.get(item.cls) || 0;
+              return (
+                <article class="tile p-4 flex flex-col justify-between">
+                  <div>
+                    <div class="flex items-center justify-between gap-2 mb-2.5">
+                      <div class="flex items-center gap-2.5">
+                        {classIcon[slug(item.cls)] && (
+                          <Image src={classIcon[slug(item.cls)]!} alt={`${item.cls} class icon`} width={30} height={30} format="webp" class="rounded-[6px]" />
+                        )}
+                        <div>
+                          <h2 class="text-[1.08rem] leading-tight">
+                            <a href={`/classes/${slug(item.cls)}/`} class="hover:text-rust">{item.cls}</a>
+                          </h2>
+                          <p class="text-[0.74rem] text-ink-faint">{item.spec} · {item.role}</p>
+                        </div>
+                      </div>
+                      <span class:list={["font-serif text-[0.95rem] font-bold border rounded-[8px] px-2.5 py-0.5", TIER_STYLE[item.tier]]}>
+                        {item.tier}
+                      </span>
+                    </div>
+                    <p class="text-[0.84rem] text-ink-soft leading-relaxed">{item.why}</p>
+                  </div>
+
+                  <div class="mt-3.5 pt-2.5 border-t border-rule flex flex-wrap items-center justify-between gap-2 text-[0.75rem]">
+                    <span class="font-mono text-ink-faint">
+                      {tInfo ? `${tInfo.changed} talents reworked` : ""}{hfCount ? ` · ${hfCount} hotfix days` : ""}
+                    </span>
+                    <div class="flex gap-2.5">
+                      <a href={`/classes/${slug(item.cls)}/#talent-calculator`} class="text-rust hover:underline">Talents</a>
+                      <a href={`/hotfixes/#${slug(item.cls)}`} class="text-ink-faint hover:text-rust">Hotfixes</a>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    ))}
+  </section>
+
+  <section class="py-8 border-t border-rule max-w-[72ch]">
+    <h2 class="text-[1.3rem] mb-4">Questions people ask</h2>
+    <div class="space-y-5">
+      {faq.map((f) => (
+        <div>
+          <h3 class="font-serif text-[1.03rem]">{f.q}</h3>
+          <p class="text-[0.9rem] text-ink-soft leading-relaxed mt-1">{f.a}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <style is:global>
+    .tl-tab {
+      position: relative;
+      color: var(--color-ink-faint);
+      background: transparent;
+      border: 0;
+    }
+    .tl-tab:hover { color: var(--color-ink); }
+    .tl-tab[aria-selected="true"] {
+      color: var(--color-ink);
+    }
+    .tl-tab[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 3px solid var(--color-rust);
+    }
+  </style>
+
+  <script is:inline>
+  (() => {
+    const root = document.querySelector("[data-tl-tabs]");
+    if (!root) return;
+    const tabs = [...root.querySelectorAll('[role="tab"]')];
+    const panels = [...root.querySelectorAll('[role="tabpanel"]')];
+
+    function activate(id, focusTab = false) {
+      tabs.forEach((t) => {
+        const on = t.dataset.tlTab === id;
+        t.setAttribute("aria-selected", on ? "true" : "false");
+        t.setAttribute("tabindex", on ? "0" : "-1");
+        if (on && focusTab) {
+          t.focus();
+          t.scrollIntoView({ block: "nearest", inline: "nearest" });
+        }
+      });
+      panels.forEach((p) => {
+        const on = p.dataset.tlPanel === id;
+        if (on) p.removeAttribute("hidden");
+        else p.setAttribute("hidden", "until-found");
+      });
+    }
+
+    root.addEventListener("click", (e) => {
+      const t = e.target.closest('[role="tab"]');
+      if (t) activate(t.dataset.tlTab, false);
+    });
+
+    root.addEventListener("keydown", (e) => {
+      const t = e.target.closest('[role="tab"]');
+      if (!t) return;
+      const idx = tabs.indexOf(t);
+      if (e.key === "ArrowRight") { e.preventDefault(); activate(tabs[(idx + 1) % tabs.length].dataset.tlTab, true); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); activate(tabs[(idx - 1 + tabs.length) % tabs.length].dataset.tlTab, true); }
+      else if (e.key === "Home") { e.preventDefault(); activate(tabs[0].dataset.tlTab, true); }
+      else if (e.key === "End") { e.preventDefault(); activate(tabs[tabs.length - 1].dataset.tlTab, true); }
+    });
+
+    // Keep tabs synced when browser Find-in-Page reveals a hidden="until-found" panel
+    panels.forEach((p) => {
+      p.addEventListener("beforematch", () => activate(p.dataset.tlPanel, false));
+    });
+
+    const hash = location.hash.replace(/^#/, "").toLowerCase();
+    if (tabs.some((t) => t.dataset.tlTab === hash)) activate(hash, false);
+  })();
+  </script>
+</Base>

@@ -30,7 +30,30 @@
   - Adsterra 真实有效展示随头号流量页补齐广告位明显上升。
 - **复查日期与指标**：`2026-12-24`
   - 查 GSC（12-11 ～ 12-24 vs 11-25 ～ 12-08）：总点击、总曝光、全站 CTR；`/classes/mage/portals/`、`/professions/blacksmithing/`、`/race-class/*` 的 CTR 与排名；`/racials/`、`/tools/legacy-calculator/`、`/hotfixes/` 的收录状态与展示/点击。
-- **复查结果**：待填（📅 2026-12-24）
+- **复查结果**：2026-12-25 实测 GSC（12-11 ～ 12-24 vs 11-27 ～ 12-10）：全站平均排名从 p14.95 大幅前移至 **p9.70**（+5.2 位），曝光 23,839 / 点击 98 / CTR 0.41%（前 14 天 26,535 / 123 / 0.46%）；`/classes/mage/portals/` 仍占半壁曝光（11,370 / 31 点击 / p9.0），`/race-class/*` 大面积进 p6–p8；3 个新页 `/hotfixes/`（p6.1）、`/tools/legacy-calculator/`（p14.9）、`/racials/`（p28.0）已初步收录出展示。下一步对照 `wowforever.gg/en/` 补齐工具缺口与交互体验。
+
+## 2026-12-25 — 对标 wowforever.gg/en/ 全面升级（P0 + P1 + P2）
+
+- **为什么改**：对比竞品 `wowforever.gg/en/`（216 英文页，已过 AdSense）和 Google Suggest 高频词，发现我们在 `talent calculator`、`crafting`、`dungeons`、`camping`、`tier list`、`which class should i play` 等大词上缺少独立交互工具与落地页，且 `site.db` 里的 2,503 条配方、403 个副本 Boss 与 36 个营地设施未充分释放；同时清理 `/tools/talent-calculator/` 残留 `beta client` 文案、全站 25+ 处空 `alt=""` 及 `/tools/` 页 `in progress` 未完成占位块。
+- **做了什么**：
+  1. **P0 核心体验与 SEO 清隐患**：
+     - 升级 `TalentCalculator.astro`（新增单树 Reset、31 点专精 capstone 一键起手模板、`localStorage` 本地命名保存/读取 Build、全天赋图标 alt）；
+     - 升级 9 个 `/classes/[class]/` 页（顶部新增 9 职业 + Legacy 一键切换条、底部嵌入该职业最近 3 次官方热修、补 `FAQPage` JSON-LD）；
+     - 新增全站轻量即时搜索弹窗 `SiteSearch.astro` + `/search-index.json`（28 KB，原生 `<dialog closedby="any">` + `⌘K` / `/` 快捷键）；
+     - 首页接入「Latest official hotfixes」3 条动态卡片 + 6 个交互工具直达网格 + 全量新页索引链接；
+     - 清理 `/tools/talent-calculator/` 2 处残留 `beta client` 文案、补齐全站 25+ 处空 `alt=""`、跑 `npm run enrich` 同步 Talents Forever 至 `2026-12-21`。
+  2. **P1 释放数据库存量（3 个新工具/数据库页）**：
+     - 新增 `/tools/crafting-calculator/` + `/data/crafting-recipes.json`（2,499 条可制造配方、多配方批量购物清单合并、AH 单价本地记忆、总成本与利润实时计算）；
+     - 新增 `/dungeons/`（46 个副本/团本与 403 个 Boss，含 13 个 WoW Forever 新增实例标记与实时筛选/搜索，取代 `/tools/` 的 `in progress` 占位块）；
+     - 新增 `/tools/camping-planner/`（3/5/10 篝火槽位 + 12 专业营地 Buff 叠加规划 + 客户端材料清单 + 3 套一键预设，并更新 `/guides/camping/` 互链）。
+  3. **P2 泛需求高流量入口（2 个新落地页）**：
+     - 新增 `/tools/class-picker/`（4 维度互动职业与种族组合推荐器，精准导流至 56 个 `/race-class/*` 与天赋页）；
+     - 新增 `/tier-list/`（Leveling / Dungeons / Raids / PvP 四视图无障碍 Tab 面板，结合实测热修日期与天赋重做数，直链职业与热修页）。
+- **预期效果**：
+  - 5 个新落地页 2 周内被 Google / Bing 收录，开始承接 `crafting calculator`、`dungeons`、`camping`、`tier list`、`which class` 相关词；
+  - 站内停留时长与页面浏览深度提升，`/classes/[class]/` 与 `/tools/talent-calculator/` 排名从 p34 推进至前 15。
+- **复查日期与指标**：`2027-01-08`（查 GSC 12-26 ～ 01-08 vs 12-11 ～ 12-24：全站点击/CTR、5 个新页收录与展示、职业与天赋模拟器页排名变化）。
+- **复查结果**：待填（📅 2027-01-08）
 
 ## 2026-12-21 — 升级全 9 职业技能页 `/classes/[class]/spells/`（Title/Desc + 筛选器 + FAQ JSON-LD + Mage 传送门强内链）
 

@@ -131,7 +131,7 @@ const desc = "Every WoW Forever racial ability across all 10 playable races (inc
           {g.abilities.map((a) => (
             <div class="tile p-4 flex gap-3.5 items-start">
               {a.icon && (
-                <img src={`/icons/talents/${a.icon}.jpg`} alt="" width="40" height="40" loading="lazy" decoding="async" class="rounded-[6px] border border-rule-hard shrink-0 mt-0.5" />
+                <img src={`/icons/talents/${a.icon}.jpg`} alt={`${a.name} racial icon`} width="40" height="40" loading="lazy" decoding="async" class="rounded-[6px] border border-rule-hard shrink-0 mt-0.5" />
               )}
               <div>
                 <div class="flex flex-wrap items-center gap-2">
@@ -174,7 +174,7 @@ const desc = "Every WoW Forever racial ability across all 10 playable races (inc
             {pr.spells.map((s) => (
               <div class="flex gap-3.5 items-start">
                 {s.icon && (
-                  <img src={`/icons/talents/${s.icon}.jpg`} alt="" width="40" height="40" loading="lazy" decoding="async" class="rounded-[6px] border border-ochre shrink-0 mt-0.5" />
+                  <img src={`/icons/talents/${s.icon}.jpg`} alt={`${s.name} Priest racial icon`} width="40" height="40" loading="lazy" decoding="async" class="rounded-[6px] border border-ochre shrink-0 mt-0.5" />
                 )}
                 <div>
                   <h4 class="font-serif text-[1rem] text-ink">{s.name}</h4>

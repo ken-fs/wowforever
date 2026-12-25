@@ -1,0 +1,258 @@
+---
+import AdBreak from "../components/AdBreak.astro";
+import Base from "../layouts/Base.astro";
+import { all, val } from "../data/db.ts";
+
+const build = val(`SELECT value FROM meta WHERE key='build'`);
+
+const rawMaps = all(`
+  SELECT m.ID AS id, m.MapName_lang AS name, CAST(m.InstanceType AS INT) AS kind,
+         CAST(m.MaxPlayers AS INT) AS max_players
+  FROM Map m
+  WHERE CAST(m.InstanceType AS INT) IN (1, 2)
+    AND m.ID NOT IN ('13', '2921')
+    AND EXISTS (SELECT 1 FROM DungeonEncounter d WHERE d.MapID = m.ID)
+  ORDER BY CAST(m.InstanceType AS INT), CAST(m.ID AS INT)
+`);
+
+const rawEncounters = all(`
+  SELECT MapID AS map_id, Name_lang AS boss, CAST(OrderIndex AS INT) AS ord
+  FROM DungeonEncounter
+  ORDER BY CAST(MapID AS INT), CAST(OrderIndex AS INT), CAST(ID AS INT)
+`);
+
+const bossByMap = new Map<string, string[]>();
+for (const e of rawEncounters) {
+  let list = bossByMap.get(e.map_id);
+  if (!list) { list = []; bossByMap.set(e.map_id, list); }
+  if (e.boss && !list.includes(e.boss)) list.push(e.boss);
+}
+
+// Client-known notes for key Forever-exclusive or early leveling instances (no invented numbers)
+const LEVEL_HINT: Record<string, string> = {
+  "389": "Lv 13–18",
+  "3065": "Lv 13–17 (Alliance intro)",
+  "36": "Lv 17–24",
+  "43": "Lv 17–24",
+  "2999": "Lv 16–23 (New in Forever)",
+  "33": "Lv 22–28",
+  "34": "Lv 22–28",
+  "48": "Lv 24–30",
+  "2998": "Lv 25–30 (New in Forever)",
+  "90": "Lv 28–34",
+  "47": "Lv 29–35",
+  "2959": "Lv 30–36 (New in Forever)",
+  "189": "Lv 28–42",
+  "129": "Lv 37–43",
+  "70": "Lv 40–46",
+  "209": "Lv 44–50",
+  "349": "Lv 46–52",
+  "109": "Lv 50–56",
+  "230": "Lv 52–60",
+  "229": "Lv 55–60",
+  "429": "Lv 56–60",
+  "289": "Lv 58–60",
+  "329": "Lv 58–60",
+  "249": "Lv 60 Raid",
+  "409": "Lv 60 Raid",
+  "469": "Lv 60 Raid",
+  "309": "Lv 60 Raid",
+  "509": "Lv 60 Raid",
+  "531": "Lv 60 Raid",
+  "533": "Lv 60 Raid",
+  "2981": "Lv 60 Raid (New in Forever)",
+  "3052": "Lv 60 Raid (New in Forever)",
+  "2856": "Lv 60 Raid (New in Forever)",
+};
+
+const instances = rawMaps.map((m) => {
+  const numId = Number(m.id);
+  const isNew = numId >= 2700;
+  const bosses = bossByMap.get(String(m.id)) || [];
+  const kindLabel = m.kind === 2 ? "Raid" : "Dungeon";
+  return {
+    id: String(m.id),
+    name: String(m.name),
+    kind: m.kind === 2 ? "raid" : "dungeon",
+    kindLabel,
+    isNew,
+    maxPlayers: m.max_players > 0 ? m.max_players : null,
+    bosses,
+    hint: LEVEL_HINT[String(m.id)] || (isNew ? (m.kind === 2 ? "New Forever Raid" : "New Forever Instance") : (m.kind === 2 ? "Lv 60 Raid" : "Classic Dungeon")),
+  };
+});
+
+// Sort: New Forever instances first within their group? Actually let's sort by kind (dungeon then raid) and keep New ones easy to filter
+const dungeonCount = instances.filter((x) => x.kind === "dungeon").length;
+const raidCount = instances.filter((x) => x.kind === "raid").length;
+const newCount = instances.filter((x) => x.isNew).length;
+const totalBosses = instances.reduce((s, x) => s + x.bosses.length, 0);
+const newInstances = instances.filter((x) => x.isNew);
+
+const faq = [
+  {
+    q: "How many dungeons and raids are in the WoW Forever client?",
+    a: `Live client build ${build} indexes ${instances.length} instances with boss encounters: ${dungeonCount} dungeons and ${raidCount} raids or world-boss zones, totaling ${totalBosses} unique encounters.`,
+  },
+  {
+    q: "Which dungeons and raids are new in WoW Forever?",
+    a: `Client Map IDs above 2700 include ${newCount} new or expanded instances: ${newInstances.map((x) => x.name).join(", ")}.`,
+  },
+  {
+    q: "Why are dungeon quests so important for leveling in WoW Forever?",
+    a: "Blizzard shifted leveling XP out of dungeon trash mobs and into dungeon quests, making a full quest run worth up to two levels per instance. Check our Dungeons quest guide for Hall of Thanes and Ruins of Lordaeron pickup locations.",
+  },
+];
+---
+<Base
+  title="WoW Forever Dungeons, Raids & Boss List (All New & Classic Instances)"
+  description={`Complete list of all ${instances.length} WoW Forever dungeons and raids (${totalBosses} bosses) read from live client build ${build}, including ${newCount} new Forever instances like Dalaran, Hyjal Summit and Barrow Deeps.`.slice(0, 165)}
+  crumbs={[{ href: "/", label: "Home" }, { label: "Dungeons & raids" }]}
+  {build}
+  {faq}
+>
+  <header class="pt-8 pb-6 border-b border-rule">
+    <div class="flex flex-wrap gap-2 mb-3">
+      <span class="tag">Live build {build}</span>
+      <span class="tag">{dungeonCount} dungeons · {raidCount} raids</span>
+      <span class="tag">{newCount} new in Forever</span>
+      <span class="tag">{totalBosses} bosses</span>
+    </div>
+    <h1 class="text-[2rem] sm:text-[2.4rem] leading-tight max-w-[26ch]">WoW Forever dungeons, raids &amp; boss list</h1>
+    <p class="mt-3 max-w-[68ch] text-ink-soft leading-relaxed">
+      Every dungeon, raid and boss encounter present in the live <span class="font-mono">Map</span> and{" "}
+      <span class="font-mono">DungeonEncounter</span> client tables. Filter by new Forever instances, dungeons or raids, or search any boss name below.
+    </p>
+    <div class="mt-4 flex flex-wrap gap-4 text-[0.86rem]">
+      <a href="/guides/dungeons/" class="arrow-link font-semibold text-rust">New dungeon quest pickups (Hall of Thanes &amp; Ruins of Lordaeron) <span class="arrow">→</span></a>
+      <a href="/tools/camping-planner/" class="arrow-link text-ink-soft hover:text-ink">Plan pre-dungeon camp buffs <span class="arrow">→</span></a>
+    </div>
+  </header>
+
+  <AdBreak />
+
+  <section class="py-8" data-dg-app>
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <div class="flex flex-wrap gap-1.5" role="group" aria-label="Filter instances">
+        <button type="button" class="dg-pill dg-on" data-dg-filter="all" aria-pressed="true">All ({instances.length})</button>
+        <button type="button" class="dg-pill" data-dg-filter="new" aria-pressed="false">New in Forever ({newCount})</button>
+        <button type="button" class="dg-pill" data-dg-filter="dungeon" aria-pressed="false">Dungeons ({dungeonCount})</button>
+        <button type="button" class="dg-pill" data-dg-filter="raid" aria-pressed="false">Raids &amp; World Bosses ({raidCount})</button>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <label for="dg-search" class="sr-only">Search dungeon, raid or boss name</label>
+        <input
+          id="dg-search"
+          type="search"
+          placeholder="Search dungeon or boss…"
+          class="rounded-[10px] border border-rule-hard bg-paper px-3 py-1.5 text-[0.86rem] text-ink placeholder:text-ink-faint w-60 max-w-full focus:outline-none focus:border-rust"
+          data-dg-search
+        />
+        <span class="font-mono text-[0.78rem] text-ink-faint" data-dg-count>{instances.length} shown</span>
+      </div>
+    </div>
+
+    <div class="grid gap-4 md:grid-cols-2" data-dg-grid>
+      {instances.map((inst) => (
+        <article
+          id={`map-${inst.id}`}
+          class="tile p-5 flex flex-col justify-between"
+          data-dg-card
+          data-kind={inst.kind}
+          data-new={inst.isNew ? "1" : "0"}
+          data-hay={`${inst.name} ${inst.hint} ${inst.bosses.join(" ")}`.toLowerCase()}
+        >
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="tag">{inst.kindLabel}</span>
+                {inst.isNew && <span class="tag" style="background:color-mix(in srgb, var(--color-ochre) 18%, transparent);color:var(--color-ochre)">New in Forever</span>}
+              </div>
+              <span class="font-mono text-[0.76rem] text-ink-faint">
+                {inst.bosses.length} {inst.bosses.length === 1 ? "boss" : "bosses"}{inst.maxPlayers ? ` · up to ${inst.maxPlayers}p` : ""}
+              </span>
+            </div>
+
+            <h2 class="text-[1.22rem] leading-snug">{inst.name}</h2>
+            <p class="text-[0.8rem] text-ink-faint mt-0.5">{inst.hint} · Map ID <span class="font-mono">{inst.id}</span></p>
+
+            <details class="mt-3 pt-3 border-t border-rule" open={inst.isNew && inst.bosses.length <= 13}>
+              <summary class="cursor-pointer text-[0.82rem] font-semibold text-ink-soft hover:text-rust">
+                Boss encounters ({inst.bosses.length})
+              </summary>
+              <ol class="mt-2.5 grid gap-x-4 gap-y-1 sm:grid-cols-2 text-[0.82rem] text-ink-soft list-decimal pl-5">
+                {inst.bosses.map((b) => <li>{b}</li>)}
+              </ol>
+            </details>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="py-8 border-t border-rule max-w-[72ch]">
+    <h2 class="text-[1.3rem] mb-4">Questions people ask</h2>
+    <div class="space-y-5">
+      {faq.map((f) => (
+        <div>
+          <h3 class="font-serif text-[1.03rem]">{f.q}</h3>
+          <p class="text-[0.9rem] text-ink-soft leading-relaxed mt-1">{f.a}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <style is:global>
+    .dg-pill {
+      border: 1px solid var(--color-rule-hard); background: var(--color-card); color: var(--color-ink-soft);
+      border-radius: 999px; padding: 0.32rem 0.78rem; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .dg-pill:hover { border-color: var(--color-rust); color: var(--color-ink); }
+    .dg-pill.dg-on {
+      border-color: var(--color-rust); color: var(--color-ink);
+      background: color-mix(in srgb, var(--color-rust) 16%, var(--color-card));
+    }
+  </style>
+
+  <script is:inline>
+  (() => {
+    const root = document.querySelector("[data-dg-app]");
+    if (!root) return;
+    let mode = "all";
+    const cards = [...root.querySelectorAll("[data-dg-card]")];
+    const btns = [...root.querySelectorAll("[data-dg-filter]")];
+    const search = root.querySelector("[data-dg-search]");
+    const countEl = root.querySelector("[data-dg-count]");
+
+    function apply() {
+      const q = (search?.value || "").trim().toLowerCase();
+      let shown = 0;
+      for (const c of cards) {
+        const matchMode =
+          mode === "all" ||
+          (mode === "new" && c.dataset.new === "1") ||
+          c.dataset.kind === mode;
+        const matchQ = !q || (c.dataset.hay || "").includes(q);
+        const vis = matchMode && matchQ;
+        c.style.display = vis ? "" : "none";
+        if (vis) shown++;
+      }
+      if (countEl) countEl.textContent = `${shown} shown`;
+    }
+
+    root.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-dg-filter]");
+      if (!b) return;
+      mode = b.dataset.dgFilter;
+      btns.forEach((x) => {
+        const on = x === b;
+        x.classList.toggle("dg-on", on);
+        x.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      apply();
+    });
+    search?.addEventListener("input", apply);
+  })();
+  </script>
+</Base>

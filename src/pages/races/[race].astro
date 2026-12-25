@@ -79,7 +79,7 @@ const BLURB: Record<string, string> = {
         {racials.map((r) => (
           <div class="tile p-4 flex gap-3.5 items-start">
             {r.icon && (
-              <img src={`/icons/talents/${r.icon}.jpg`} alt="" width="40" height="40" loading="lazy" decoding="async" class="rounded-[6px] border border-rule-hard shrink-0 mt-0.5" />
+              <img src={`/icons/talents/${r.icon}.jpg`} alt={`${r.name} racial icon`} width="40" height="40" loading="lazy" decoding="async" class="rounded-[6px] border border-rule-hard shrink-0 mt-0.5" />
             )}
             <div>
               <div class="flex flex-wrap items-center gap-2">
@@ -101,7 +101,7 @@ const BLURB: Record<string, string> = {
             {priestRacials.map((cr) => (
               <div class="tile p-4 flex gap-3.5 items-start">
                 {cr.icon && (
-                  <img src={`/icons/talents/${cr.icon}.jpg`} alt="" width="40" height="40" loading="lazy" decoding="async" class="rounded-[6px] border border-ochre shrink-0 mt-0.5" />
+                  <img src={`/icons/talents/${cr.icon}.jpg`} alt={`${cr.name} Priest racial icon`} width="40" height="40" loading="lazy" decoding="async" class="rounded-[6px] border border-ochre shrink-0 mt-0.5" />
                 )}
                 <div>
                   <div class="flex flex-wrap items-center gap-2">

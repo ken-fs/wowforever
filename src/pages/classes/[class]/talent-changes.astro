@@ -100,7 +100,7 @@ const description = `What changed for the ${cls} in WoW Forever: ${tally.new} ne
   <header class="pt-8 pb-6 border-b border-rule">
     <div class="flex items-center gap-3 mb-3">
       {classIcon[slug(cls)] && (
-        <Image src={classIcon[slug(cls)]!} alt="" width={44} height={44} format="webp" class="shrink-0" aria-hidden="true" />
+        <Image src={classIcon[slug(cls)]!} alt={`${cls} class icon`} width={44} height={44} format="webp" class="shrink-0" aria-hidden="true" />
       )}
       <p class="tag">Forever vs Classic</p>
     </div>
@@ -196,7 +196,7 @@ const description = `What changed for the ${cls} in WoW Forever: ${tally.new} ne
         <section id={slug(spec)} class="py-8 border-t border-rule">
           <h2 class="flex items-center gap-2.5 text-[1.4rem] mb-1">
             {specFor(cls, spec) && (
-              <Image src={specFor(cls, spec)!} alt="" width={30} height={30} format="webp" class="shrink-0" aria-hidden="true" />
+              <Image src={specFor(cls, spec)!} alt={`${cls} ${spec} icon`} width={30} height={30} format="webp" class="shrink-0" aria-hidden="true" />
             )}
             <span>{spec}</span>
           </h2>
