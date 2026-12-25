@@ -1,58 +1,57 @@
 @import "tailwindcss";
 
-@import "@fontsource-variable/unbounded";
+@import "@fontsource/cinzel/latin-600.css";
+@import "@fontsource/cinzel/latin-700.css";
 @import "@fontsource-variable/manrope";
 
-/* ── 设计 token：余烬暗色（2026-10-10 改版）─────────────────────
-   参考 superdesign.dev 的 Cullet（ink / bone / 单一余烬色 + 熔融光晕）
-   和 Pulse（暗色 Bento 磁贴）。旧的米白纸 + 衬线 + 等宽被用户判为 AI 味。
-   token 名沿用旧的（paper / ink / rust…），页面上的类名不用改：
-     paper = 底色   ink = 主文字   rust = 唯一强调色（余烬红）
-   对比度实测（WCAG）：ink 16.5 · ink-soft 10.2 · ink-faint 6.2 · rust 5.0（底色上）
-   余烬按钮上的字用深色（5.0），不用骨白（3.9，不过 AA）。
+/* ── 设计 token：艾泽拉斯暗夜烫金（2026-12-25 游戏氛围重塑）────────
+   对标 wowforever.gg 的经典魔兽奇幻酒馆/史诗暗金质感：
+   深暖黑曜石底 + 古铜暗金卡片描边 + 铸金主强调色 + 羊皮暖白高对比正文
+   + Cinzel 魔兽史诗碑文衬线标题。
+   token 名沿用旧的（paper / ink / rust…），全站 153 页无缝吃满新皮肤：
+     paper = 深暖黑曜石底色   ink = 暖骨主文字   rust = 魔兽铸金主强调色
+   对比度实测（WCAG）：ink 15.8 · ink-soft 9.6 · ink-faint 5.4 · rust 9.4（底色上）
 */
 @theme {
-  --color-paper:      #0b0c0b;
-  --color-paper-edge: #101211;
-  --color-card:       #151716;
-  --color-ink:        #e9ede6;
-  --color-ink-soft:   #b8bdb4;
-  --color-ink-faint:  #8d938a;
-  --color-rule:       #222622;
-  --color-rule-hard:  #3a3f3a;
-  --color-rust:       #e44b3c;
-  --color-ember-lite: #f07a5c;
-  --color-ochre:      #e2a35f;
-  --color-moss:       #8db98a;
+  --color-paper:      #100c08;
+  --color-paper-edge: #17110b;
+  --color-card:       #1c140d;
+  --color-ink:        #f3e6cf;
+  --color-ink-soft:   #cbb99b;
+  --color-ink-faint:  #9b876a;
+  --color-rule:       #2f2318;
+  --color-rule-hard:  #4c3926;
+  --color-rust:       #dfb05c;
+  --color-ember-lite: #f3ce85;
+  --color-ochre:      #e08a42;
+  --color-moss:       #7ec97a;
 
-  /* 物品品质（数据语义色，暗底上调亮过） */
+  /* 物品品质（魔兽经典语义色） */
   --color-q0: #9d9d9d;
-  --color-q1: #e9ede6;
+  --color-q1: #f3e6cf;
   --color-q2: #5fd35a;
   --color-q3: #4a9eff;
-  --color-q4: #b77cff;
+  --color-q4: #c183ff;
   --color-q5: #ff9a3c;
   --color-q6: #e6cc80;
   --color-q7: #d8c58a;
 
-  /* font-serif = 展示字（Unbounded），沿用旧 token 名；正文 Manrope；
-     font-mono 也落到 Manrope + 等宽数字 —— 不再用等宽字体做装饰 */
-  --font-serif: "Unbounded Variable", "Manrope Variable", ui-sans-serif, sans-serif;
+  /* font-serif = 经典奇幻史诗衬线 Cinzel；正文 Manrope */
+  --font-serif: "Cinzel", Georgia, "Times New Roman", serif;
   --font-sans: "Manrope Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
   --font-code: ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 html { color-scheme: dark; scroll-behavior: smooth; }
-/* 光晕会伸出内容区：横向裁掉，别出现横向滚动条（clip 不会像 hidden 那样破坏 sticky） */
 html, body { overflow-x: clip; }
 
-/* 底：墨黑 + 两团固定的熔融光晕 + 颗粒（DESIGN-RULES 禁纯平背景） */
+/* 底：深暖黑曜石 + 炉火暗金环境微光 + 轻微纹理 */
 body {
   background-color: var(--color-paper);
   background-image:
-    radial-gradient(60rem 38rem at 85% -10%, color-mix(in srgb, var(--color-rust) 16%, transparent), transparent 70%),
-    radial-gradient(44rem 30rem at -10% 18%, color-mix(in srgb, var(--color-ochre) 7%, transparent), transparent 70%);
+    radial-gradient(64rem 38rem at 82% -8%, color-mix(in srgb, var(--color-rust) 13%, transparent), transparent 70%),
+    radial-gradient(48rem 32rem at -10% 18%, color-mix(in srgb, var(--color-ochre) 9%, transparent), transparent 72%);
   background-attachment: fixed;
   color: var(--color-ink);
   font-family: var(--font-sans);
@@ -61,33 +60,52 @@ body {
   text-rendering: optimizeLegibility;
 }
 body::before {
-  content: ""; position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: .07;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  content: ""; position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: .05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 h1, h2 {
-  font-family: var(--font-serif); font-weight: 600; letter-spacing: -0.035em; line-height: 1.05;
+  font-family: var(--font-serif); font-weight: 700; letter-spacing: -0.01em; line-height: 1.12;
   text-wrap: balance;
 }
-h1 { font-weight: 650; }
+h1 { font-weight: 700; }
 h3, h4 { font-family: var(--font-sans); font-weight: 700; letter-spacing: -0.01em; }
-/* 小号的 font-serif（卡片里的名字）别用宽体的大字距 */
-.font-serif { letter-spacing: -0.02em; }
+.font-serif { letter-spacing: 0; }
 p { text-wrap: pretty; }
-::selection { background: color-mix(in srgb, var(--color-rust) 45%, transparent); }
+::selection { background: color-mix(in srgb, var(--color-rust) 40%, transparent); }
 
-/* 数字：等宽数字（不是等宽字体） */
 .num, .font-mono, table td, table th { font-variant-numeric: tabular-nums; }
 code, kbd, samp { font-family: var(--font-code); font-size: .88em; }
 
-/* 小标签：方角色块、正常大小写（全大写加字距是 AI 指纹） */
+/* 魔兽徽章标签：古铜描边 + 琥珀底 */
 .tag {
-  display: inline-block;
-  font-size: 0.75rem; font-weight: 600; letter-spacing: 0;
-  padding: 0.12rem 0.5rem;
-  background: color-mix(in srgb, var(--color-rust) 13%, transparent);
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  font-size: 0.74rem; font-weight: 600; letter-spacing: 0.01em;
+  padding: 0.16rem 0.56rem;
+  background: color-mix(in srgb, var(--color-rust) 12%, rgb(16 12 8 / 0.75));
+  border: 1px solid color-mix(in srgb, var(--color-rust) 32%, var(--color-rule-hard));
   color: var(--color-ember-lite);
-  border-radius: 4px;
+  border-radius: 5px;
+}
+
+/* 经典魔兽游戏图标镶边 */
+.game-icon {
+  border: 1px solid color-mix(in srgb, var(--color-rust) 48%, var(--color-rule-hard));
+  border-radius: 5px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 236 196 / 0.25);
+  background: var(--color-paper);
+}
+
+/* 游戏原画氛围横幅容器 */
+.banner-panel {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--color-rust) 36%, var(--color-rule-hard));
+  background: var(--color-card);
+  box-shadow:
+    inset 0 1px 0 rgb(243 206 133 / 0.16),
+    0 20px 50px -24px rgb(0 0 0 / 0.85);
 }
 
 /* 数据表 */
@@ -97,117 +115,102 @@ table.data th {
   border-bottom: 1px solid var(--color-rule-hard); padding: 0.5rem 0.75rem 0.5rem 0;
 }
 table.data td { border-bottom: 1px solid var(--color-rule); padding: 0.5rem 0.75rem 0.5rem 0; }
-table.data tr:hover td { background: color-mix(in srgb, var(--color-rust) 6%, transparent); }
+table.data tr:hover td { background: color-mix(in srgb, var(--color-rust) 7%, transparent); }
 
 a { color: inherit; }
 a:hover { color: var(--color-ember-lite); }
 :focus-visible { outline: 2px solid var(--color-rust); outline-offset: 2px; }
 
-/* 视频门面：点击前只是图片 + 播放键，点完才注入 iframe */
+/* 视频门面 */
 .video-facade { padding: 0; cursor: pointer; }
 .video-facade img { transition: opacity 0.2s ease; }
 .video-facade:hover img { opacity: 0.86; }
 .video-facade:focus-visible { outline: 2px solid var(--color-rust); outline-offset: 2px; }
 .play-btn { color: var(--color-ink); }
 
-
-/* ══════════════════════════════════════════════════════════════
-   动效 —— 克制版（参考 aniimo.wiki 的力度：300ms、微位移、边框变色）
-
-   DESIGN-RULES 禁线性动画，所以缓动统一用自定义曲线，不用 ease/ease-in-out。
-   毛玻璃只用在「有内容从底下滚过」的地方 —— 铺在纯纸面上是看不见的。
-   ══════════════════════════════════════════════════════════════ */
 @theme {
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
-/* 全局过渡（只针对颜色/边框/阴影，别用 all —— 会把布局属性也带上） */
 a, button, .card, [data-hover] {
   transition:
-    color 0.25s var(--ease-out-quint),
-    background-color 0.25s var(--ease-out-quint),
-    border-color 0.25s var(--ease-out-quint),
-    box-shadow 0.3s var(--ease-out-quint),
-    transform 0.3s var(--ease-out-quint);
+    color 0.22s var(--ease-out-quint),
+    background-color 0.22s var(--ease-out-quint),
+    border-color 0.22s var(--ease-out-quint),
+    box-shadow 0.28s var(--ease-out-quint),
+    transform 0.28s var(--ease-out-quint);
 }
 
-/* ── 毛玻璃（吸顶导航用）──────────────────────────────────────
-   bg 半透明 + 饱和度和模糊一起上，才是真·毛玻璃；
-   只写 blur 会显得灰、发闷。 */
+/* 吸顶暗金毛玻璃导航 */
 .glass {
-  background-color: color-mix(in srgb, var(--color-paper) 72%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
-  backdrop-filter: blur(14px) saturate(1.4);
+  background-color: color-mix(in srgb, var(--color-paper) 84%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+  backdrop-filter: blur(14px) saturate(1.25);
 }
-/* 不支持 backdrop-filter 的老浏览器：退回不透明，别变成透底糊字 */
 @supports not (backdrop-filter: blur(1px)) {
   .glass { background-color: var(--color-paper); }
 }
 
-/* ── 卡片 = Bento 磁贴：实色面 + 顶部一道高光边，hover 余烬描边 + 光斑 ── */
+/* 卡片：魔兽暗胡桃木/铁艺镶金面板 */
 .card {
   position: relative;
   background:
-    radial-gradient(28rem 14rem at var(--mx, 50%) -20%, color-mix(in srgb, var(--color-rust) 0%, transparent), transparent 70%),
-    var(--color-card);
-  border: 1px solid var(--color-rule);
-  border-radius: 14px;
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-ink) 6%, transparent);
+    linear-gradient(180deg, color-mix(in srgb, var(--color-rust) 4%, var(--color-card)) 0%, var(--color-card) 100%);
+  border: 1px solid color-mix(in srgb, var(--color-rust) 22%, var(--color-rule));
+  border-radius: 10px;
+  box-shadow:
+    inset 0 1px 0 rgb(243 206 133 / 0.1),
+    0 8px 24px -16px rgb(0 0 0 / 0.7);
 }
 .card:hover {
-  border-color: color-mix(in srgb, var(--color-rust) 55%, var(--color-rule));
+  border-color: color-mix(in srgb, var(--color-rust) 62%, var(--color-rule-hard));
   transform: translateY(-2px);
   background:
-    radial-gradient(28rem 14rem at 50% -20%, color-mix(in srgb, var(--color-rust) 14%, transparent), transparent 70%),
+    radial-gradient(26rem 14rem at 50% -20%, color-mix(in srgb, var(--color-rust) 15%, transparent), transparent 72%),
     var(--color-card);
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--color-ink) 8%, transparent),
-    0 14px 40px -18px color-mix(in srgb, var(--color-rust) 45%, transparent);
+    inset 0 1px 0 rgb(243 206 133 / 0.2),
+    0 14px 36px -18px color-mix(in srgb, var(--color-rust) 45%, rgb(0 0 0 / 0.8));
 }
 .card:active { transform: translateY(0) scale(.99); }
-/* 不可点的磁贴（纯展示） */
+
 .tile {
-  background: var(--color-card);
-  border: 1px solid var(--color-rule);
-  border-radius: 14px;
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-ink) 6%, transparent);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-rust) 3%, var(--color-card)) 0%, var(--color-card) 100%);
+  border: 1px solid color-mix(in srgb, var(--color-rust) 18%, var(--color-rule));
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgb(243 206 133 / 0.08);
 }
 
-/* ── 卡片里的图：hover 微放大（裁掉溢出）───────────────────── */
 .zoom-frame { overflow: hidden; }
 .zoom-frame img { transition: transform 0.45s var(--ease-out-quint); }
 .card:hover .zoom-frame img,
 .zoom-frame:hover img { transform: scale(1.04); }
 
-/* ── 箭头链接：hover 右移 ──────────────────────────────────── */
 .arrow-link { display: inline-block; }
 .arrow-link .arrow {
   display: inline-block;
-  transition: transform 0.3s var(--ease-out-quint);
+  transition: transform 0.28s var(--ease-out-quint);
 }
 .arrow-link:hover .arrow { transform: translateX(0.28rem); }
 
-/* ── 导航：下划线从中间展开，不是直接切换颜色 ──────────────── */
 .nav-link { position: relative; }
 .nav-link::after {
   content: "";
   position: absolute;
-  left: 0; right: 0; bottom: -3px;
+  left: 0; right: 0; bottom: -4px;
   height: 2px;
   background: var(--color-rust);
   transform: scaleX(0);
   transform-origin: center;
-  transition: transform 0.28s var(--ease-out-quint);
+  transition: transform 0.25s var(--ease-out-quint);
 }
 .nav-link:hover::after,
 .nav-link[aria-current="page"]::after { transform: scaleX(1); }
 
-/* ── 表格行：hover 时左侧出现一道锈红标线 ──────────────────── */
 table.data tbody tr { transition: background-color 0.2s var(--ease-out-quint); }
-table.data tbody tr td:first-child {
-  position: relative;
-}
+table.data tbody tr td:first-child { position: relative; }
 table.data tbody tr td:first-child::before {
   content: "";
   position: absolute; left: -0.6rem; top: 0; bottom: 0;
@@ -217,13 +220,10 @@ table.data tbody tr td:first-child::before {
 }
 table.data tbody tr:hover td:first-child::before { transform: scaleY(1); }
 
-/* ── 锚点跳转时留出吸顶导航的高度 ──────────────────────────────
-   没有这个，跳转到 #timeline 之类的锚点时标题会被导航盖住。 */
 :target,
 section[id],
 [id][data-anchor] { scroll-margin-top: 5.5rem; }
 
-/* ── 无障碍：系统开了「减少动态效果」就全关 ────────────────── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -235,29 +235,48 @@ section[id],
   .zoom-frame:hover img { transform: none; }
 }
 
-
-/* ── 主按钮：余烬实色，深色字（对比 5.0）───────────────────────── */
+/* 主按钮：铸金魔兽实色按钮，深褐黑字（高对比） */
 .btn-ember {
   display: inline-flex; align-items: center; gap: .5rem;
-  background: var(--color-rust); color: var(--color-paper);
-  font-weight: 700; font-size: .92rem; padding: .7rem 1.15rem; border-radius: 10px;
-  box-shadow: 0 10px 30px -12px color-mix(in srgb, var(--color-rust) 80%, transparent), inset 0 1px 0 rgb(255 255 255 / .18);
+  background: linear-gradient(180deg, #ecc472 0%, #c9943e 100%);
+  color: #16100a;
+  border: 1px solid #f5d896;
+  font-weight: 700; font-size: .9rem; padding: .68rem 1.2rem; border-radius: 8px;
+  box-shadow: 0 10px 26px -12px rgb(223 176 92 / 0.65), inset 0 1px 0 rgb(255 247 224 / 0.45);
 }
-.btn-ember:hover { color: var(--color-paper); background: var(--color-ember-lite); transform: translateY(-1px); }
+.btn-ember:hover {
+  color: #16100a;
+  background: linear-gradient(180deg, #f6d58b 0%, #d8a34c 100%);
+  transform: translateY(-1px);
+}
 .btn-ember:active { transform: translateY(1px) scale(.99); }
 
-/* ── 首屏熔融光晕：三团径向渐变，screen 混合，慢速漂移（transform 动画，走 GPU）── */
-.hero-glow { position: absolute; inset: -40% -30% -40% -20%; pointer-events: none; filter: blur(10px); z-index: -1; }
-.hero-glow span {
-  position: absolute; border-radius: 50%; mix-blend-mode: screen; opacity: .55;
-  background: radial-gradient(circle, color-mix(in srgb, var(--color-rust) 70%, transparent) 0%, transparent 65%);
-  animation: drift 18s var(--ease-out-quint) infinite alternate;
+/* 次按钮：暗棕描金按钮 */
+.btn-ghost-gold {
+  display: inline-flex; align-items: center; gap: .45rem;
+  background: rgb(22 16 11 / 0.78);
+  color: var(--color-ink);
+  border: 1px solid color-mix(in srgb, var(--color-rust) 45%, var(--color-rule-hard));
+  font-weight: 600; font-size: .88rem; padding: .66rem 1.1rem; border-radius: 8px;
 }
-.hero-glow span:nth-child(1) { width: 46rem; height: 46rem; right: -12rem; top: -16rem; }
-.hero-glow span:nth-child(2) { width: 30rem; height: 30rem; right: 14rem; top: 6rem; opacity: .35; animation-duration: 23s;
-  background: radial-gradient(circle, color-mix(in srgb, var(--color-ochre) 55%, transparent) 0%, transparent 65%); }
-.hero-glow span:nth-child(3) { width: 24rem; height: 24rem; left: -8rem; bottom: -6rem; opacity: .25; animation-duration: 29s; }
+.btn-ghost-gold:hover {
+  border-color: var(--color-rust);
+  color: var(--color-ember-lite);
+  background: rgb(32 23 15 / 0.9);
+}
+
+/* 炉火金微光（克制慢漂移） */
+.hero-glow { position: absolute; inset: -30% -20% -30% -15%; pointer-events: none; filter: blur(12px); z-index: -1; }
+.hero-glow span {
+  position: absolute; border-radius: 50%; mix-blend-mode: screen; opacity: .35;
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-rust) 55%, transparent) 0%, transparent 65%);
+  animation: drift 22s var(--ease-out-quint) infinite alternate;
+}
+.hero-glow span:nth-child(1) { width: 42rem; height: 42rem; right: -10rem; top: -14rem; }
+.hero-glow span:nth-child(2) { width: 28rem; height: 28rem; right: 14rem; top: 6rem; opacity: .25; animation-duration: 28s;
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-ochre) 50%, transparent) 0%, transparent 65%); }
+.hero-glow span:nth-child(3) { width: 22rem; height: 22rem; left: -6rem; bottom: -6rem; opacity: .18; animation-duration: 32s; }
 @keyframes drift {
   from { transform: translate3d(0, 0, 0) scale(1); }
-  to   { transform: translate3d(-4rem, 2.5rem, 0) scale(1.12); }
+  to   { transform: translate3d(-3rem, 2rem, 0) scale(1.08); }
 }

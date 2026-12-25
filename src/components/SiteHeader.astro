@@ -1,46 +1,65 @@
 ---
 import BrandMark from "./BrandMark.astro";
 import SiteSearch from "./SiteSearch.astro";
-// 站点导航。子页面的数据页靠这里给内链质量。
+import { gameIcons } from "../data/assets.ts";
+
+// 站点导航：每项搭配真实暴雪游戏图标，强化艾泽拉斯游戏大站氛围
 const NAV = [
-  { href: "/tools/", label: "Tools" },
-  { href: "/classes/", label: "Classes" },
-  { href: "/dungeons/", label: "Dungeons" },
-  { href: "/professions/", label: "Professions" },
-  { href: "/race-class/", label: "Race × Class" },
-  { href: "/tier-list/", label: "Tier List" },
-  { href: "/hotfixes/", label: "Hotfixes" },
-  { href: "/guides/", label: "Guides" },
+  { href: "/tools/", label: "Tools", icon: gameIcons.tools },
+  { href: "/classes/", label: "Classes", icon: gameIcons.classes },
+  { href: "/dungeons/", label: "Dungeons", icon: gameIcons.dungeons },
+  { href: "/professions/", label: "Professions", icon: gameIcons.professions },
+  { href: "/race-class/", label: "Race × Class", icon: gameIcons.raceClass },
+  { href: "/tier-list/", label: "Tier List", icon: gameIcons.tierList },
+  { href: "/hotfixes/", label: "Hotfixes", icon: gameIcons.hotfixes },
+  { href: "/guides/", label: "Guides", icon: gameIcons.guides },
 ];
 const path = Astro.url.pathname;
 ---
-<header class="glass sticky top-0 z-40 border-b border-rule">
+<header class="glass sticky top-0 z-40 border-b border-rule-hard/80">
   <div class="w-full max-w-[1180px] mx-auto px-5 sm:px-8">
-    <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3.5">
-      <div class="flex flex-wrap items-center gap-x-7 gap-y-2">
-        <a href="/" class="group flex items-center gap-2.5 shrink-0" aria-label="WoW Forever home">
-          <BrandMark />
-          <span class="font-serif text-[1.02rem] font-semibold tracking-[-0.04em] leading-none">
-            WoW <span class="text-rust">Forever</span>
+    <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-3">
+      <a href="/" class="group flex items-center gap-2.5 shrink-0" aria-label="WoW Forever home">
+        <BrandMark />
+        <span class="flex flex-col leading-none">
+          <span class="font-serif text-[1.02rem] font-bold tracking-[0.04em] text-ink">
+            WOWFOREVER<span class="text-rust">.ONE</span>
           </span>
-        </a>
-        <nav class="flex flex-wrap gap-x-4 sm:gap-x-5 gap-y-1 text-[0.85rem] font-medium" aria-label="Main">
-          {
-            NAV.map((n) => {
-              const on = path === n.href || path.startsWith(n.href);
-              return (
-                <a
-                  href={n.href}
-                  aria-current={on ? "page" : undefined}
-                  class:list={["nav-link py-0.5", on ? "text-ink" : "text-ink-faint hover:text-ink"]}
-                >
-                  {n.label}
-                </a>
-              );
-            })
-          }
-        </nav>
-      </div>
+          <span class="text-[0.6rem] tracking-[0.14em] uppercase text-ink-faint mt-1">
+            Unofficial Fan Database
+          </span>
+        </span>
+      </a>
+
+      <nav class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.83rem] font-medium" aria-label="Main">
+        {
+          NAV.map((n) => {
+            const on = path === n.href || path.startsWith(n.href);
+            return (
+              <a
+                href={n.href}
+                aria-current={on ? "page" : undefined}
+                class:list={[
+                  "nav-link inline-flex items-center gap-1.5 py-0.5",
+                  on ? "text-ember-lite" : "text-ink-soft hover:text-ink",
+                ]}
+              >
+                <img
+                  src={n.icon}
+                  alt={`${n.label} icon`}
+                  width="16"
+                  height="16"
+                  loading="eager"
+                  decoding="async"
+                  class="game-icon w-4 h-4 shrink-0"
+                />
+                <span>{n.label}</span>
+              </a>
+            );
+          })
+        }
+      </nav>
+
       <SiteSearch />
     </div>
   </div>

@@ -1,9 +1,10 @@
 ---
 import AdBreak from "../../components/AdBreak.astro";
+import PageBanner from "../../components/PageBanner.astro";
 import Base from "../../layouts/Base.astro";
 import { all, val } from "../../data/db.ts";
 import { Image } from "astro:assets";
-import { buffFor } from "../../data/assets.ts";
+import { buffFor, feature, gameIcons } from "../../data/assets.ts";
 
 const build = val(`SELECT value FROM meta WHERE key='build'`);
 
@@ -69,17 +70,22 @@ const desc = `Every XP buff in WoW Forever, how Camp Tent and Well Rested Legacy
   { href: "/tools/", label: "Tools" },
   { label: "XP buffs and calculator" },
 ]} {build}>
-  <header class="pt-8 pb-6 border-b border-rule">
-    <p class="tag mb-3">Leveling</p>
-    <h1 class="text-[2rem] sm:text-[2.4rem] leading-tight max-w-[24ch]">WoW Forever XP buffs and leveling speed</h1>
-    <div class="mt-4 max-w-[66ch] text-ink-soft leading-relaxed space-y-2">
-      <p><strong>Short version.</strong> 1 to 60 costs <strong class="font-mono">{total.toLocaleString()}</strong> XP.
-        That's Classic's curve, level for level. Quests pay Classic's base XP too.</p>
-      <p>So Forever isn't faster because of the numbers. It's faster because dungeon quests pay a lot more,
-        and camps keep topping up your rested XP (which the <a href="/tools/legacy-calculator/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Well Rested Legacy perk</a> boosts up to 20% further). The +50% buffs below are events and leftovers, not something
-        you'll have every day.</p>
+  <PageBanner
+    art={feature.paths}
+    artAlt="Undead Paladin running across Azeroth in World of Warcraft: Forever"
+    cropFrame={true}
+    icon={gameIcons.xp}
+    iconAlt="XP calculator icon"
+    kicker="Leveling 1–60"
+    tags={[`${total.toLocaleString()} total XP`, "Classic 1–60 curve", "Live buff stacker"]}
+    title="WoW Forever XP buffs and leveling speed"
+    subtitle={`1 to 60 still costs ${total.toLocaleString()} XP — Classic's exact curve. Forever speeds up through dungeon quests and Camp Tent rested XP (plus up to +20% from the Well Rested Legacy perk).`}
+  >
+    <div class="mt-5 flex flex-wrap gap-3">
+      <a href="/tools/camping-planner/" class="btn-ghost-gold !py-2 !px-3.5 !text-[0.84rem]">Camp Tent rested XP planner →</a>
+      <a href="/tools/legacy-calculator/" class="btn-ghost-gold !py-2 !px-3.5 !text-[0.84rem]">Well Rested Legacy perk →</a>
     </div>
-  </header>
+  </PageBanner>
 
   <AdBreak />
 

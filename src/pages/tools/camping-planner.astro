@@ -1,7 +1,9 @@
 ---
 import AdBreak from "../../components/AdBreak.astro";
+import PageBanner from "../../components/PageBanner.astro";
 import Base from "../../layouts/Base.astro";
 import { all, slug, val } from "../../data/db.ts";
+import { zones, gameIcons, professionIcon } from "../../data/assets.ts";
 
 const build = val(`SELECT value FROM meta WHERE key='build'`);
 
@@ -78,19 +80,16 @@ const faq = [
   {build}
   {faq}
 >
-  <header class="pt-8 pb-6 border-b border-rule">
-    <div class="flex flex-wrap gap-2 mb-3">
-      <span class="tag">Unlocks at Lv 5</span>
-      <span class="tag">3 / 5 / 10 slots</span>
-      <span class="tag">12 professions</span>
-      <span class="tag">Sit 1 min for buffs</span>
-    </div>
-    <h1 class="text-[2rem] sm:text-[2.4rem] leading-tight max-w-[26ch]">WoW Forever campsite buff planner</h1>
-    <p class="mt-3 max-w-[68ch] text-ink-soft leading-relaxed">
-      Pick your Cooking campfire tier and click the professions your party brings. Remember the core rule:{" "}
-      <strong>each player can contribute one object per hour</strong>, and Tier 3 automatically stacks Tier 1 + Tier 2 effects.
-    </p>
-  </header>
+  <PageBanner
+    art={zones.ashenvale}
+    artAlt="Ashenvale forest at dusk in World of Warcraft: Forever"
+    icon={gameIcons.camping}
+    iconAlt="Campfire icon"
+    kicker="Camping & Professions"
+    tags={["Unlocks at Lv 5", "3 / 5 / 10 slots", "12 professions", "Sit 1 min for buffs"]}
+    title="WoW Forever campsite buff planner"
+    subtitle="Pick your Cooking campfire tier and click the professions your party brings. Each player can contribute one object per hour, and Tier 3 automatically stacks Tier 1 + Tier 2 effects."
+  />
 
   <section class="py-8" data-camp-app>
     <!-- Fire tier + quick presets -->
@@ -117,9 +116,14 @@ const faq = [
         {profData.map((p) => (
           <div class="tile p-4 transition-colors" data-cp-card={p.prof}>
             <div class="flex items-start justify-between gap-2">
-              <div>
-                <p class="font-serif text-[1.02rem]">{p.prof}</p>
-                <p class="text-[0.78rem] text-rust font-semibold mt-0.5">{p.role}</p>
+              <div class="flex items-center gap-2.5">
+                {professionIcon[p.prof] && (
+                  <img src={professionIcon[p.prof]} alt={`${p.prof} icon`} width="32" height="32" class="game-icon w-8 h-8 shrink-0" />
+                )}
+                <div>
+                  <p class="font-serif text-[1rem]">{p.prof}</p>
+                  <p class="text-[0.76rem] text-rust font-semibold mt-0.5">{p.role}</p>
+                </div>
               </div>
               <button
                 type="button"

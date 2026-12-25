@@ -1,9 +1,10 @@
 ---
 import Base from "../../layouts/Base.astro";
 import AdBreak from "../../components/AdBreak.astro";
+import PageBanner from "../../components/PageBanner.astro";
 import { all, one, slug, val } from "../../data/db.ts";
 import { Image } from "astro:assets";
-import { classIcon, specFor } from "../../data/assets.ts";
+import { classIcon, specFor, skyborne, zones } from "../../data/assets.ts";
 
 const build = val(`SELECT value FROM meta WHERE key='build'`);
 
@@ -103,39 +104,29 @@ const desc = `Yes, ${race} can play ${cls} in WoW Forever${isNewCombo ? " (new c
   { href: "/race-class/", label: "Race × Class" },
   { label: `${race} ${cls}` },
 ]} {build} {faq}>
-  <header class="pt-8 pb-6 border-b border-rule">
-    <div class="flex items-center gap-4 mb-3">
-      {classIcon[slug(cls)] && (
-        <Image src={classIcon[slug(cls)]!} alt={`${race} ${cls} icon`} width={52} height={52} format="webp"
-          class="shrink-0 rounded-[8px]" aria-hidden="true" />
-      )}
-      <div class="flex flex-wrap gap-2">
-        <span class="tag">{faction}</span>
-        {isNewCombo
-          ? <span class="tag" style="border-color:var(--color-rust);color:var(--color-rust)">new combo in Forever</span>
-          : <span class="tag">Classic + Forever combo</span>}
-        <span class="tag">{raceClassCount} races play {cls}</span>
-      </div>
-    </div>
-    <h1 class="text-[2rem] sm:text-[2.35rem] leading-tight">{race} {cls} in WoW Forever</h1>
-    <p class="mt-3 max-w-[66ch] text-ink-soft leading-relaxed">
-      <strong>Yes — {race} can be a {cls}</strong> ({faction}).{" "}
-      {isNewCombo
-        ? <>This is one of Forever's <strong>16 newly added race × class combinations</strong> that wasn't playable in Classic Era.</>
-        : <>This combination returns from Classic Era, paired with Forever's reworked {race} racials and {cls} talent trees.</>}
-    </p>
-    <div class="mt-5 flex flex-wrap gap-3">
-      <a href={`/classes/${slug(cls)}/#talent-calculator`} class="btn-ember">
+  <PageBanner
+    art={combo.is_skyborne ? skyborne : zones.darkshore}
+    artAlt={`World of Warcraft: Forever backdrop for ${race} ${cls}`}
+    icon={classIcon[slug(cls)]}
+    iconAlt={`${race} ${cls} icon`}
+    kicker={`${faction} · Race × Class`}
+    tags={[faction, isNewCombo ? "New combo in Forever" : "Classic + Forever combo", `${raceClassCount} races play ${cls}`]}
+    title={`${race} ${cls} in WoW Forever`}
+    subtitle={`Yes — ${race} can be a ${cls} (${faction}). ${isNewCombo ? "One of Forever's 16 newly added race × class combinations." : `Returns from Classic Era with Forever's reworked ${race} racials and ${cls} talent trees.`}`}
+    focal={combo.is_skyborne ? "object-[60%_25%]" : "object-center"}
+  >
+    <div class="mt-5 flex flex-wrap gap-2.5">
+      <a href={`/classes/${slug(cls)}/#talent-calculator`} class="btn-ember !py-2 !px-4 !text-[0.84rem]">
         Open {cls} talent calculator
       </a>
-      <a href={`/classes/${slug(cls)}/spells/`} class="card px-4 py-2.5 text-[0.9rem]">
+      <a href={`/classes/${slug(cls)}/spells/`} class="btn-ghost-gold !py-2 !px-3.5 !text-[0.84rem]">
         {cls} spells by level (1–60) →
       </a>
-      <a href="/racials/" class="card px-4 py-2.5 text-[0.9rem]">
+      <a href="/racials/" class="btn-ghost-gold !py-2 !px-3.5 !text-[0.84rem]">
         Compare all race traits →
       </a>
     </div>
-  </header>
+  </PageBanner>
 
   <AdBreak />
 

@@ -1,14 +1,16 @@
 ---
 import AdBreak from "../../components/AdBreak.astro";
+import PageBanner from "../../components/PageBanner.astro";
 import Base from "../../layouts/Base.astro";
 import { all, val } from "../../data/db.ts";
+import { zones, gameIcons } from "../../data/assets.ts";
 
 const build = val(`SELECT value FROM meta WHERE key='build'`);
 const combos = all(`SELECT race, class FROM race_class`);
 const classCount = [...new Set(combos.map((c) => c.class))].length;
 const raceCount = [...new Set(combos.map((c) => c.race))].length;
 const talents = val(`SELECT COUNT(*) FROM talent_full`);
-const recipes = val(`SELECT COUNT(*) FROM recipe`);
+const recipes = val(`SELECT COUNT(DISTINCT spell_id) FROM recipe WHERE profession NOT LIKE '%[DNT]%'`);
 const xpBuffs = val(`SELECT COUNT(*) FROM xp_source WHERE kind <> 'rested' AND readable = 1`);
 const legacyPerks = val(`SELECT COUNT(*) FROM legacy_perk WHERE placeholder = 0`);
 const legacyChals = val(`SELECT COUNT(*) FROM legacy_challenge`);
@@ -22,50 +24,59 @@ const bosses = val(`SELECT COUNT(*) FROM DungeonEncounter d JOIN Map m ON m.ID =
   crumbs={[{ href: "/", label: "Home" }, { label: "Tools" }]}
   {build}
 >
-  <header class="pt-8 pb-6 border-b border-rule">
-    <h1 class="text-[2rem] sm:text-[2.3rem] leading-tight">WoW Forever tools &amp; live databases</h1>
-    <p class="mt-3 max-w-[64ch] text-ink-soft leading-relaxed">
-      Interactive calculators and filterable tables rebuilt from live client build <span class="font-mono">{build}</span>.
-      Where a number isn't in the game files, this site says so instead of inventing one.
-    </p>
-  </header>
+  <PageBanner
+    art={zones.barrens}
+    artAlt="The Barrens landscape in World of Warcraft: Forever"
+    icon={gameIcons.tools}
+    iconAlt="Tools icon"
+    kicker="Calculators & Client Reference"
+    tags={[`Build ${build}`, "6 calculators", "8 live databases"]}
+    title="WoW Forever tools & live databases"
+    subtitle={`Interactive calculators and filterable tables rebuilt from live client build ${build}. Where a number isn't in the game files, this site says so instead of inventing one.`}
+  />
 
   <section class="py-8">
-    <h2 class="text-[1.25rem] mb-4">Interactive calculators</h2>
+    <h2 class="text-[1.35rem] mb-4">Interactive calculators</h2>
     <div class="grid gap-4 md:grid-cols-2">
       {[
         {
           t: "Talent calculator (all 9 classes)",
+          icon: gameIcons.talents,
           tag: "51 points",
           d: `All ${Number(talents).toLocaleString()} live talents across nine classes, with 31-point capstone starters, device-saved builds and shareable links.`,
           href: "/tools/talent-calculator/",
         },
         {
           t: "Crafting & reagent cost calculator",
+          icon: gameIcons.crafting,
           tag: `${Number(recipes).toLocaleString()} recipes`,
           d: "Batch multiple crafts into one shopping list, enter your realm's Auction House reagent prices and calculate total craft cost and profit.",
           href: "/tools/crafting-calculator/",
         },
         {
           t: "Campsite buff planner",
+          icon: gameIcons.camping,
           tag: "3 / 5 / 10 slots",
           d: "Pick Basic, Journeyman or Expert campfire slots and combine up to 10 profession camp objects to see stacked buffs and known materials.",
           href: "/tools/camping-planner/",
         },
         {
           t: "Legacy perk calculator & challenges",
+          icon: gameIcons.legacy,
           tag: "16 points",
           d: `Spend your 16 account-wide Legacy points across ${legacyPerks} live perks in Adventure, Resourcefulness and Professions, and filter all ${legacyChals} challenges.`,
           href: "/tools/legacy-calculator/",
         },
         {
           t: "Class & race picker",
+          icon: gameIcons.classPicker,
           tag: "56 combos",
           d: "Answer four quick playstyle questions to match your role, faction and utility preferences to the best classes and new Forever combos.",
           href: "/tools/class-picker/",
         },
         {
           t: "XP & leveling buff calculator",
+          icon: gameIcons.xp,
           tag: "1–60 curve",
           d: `The full 4,084,700 XP curve read from LevelExperience plus ${xpBuffs} verified experience buffs. See what 1–60 actually costs with your buffs up.`,
           href: "/tools/xp-calculator/",
@@ -73,11 +84,14 @@ const bosses = val(`SELECT COUNT(*) FROM DungeonEncounter d JOIN Map m ON m.ID =
       ].map((x) => (
         <a href={x.href} class="card block p-5 flex flex-col justify-between">
           <div>
-            <div class="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 class="font-serif text-[1.1rem]">{x.t}</h3>
-              <span class="tag">{x.tag}</span>
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <img src={x.icon} alt={`${x.t} icon`} width="36" height="36" class="game-icon w-9 h-9 shrink-0" />
+                <h3 class="font-serif text-[1.08rem] leading-snug">{x.t}</h3>
+              </div>
+              <span class="tag shrink-0">{x.tag}</span>
             </div>
-            <p class="mt-2 text-[0.88rem] text-ink-soft leading-relaxed">{x.d}</p>
+            <p class="mt-3 text-[0.87rem] text-ink-soft leading-relaxed">{x.d}</p>
           </div>
           <span class="arrow-link mt-4 text-[0.82rem] font-semibold text-rust">Open calculator <span class="arrow">→</span></span>
         </a>
@@ -88,64 +102,75 @@ const bosses = val(`SELECT COUNT(*) FROM DungeonEncounter d JOIN Map m ON m.ID =
   <AdBreak />
 
   <section class="py-8 border-t border-rule">
-    <h2 class="text-[1.25rem] mb-4">Client reference tables</h2>
+    <h2 class="text-[1.35rem] mb-4">Client reference tables</h2>
     <div class="grid gap-4 md:grid-cols-2">
       {[
         {
           t: "Dungeons, raids & boss encounters",
+          icon: gameIcons.dungeons,
           tag: `${dungeons} instances`,
           d: `All ${dungeons} dungeons and raids (${bosses} bosses) read from Map and DungeonEncounter, including new Forever instances like Dalaran, Hyjal Summit and Barrow Deeps.`,
           href: "/dungeons/",
         },
         {
           t: "Tier list & class role matrix",
+          icon: gameIcons.tierList,
           tag: "4 views",
           d: "Compare all nine classes across Leveling, 5-player Dungeons, Level 60 Raids and PvP with direct links to live talents and official hotfixes.",
           href: "/tier-list/",
         },
         {
           t: "Race × class matrix",
+          icon: gameIcons.raceClass,
           tag: `${combos.length} combos`,
           d: `${combos.length} legal combinations across ${raceCount} races and ${classCount} classes straight from the character creator table, including both Skyborne races.`,
           href: "/race-class/",
         },
         {
           t: "All racials (incl. 12 Priest racials)",
+          icon: gameIcons.racials,
           tag: `${raceCount} races`,
           d: `Every active and passive racial across ${raceCount} playable races, plus all 12 Priest-only racial spells.`,
           href: "/racials/",
         },
         {
           t: "Official live hotfixes",
+          icon: gameIcons.hotfixes,
           tag: `${hotfixDays} days`,
           d: `${hotfixDays} official Blizzard hotfix updates since launch, filterable by class, dungeon, PvP and professions.`,
           href: "/hotfixes/",
         },
         {
           t: "Class changes vs Classic",
+          icon: gameIcons.changes,
           tag: "Diff",
           d: "Every talent and every spell's top rank next to its Classic Era version, class by class.",
           href: "/changes/",
         },
         {
           t: "Mounts & vendor prices",
+          icon: gameIcons.mounts,
           tag: "20g / 200g",
           d: "Mount level and vendor price (20g at 40, 200g at 60) for every mount in the client, next to Classic's prices.",
           href: "/mounts/",
         },
         {
           t: "Professions & recipes",
+          icon: gameIcons.professions,
           tag: "12 professions",
           d: `${Number(recipes).toLocaleString()} recipes with reagents, passive profession bonuses, starter 1–100 paths and camp items.`,
           href: "/professions/",
         },
       ].map((x) => (
-        <a href={x.href} class="block tile p-5 hover:border-rust transition-colors">
-          <div class="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 class="font-serif text-[1.05rem]">{x.t}</h3>
-            <span class="tag">{x.tag}</span>
+        <a href={x.href} class="block card p-5">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <img src={x.icon} alt={`${x.t} icon`} width="32" height="32" class="game-icon w-8 h-8 shrink-0" />
+              <h3 class="font-serif text-[1.04rem] leading-snug">{x.t}</h3>
+            </div>
+            <span class="tag shrink-0">{x.tag}</span>
           </div>
-          <p class="mt-2 text-[0.86rem] text-ink-soft leading-relaxed">{x.d}</p>
+          <p class="mt-2.5 text-[0.86rem] text-ink-soft leading-relaxed">{x.d}</p>
         </a>
       ))}
     </div>

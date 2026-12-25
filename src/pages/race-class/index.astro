@@ -1,8 +1,9 @@
 ---
 import Base from "../../layouts/Base.astro";
+import PageBanner from "../../components/PageBanner.astro";
 import { all, one, slug, val } from "../../data/db.ts";
 import { Image } from "astro:assets";
-import { classIcon } from "../../data/assets.ts";
+import { classIcon, skyborne, gameIcons } from "../../data/assets.ts";
 
 const build = val(`SELECT value FROM meta WHERE key='build'`);
 
@@ -27,13 +28,22 @@ const byRace = Object.fromEntries(
   crumbs={[{ href: "/", label: "Home" }, { label: "Race × Class" }]}
   {build}
 >
-  <header class="pt-8 pb-6 border-b border-rule">
-    <h1 class="text-[2rem] leading-tight">{combos.length} race and class combinations</h1>
-    <p class="mt-3 max-w-[64ch] text-ink-soft leading-relaxed">
-      Read straight out of the client's <span class="font-mono text-[0.9em]">CharBaseInfo</span> table, which
-      is the same list the character creator uses. If it isn't here, you can't roll it.
-    </p>
-  </header>
+  <PageBanner
+    art={skyborne}
+    artAlt="Skyborne floating island in World of Warcraft: Forever"
+    icon={gameIcons.raceClass}
+    iconAlt="Race and class shield icon"
+    kicker="Character Creator Matrix"
+    tags={[`${combos.length} combinations`, `${races.length} races`, "16 new in Forever"]}
+    title={`${combos.length} race and class combinations`}
+    subtitle="Read straight out of the client's CharBaseInfo table, including both Skyborne races, Undead Paladin, Dwarf Shaman and Gnome Priest."
+    focal="object-[60%_30%]"
+  >
+    <div class="mt-5 flex flex-wrap gap-3">
+      <a href="/tools/class-picker/" class="btn-ember !py-2 !px-4 !text-[0.84rem]">Interactive Class &amp; Race Picker →</a>
+      <a href="/racials/" class="btn-ghost-gold !py-2 !px-3.5 !text-[0.84rem]">Compare all 40 racials →</a>
+    </div>
+  </PageBanner>
 
   <section class="py-8">
     <h2 class="text-[1.35rem] mb-1">The matrix</h2>

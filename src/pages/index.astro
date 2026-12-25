@@ -1,9 +1,9 @@
 ---
 import AdBreak from "../components/AdBreak.astro";
 import Base from "../layouts/Base.astro";
-import { all, val, count, slug } from "../data/db.ts";
+import { all, val, slug } from "../data/db.ts";
 import { Image } from "astro:assets";
-import { hero, classIcon, specFor } from "../data/assets.ts";
+import { hero, feature, zones, skyborne, classIcon, specFor, gameIcons } from "../data/assets.ts";
 import LaunchTimeline from "../components/LaunchTimeline.astro";
 import { getCollection } from "astro:content";
 
@@ -20,7 +20,7 @@ const counts = {
   classes: val(`SELECT COUNT(*) FROM (SELECT DISTINCT class FROM race_class)`),
   races: val(`SELECT COUNT(DISTINCT race) FROM race_class`),
   talents: val(`SELECT COUNT(*) FROM talent_full`),
-  recipes: val(`SELECT COUNT(*) FROM recipe`),
+  recipes: val(`SELECT COUNT(DISTINCT spell_id) FROM recipe WHERE profession NOT LIKE '%[DNT]%'`),
   dungeons: val(`SELECT COUNT(DISTINCT m.ID) FROM Map m JOIN DungeonEncounter d ON d.MapID = m.ID WHERE CAST(m.InstanceType AS INT) IN (1, 2) AND m.ID NOT IN ('13','2921')`),
   bosses: val(`SELECT COUNT(*) FROM DungeonEncounter d JOIN Map m ON m.ID = d.MapID WHERE CAST(m.InstanceType AS INT) IN (1, 2) AND m.ID NOT IN ('13','2921')`),
 };
@@ -128,12 +128,12 @@ const NEWSWORTHY = [
 ];
 
 const CORE_TOOLS = [
-  { href: "/tools/talent-calculator/", tag: "51 pts", title: "Talent calculator", desc: `${Number(counts.talents)} live talents across all 9 classes, with capstone starters and saved builds.` },
-  { href: "/tools/crafting-calculator/", tag: `${Number(counts.recipes).toLocaleString()} recipes`, title: "Crafting & reagent calculator", desc: "Batch-calculate materials across all 12 professions and price recipes against your server AH." },
-  { href: "/tools/camping-planner/", tag: "3 / 5 / 10 slots", title: "Campsite buff planner", desc: "Pick your campfire tier and party professions to see every stacked camp buff and craft material." },
-  { href: "/tools/legacy-calculator/", tag: `${legacyCap} pts`, title: "Legacy perk planner", desc: "Spend 16 account-wide Legacy points across Adventure, Resourcefulness and Professions plus 65 challenges." },
-  { href: "/tools/class-picker/", tag: "56 combos", title: "Class & race picker", desc: "Answer four quick questions to narrow down your class and best race combinations using client racials." },
-  { href: "/tools/xp-calculator/", tag: "1–60 curve", title: "XP & leveling calculator", desc: "Stack rested XP and verified leveling buffs on top of the exact 4,084,700 XP curve." },
+  { href: "/tools/talent-calculator/", icon: gameIcons.talents, tag: "51 pts", title: "Talent calculator", desc: `${Number(counts.talents)} live talents across all 9 classes, with capstone starters and saved builds.` },
+  { href: "/tools/crafting-calculator/", icon: gameIcons.crafting, tag: `${Number(counts.recipes).toLocaleString()} recipes`, title: "Crafting & reagent calculator", desc: "Batch-calculate materials across all 12 professions and price recipes against your server AH." },
+  { href: "/tools/camping-planner/", icon: gameIcons.camping, tag: "3 / 5 / 10 slots", title: "Campsite buff planner", desc: "Pick your campfire tier and party professions to see every stacked camp buff and craft material." },
+  { href: "/tools/legacy-calculator/", icon: gameIcons.legacy, tag: `${legacyCap} pts`, title: "Legacy perk planner", desc: "Spend 16 account-wide Legacy points across Adventure, Resourcefulness and Professions plus 65 challenges." },
+  { href: "/tools/class-picker/", icon: gameIcons.classPicker, tag: "56 combos", title: "Class & race picker", desc: "Answer four quick questions to narrow down your class and best race combinations using client racials." },
+  { href: "/tools/xp-calculator/", icon: gameIcons.xp, tag: "1–60 curve", title: "XP & leveling calculator", desc: "Stack rested XP and verified leveling buffs on top of the exact 4,084,700 XP curve." },
 ];
 ---
 <Base
@@ -141,123 +141,135 @@ const CORE_TOOLS = [
   description="WoW Forever calculators and live client data: talent trees for all nine classes, crafting calculator, campsite planner, dungeon boss list, tier list, Legacy perks and official hotfixes."
   {build}
 >
-  <!-- 首屏：余烬暗色紧凑 Hero -->
-  <section class="hero relative pt-10 sm:pt-16 pb-10">
-    <div class="hero-glow" aria-hidden="true"><span></span><span></span><span></span></div>
-    <p class="relative tag mb-5">
-      Live · client build {build}{latestHotfix && (
-        <> · Updated <time datetime={dateModified}>{latestHotfix}</time></>
-      )}
-    </p>
-    <h1 class="relative text-[2.5rem] sm:text-[4rem] lg:text-[4.8rem] leading-[0.96] max-w-[14ch]">
-      WoW Forever, <span class="text-rust">by the numbers.</span>
-    </h1>
-    <div class="relative mt-6 grid gap-5 sm:grid-cols-[minmax(0,34rem)_auto] sm:items-end sm:justify-between">
-      <p class="text-[1.02rem] text-ink-soft leading-relaxed">
-        Talents, crafting costs, campsite buffs, dungeons, racials and official hotfixes, read straight out of the live client.
-        Rebuilt every time Blizzard pushes a patch. No guessing.
-      </p>
-      <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
-        <a href="/tools/talent-calculator/" class="btn-ember">Talent calculator</a>
-        <a href="/tools/crafting-calculator/" class="arrow-link text-[0.94rem] font-semibold">Crafting calculator <span class="arrow">→</span></a>
-        <a href="/dungeons/" class="arrow-link text-[0.94rem] font-semibold">Dungeons &amp; raids <span class="arrow">→</span></a>
+  <!-- 沉浸式魔兽官方原画首屏 Hero -->
+  <section class="banner-panel mt-5 mb-8 p-6 sm:p-10 lg:p-12 min-h-[25rem] sm:min-h-[28rem] flex flex-col justify-between">
+    {hero && (
+      <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <Image
+          src={hero}
+          alt="Official World of Warcraft: Forever key art overlooking Dalaran"
+          widths={[720, 1400]}
+          sizes="(max-width: 1180px) 100vw, 1180px"
+          format="webp"
+          loading="eager"
+          fetchpriority="high"
+          decoding="async"
+          class="w-full h-full object-cover object-[42%_26%] opacity-85"
+        />
+        <div class="absolute inset-0 bg-gradient-to-r from-[#100c08] via-[#100c08]/75 via-48% to-[#100c08]/10"></div>
+        <div class="absolute inset-0 bg-gradient-to-t from-[#100c08]/90 via-transparent to-[#100c08]/25"></div>
+      </div>
+    )}
+
+    <div class="relative z-10 flex flex-wrap items-center gap-2.5">
+      <span class="tag">
+        <img src={gameIcons.hotfixes} alt="Live patch scroll icon" width="14" height="14" class="rounded-[2px]" />
+        Live · Build {build}{latestHotfix && (
+          <> · Updated <time datetime={dateModified}>{latestHotfix}</time></>
+        )}
+      </span>
+    </div>
+
+    <div class="relative z-10 mt-6 grid gap-6 lg:grid-cols-[1.35fr_0.85fr] lg:items-end">
+      <div>
+        <p class="text-[0.76rem] font-semibold uppercase tracking-[0.16em] text-rust mb-2">
+          World of Warcraft: Forever Database &amp; Calculators
+        </p>
+        <h1 class="text-[2.35rem] sm:text-[3.4rem] lg:text-[4rem] leading-[1.03] drop-shadow-[0_4px_20px_rgba(0,0,0,0.85)]">
+          WoW Forever, <span class="text-rust">by the numbers.</span>
+        </h1>
+        <p class="mt-4 max-w-[54ch] text-[0.98rem] sm:text-[1.04rem] text-ink-soft leading-relaxed">
+          Talents, crafting costs, campsite buffs, dungeon bosses, racials and official hotfixes — extracted directly from the live game client every patch.
+        </p>
+        <div class="mt-6 flex flex-wrap items-center gap-3">
+          <a href="/tools/talent-calculator/" class="btn-ember">
+            <img src={gameIcons.talents} alt="Talent icon" width="18" height="18" class="rounded-[3px]" />
+            Talent Calculator
+          </a>
+          <a href="/tools/crafting-calculator/" class="btn-ghost-gold">
+            <img src={gameIcons.crafting} alt="Crafting icon" width="16" height="16" class="game-icon" />
+            Crafting Calculator
+          </a>
+          <a href="/dungeons/" class="btn-ghost-gold">
+            <img src={gameIcons.dungeons} alt="Dungeons icon" width="16" height="16" class="game-icon" />
+            Dungeons &amp; Raids
+          </a>
+        </div>
+      </div>
+
+      <!-- 右下角游戏状态碑文面板 -->
+      <div class="rounded-[10px] border border-rust/35 bg-[#120d08]/85 backdrop-blur-md p-5 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between border-b border-rule pb-2.5">
+          <span class="font-serif text-[0.95rem] text-rust tracking-wide">Live Client Snapshot</span>
+          <span class="font-mono text-[0.74rem] text-ink-faint">{build}</span>
+        </div>
+        <div class="grid grid-cols-3 gap-3 text-center">
+          <div>
+            <p class="font-serif text-[1.35rem] text-ink leading-none">{Number(counts.talents)}</p>
+            <p class="text-[0.7rem] text-ink-faint mt-1">Talents</p>
+          </div>
+          <div>
+            <p class="font-serif text-[1.35rem] text-ink leading-none">{Number(counts.recipes).toLocaleString()}</p>
+            <p class="text-[0.7rem] text-ink-faint mt-1">Recipes</p>
+          </div>
+          <div>
+            <p class="font-serif text-[1.35rem] text-ink leading-none">{counts.dungeons}</p>
+            <p class="text-[0.7rem] text-ink-faint mt-1">Instances</p>
+          </div>
+        </div>
+        <div class="pt-2 border-t border-rule flex items-center justify-between text-[0.78rem]">
+          <a href="/hotfixes/" class="text-ember-lite hover:underline">Latest hotfixes ({latestHotfix}) →</a>
+          <a href="/tier-list/" class="text-ink-soft hover:text-rust">Tier List →</a>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- Bento：每块一个硬数字 -->
-  <section class="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-12 auto-rows-[minmax(9rem,auto)] pb-10">
-    <a href="/tools/talent-calculator/" class="card col-span-2 lg:col-span-6 lg:row-span-2 p-6 flex flex-col justify-between overflow-hidden">
-      <div>
-        <p class="text-[0.85rem] text-ink-faint font-semibold">Talent calculator</p>
-        <p class="mt-2 font-serif text-[3.2rem] sm:text-[4rem] leading-none tracking-[-0.05em]">{Number(counts.talents)}</p>
-        <p class="mt-2 text-[0.95rem] text-ink-soft max-w-[36ch]">talents in their real spots. {talentsChanged} are new or changed since Classic. Save builds locally or share a link.</p>
-      </div>
-      <div class="mt-5 grid grid-cols-9 gap-1.5 max-w-[26rem]">
-        {specGroups.map(({ cls }) => classIcon[slug(cls)] && (
-          <Image src={classIcon[slug(cls)]!} alt={`${cls} class icon`} width={40} height={40} format="webp" class="rounded-[6px] w-full h-auto" />
-        ))}
-      </div>
-      <span class="arrow-link mt-5 text-[0.9rem] font-semibold text-rust">Plan a build <span class="arrow">→</span></span>
-    </a>
-
-    <a href="/dungeons/" class="card col-span-2 sm:col-span-1 lg:col-span-3 p-5 flex flex-col justify-between">
-      <p class="text-[0.85rem] text-ink-faint font-semibold">Dungeons &amp; raids</p>
-      <div>
-        <p class="font-serif text-[2.2rem] leading-none tracking-[-0.05em]">{counts.dungeons}</p>
-        <p class="mt-2 text-[0.85rem] text-ink-soft">{counts.bosses} encounters indexed, incl. Dalaran, Hyjal &amp; Barrow Deeps.</p>
-      </div>
-    </a>
-
-    {mountCheap && (
-      <a href="/mounts/" class="card col-span-2 sm:col-span-1 lg:col-span-3 p-5 flex flex-col justify-between">
-        <p class="text-[0.85rem] text-ink-faint font-semibold">First mount</p>
-        <div>
-          <p class="font-serif text-[2.2rem] leading-none tracking-[-0.05em] text-rust">{g(mountCheap)}g</p>
-          <p class="mt-2 text-[0.85rem] text-ink-soft">Was {mountClassic ? g(mountClassic) : 80}g in Classic. Swift is {swift ? g(swift) : 200}g.</p>
-        </div>
-      </a>
-    )}
-
-    <a href="/race-class/" class="card col-span-1 lg:col-span-3 p-5 flex flex-col justify-between">
-      <p class="text-[0.85rem] text-ink-faint font-semibold">Race × class</p>
-      <div>
-        <p class="font-serif text-[2.2rem] leading-none tracking-[-0.05em]">{counts.combos}</p>
-        <p class="mt-2 text-[0.85rem] text-ink-soft">{newCombos} are new. Undead Paladin is one.</p>
-      </div>
-    </a>
-
-    <a href="/tools/xp-calculator/" class="card col-span-1 lg:col-span-3 p-5 flex flex-col justify-between">
-      <p class="text-[0.85rem] text-ink-faint font-semibold">XP, 1 to 60</p>
-      <div>
-        <p class="font-serif text-[1.6rem] leading-none tracking-[-0.05em]">{xpTotal.toLocaleString()}</p>
-        <p class="mt-2 text-[0.85rem] text-ink-soft">{spellsNew} new class spells &amp; stacked XP buffs.</p>
-      </div>
-    </a>
-
-    {hero && (
-      <figure class="tile col-span-2 lg:col-span-7 lg:row-span-2 overflow-hidden relative min-h-[16rem]">
-        <Image src={hero} alt="Official key art for World of Warcraft: Forever" widths={[480, 820]}
-          sizes="(max-width: 1023px) 100vw, 680px" format="webp" loading="eager" fetchpriority="high" decoding="async"
-          class="absolute inset-0 w-full h-full object-cover opacity-80" />
-        <div class="absolute inset-0 bg-gradient-to-t from-paper via-paper/30 to-transparent"></div>
-        <figcaption class="absolute left-5 right-5 bottom-5">
-          <p class="font-serif text-[1.5rem] sm:text-[1.9rem] leading-tight tracking-[-0.04em]">Live since 4 November</p>
-          <p class="text-[0.85rem] text-ink-soft mt-1"><a href="/hotfixes/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Official hotfix log →</a> · <a href="/tier-list/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Role tier list →</a> · <a href="#timeline" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Key dates →</a></p>
-          <p class="text-[0.7rem] text-ink-faint mt-2">Key art from Blizzard's Forever announcement.</p>
-        </figcaption>
-      </figure>
-    )}
-
-    <div class="tile col-span-2 lg:col-span-5 lg:row-span-2 p-6">
-      <p class="text-[0.85rem] text-ink-faint font-semibold mb-4">What the announcement didn't say</p>
-      <dl class="space-y-5">
-        {NEWSWORTHY.map((n) => (
+  <!-- 交互工具直达区（6 张全配暴雪真实图标） -->
+  <section class="pb-9">
+    <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1">
+      <h2 class="text-[1.6rem] sm:text-[1.95rem]">Ready for your adventure</h2>
+      <a href="/tools/" class="text-[0.86rem] text-rust arrow-link font-semibold">All 14 tools &amp; tables <span class="arrow">→</span></a>
+    </div>
+    <p class="text-[0.92rem] text-ink-soft mb-5 max-w-[64ch]">
+      Plan your talents, calculate crafting costs, stack party camp buffs or pick your next class — zero login, instant client data.
+    </p>
+    <div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+      {CORE_TOOLS.map((tool) => (
+        <a href={tool.href} class="card block p-5 flex flex-col justify-between">
           <div>
-            <dt class="font-bold text-[1rem]">{n.k}</dt>
-            <dd class="text-[0.88rem] text-ink-soft mt-1 leading-relaxed" set:html={n.v} />
+            <div class="flex items-start justify-between gap-3 mb-3">
+              <img src={tool.icon} alt={`${tool.title} game icon`} width="38" height="38" class="game-icon w-9 h-9 shrink-0" />
+              <span class="tag">{tool.tag}</span>
+            </div>
+            <h3 class="font-serif text-[1.08rem] text-ink">{tool.title}</h3>
+            <p class="mt-1.5 text-[0.85rem] text-ink-soft leading-relaxed">{tool.desc}</p>
           </div>
-        ))}
-      </dl>
+          <span class="arrow-link mt-4 text-[0.84rem] font-semibold text-rust">Open tool <span class="arrow">→</span></span>
+        </a>
+      ))}
     </div>
   </section>
 
   <!-- 最新官方热修动态（What matters right now） -->
   {recentHotfixes.length > 0 && (
-    <section class="pb-9">
+    <section class="py-8 border-t border-rule">
       <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
-        <h2 class="text-[1.6rem] sm:text-[1.85rem]">Latest official hotfixes</h2>
+        <h2 class="text-[1.55rem] sm:text-[1.8rem]">What matters right now — official hotfixes</h2>
         <a href="/hotfixes/" class="text-[0.88rem] font-semibold text-rust arrow-link">All {val(`SELECT COUNT(*) FROM hotfix`)} hotfix days <span class="arrow">→</span></a>
       </div>
-      <div class="grid gap-3 md:grid-cols-3">
+      <div class="grid gap-3.5 md:grid-cols-3">
         {recentHotfixes.map((h, idx) => (
           <a href={`/hotfixes/#hotfix-${h.date_iso}`} class="card block p-5 flex flex-col justify-between">
             <div>
-              <div class="flex items-center justify-between gap-2 mb-2">
-                <span class="tag">{idx === 0 ? "Latest patch" : "Live hotfix"}</span>
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <span class="flex items-center gap-2">
+                  <img src={gameIcons.hotfixes} alt="Official hotfix scroll icon" width="20" height="20" class="game-icon w-5 h-5" />
+                  <span class="tag">{idx === 0 ? "Latest patch" : "Live hotfix"}</span>
+                </span>
                 <span class="font-mono text-[0.76rem] text-ink-faint">{h.bullet_count} notes</span>
               </div>
-              <p class="font-serif text-[1.1rem] leading-snug">{h.date_label}</p>
+              <p class="font-serif text-[1.08rem] leading-snug">{h.date_label}</p>
               <p class="mt-2 text-[0.82rem] text-ink-soft leading-relaxed">
                 Updated: {String(h.tags || "").split(",").filter(Boolean).slice(0, 6).join(" · ")}
               </p>
@@ -271,67 +283,148 @@ const CORE_TOOLS = [
 
   <AdBreak />
 
-  <!-- 交互工具直达区 -->
-  <section class="py-9 border-t border-rule">
-    <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1">
-      <h2 class="text-[1.7rem] sm:text-[2rem]">Interactive tools &amp; planners</h2>
-      <a href="/tools/" class="text-[0.86rem] text-ink-faint hover:text-rust">All tools →</a>
-    </div>
-    <p class="text-[0.94rem] text-ink-soft mb-5 max-w-[64ch]">
-      Every calculator runs straight in your browser on data extracted from build {build}. Zero login, zero guesswork.
-    </p>
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {CORE_TOOLS.map((tool) => (
-        <a href={tool.href} class="card block p-5 flex flex-col justify-between">
+  <!-- Bento 硬数字 + 暴雪官方电影原画与发现 -->
+  <section class="py-8 border-t border-rule grid gap-3.5 grid-cols-2 lg:grid-cols-12 auto-rows-[minmax(9rem,auto)]">
+    <a href="/tools/talent-calculator/" class="card col-span-2 lg:col-span-6 lg:row-span-2 p-6 flex flex-col justify-between overflow-hidden">
+      <div>
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-[0.85rem] text-ink-faint font-semibold">Talent calculator</p>
+          <img src={gameIcons.talents} alt="Talent tree icon" width="28" height="28" class="game-icon w-7 h-7" />
+        </div>
+        <p class="mt-2 font-serif text-[3rem] sm:text-[3.7rem] leading-none text-rust">{Number(counts.talents)}</p>
+        <p class="mt-2 text-[0.94rem] text-ink-soft max-w-[38ch]">talents in their real spots. {talentsChanged} are new or changed since Classic. Save named builds or load 31-pt starters.</p>
+      </div>
+      <div class="mt-5 grid grid-cols-9 gap-1.5 max-w-[26rem]">
+        {specGroups.map(({ cls }) => classIcon[slug(cls)] && (
+          <Image src={classIcon[slug(cls)]!} alt={`${cls} class icon`} width={40} height={40} format="webp" class="game-icon w-full h-auto" />
+        ))}
+      </div>
+      <span class="arrow-link mt-5 text-[0.9rem] font-semibold text-rust">Plan a build <span class="arrow">→</span></span>
+    </a>
+
+    <a href="/dungeons/" class="card col-span-2 sm:col-span-1 lg:col-span-3 p-5 flex flex-col justify-between">
+      <div class="flex items-center justify-between">
+        <p class="text-[0.82rem] text-ink-faint font-semibold">Dungeons &amp; raids</p>
+        <img src={gameIcons.dungeons} alt="Dungeons icon" width="22" height="22" class="game-icon w-5 h-5" />
+      </div>
+      <div>
+        <p class="font-serif text-[2.1rem] leading-none">{counts.dungeons}</p>
+        <p class="mt-2 text-[0.84rem] text-ink-soft">{counts.bosses} bosses indexed, incl. Dalaran, Hyjal &amp; Barrow Deeps.</p>
+      </div>
+    </a>
+
+    {mountCheap && (
+      <a href="/mounts/" class="card col-span-2 sm:col-span-1 lg:col-span-3 p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <p class="text-[0.82rem] text-ink-faint font-semibold">First mount</p>
+          <img src={gameIcons.mounts} alt="Mounts icon" width="22" height="22" class="game-icon w-5 h-5" />
+        </div>
+        <div>
+          <p class="font-serif text-[2.1rem] leading-none text-rust">{g(mountCheap)}g</p>
+          <p class="mt-2 text-[0.84rem] text-ink-soft">Was {mountClassic ? g(mountClassic) : 80}g in Classic. Swift is {swift ? g(swift) : 200}g.</p>
+        </div>
+      </a>
+    )}
+
+    <a href="/race-class/" class="card col-span-1 lg:col-span-3 p-5 flex flex-col justify-between">
+      <div class="flex items-center justify-between">
+        <p class="text-[0.82rem] text-ink-faint font-semibold">Race × class</p>
+        <img src={gameIcons.raceClass} alt="Race class icon" width="22" height="22" class="game-icon w-5 h-5" />
+      </div>
+      <div>
+        <p class="font-serif text-[2.1rem] leading-none">{counts.combos}</p>
+        <p class="mt-2 text-[0.84rem] text-ink-soft">{newCombos} are new. Undead Paladin is one.</p>
+      </div>
+    </a>
+
+    <a href="/tools/xp-calculator/" class="card col-span-1 lg:col-span-3 p-5 flex flex-col justify-between">
+      <div class="flex items-center justify-between">
+        <p class="text-[0.82rem] text-ink-faint font-semibold">XP, 1 to 60</p>
+        <img src={gameIcons.xp} alt="XP icon" width="22" height="22" class="game-icon w-5 h-5" />
+      </div>
+      <div>
+        <p class="font-serif text-[1.5rem] leading-none">{xpTotal.toLocaleString()}</p>
+        <p class="mt-2 text-[0.84rem] text-ink-soft">{spellsNew} new class spells &amp; stacked XP buffs.</p>
+      </div>
+    </a>
+
+    {feature.cinematic && (
+      <figure class="banner-panel col-span-2 lg:col-span-7 lg:row-span-2 overflow-hidden relative min-h-[16rem]">
+        <Image src={feature.cinematic} alt="World of Warcraft: Forever cinematic trailer scene" widths={[480, 900]}
+          sizes="(max-width: 1023px) 100vw, 680px" format="webp" loading="lazy" decoding="async"
+          class="absolute inset-0 w-full h-full object-cover scale-[1.09] opacity-85" />
+        <div class="absolute inset-0 bg-gradient-to-t from-[#100c08] via-[#100c08]/40 to-transparent"></div>
+        <figcaption class="absolute left-5 right-5 bottom-5">
+          <p class="font-serif text-[1.45rem] sm:text-[1.8rem] leading-tight text-ink">A new chapter for Azeroth</p>
+          <p class="text-[0.85rem] text-ink-soft mt-1.5">
+            <a href="/screenshots/" class="underline decoration-rust/70 underline-offset-2 hover:text-rust">Official zone artwork →</a> ·{" "}
+            <a href="/videos/" class="underline decoration-rust/70 underline-offset-2 hover:text-rust">Cinematic trailer →</a> ·{" "}
+            <a href="#timeline" class="underline decoration-rust/70 underline-offset-2 hover:text-rust">Launch timeline →</a>
+          </p>
+        </figcaption>
+      </figure>
+    )}
+
+    <div class="tile col-span-2 lg:col-span-5 lg:row-span-2 p-6">
+      <p class="text-[0.8rem] uppercase tracking-[0.12em] text-rust font-semibold mb-4">Client discoveries</p>
+      <dl class="space-y-5">
+        {NEWSWORTHY.map((n) => (
           <div>
-            <span class="tag mb-2.5">{tool.tag}</span>
-            <h3 class="font-serif text-[1.08rem]">{tool.title}</h3>
-            <p class="mt-1.5 text-[0.86rem] text-ink-soft leading-relaxed">{tool.desc}</p>
+            <dt class="font-bold text-[0.98rem] text-ink">{n.k}</dt>
+            <dd class="text-[0.86rem] text-ink-soft mt-1 leading-relaxed" set:html={n.v} />
           </div>
-          <span class="arrow-link mt-4 text-[0.84rem] font-semibold text-rust">Open tool <span class="arrow">→</span></span>
-        </a>
-      ))}
+        ))}
+      </dl>
     </div>
   </section>
 
-  <a href="/guides/first-40-hours/" class="card block p-6 sm:p-7 mb-9 sm:flex sm:items-center sm:justify-between sm:gap-10">
-    <span class="block">
+  <!-- 新手 40 小时攻略横幅（铺设官方 Mulgore 游戏风景背景） -->
+  <a href="/guides/first-40-hours/" class="banner-panel block p-6 sm:p-8 my-6 sm:flex sm:items-center sm:justify-between sm:gap-10 group">
+    {zones.mulgore && (
+      <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <Image src={zones.mulgore} alt="Mulgore landscape in World of Warcraft: Forever" widths={[640, 1200]} sizes="100vw" format="webp" loading="lazy"
+          class="w-full h-full object-cover opacity-35 group-hover:scale-[1.03] transition-transform duration-500" />
+        <div class="absolute inset-0 bg-gradient-to-r from-[#100c08] via-[#100c08]/85 to-[#100c08]/40"></div>
+      </div>
+    )}
+    <span class="relative z-10 block">
       <span class="tag mb-3">New to Forever?</span>
-      <span class="block font-serif text-[1.5rem] sm:text-[1.8rem] leading-tight tracking-[-0.04em]">
+      <span class="block font-serif text-[1.45rem] sm:text-[1.8rem] leading-tight text-ink">
         Your first 40 hours, in order
       </span>
       <span class="mt-2 block text-[0.92rem] text-ink-soft max-w-[60ch] leading-relaxed">
-        What to pick first, when camping unlocks, and why dungeon quests carry leveling now.
+        What to pick first, when camping unlocks at level 5, and why dungeon quests carry leveling now.
       </span>
     </span>
-    <span class="btn-ember mt-4 sm:mt-0 shrink-0">Read it</span>
+    <span class="relative z-10 btn-ember mt-4 sm:mt-0 shrink-0">Read the guide →</span>
   </a>
 
+  <!-- 9 职业图标网格 -->
   <section class="py-9 border-t border-rule">
     <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1">
-      <h2 class="text-[1.8rem] sm:text-[2.2rem]">Pick a class</h2>
-      <a href="/tier-list/" class="text-[0.85rem] text-rust arrow-link">Compare class roles &amp; tier list <span class="arrow">→</span></a>
+      <h2 class="text-[1.7rem] sm:text-[2rem]">Pick a class</h2>
+      <a href="/tier-list/" class="text-[0.86rem] text-rust arrow-link font-semibold">Compare class roles &amp; tier list <span class="arrow">→</span></a>
     </div>
-    <p class="text-[0.95rem] text-ink-soft mb-6 max-w-[60ch]">
-      Each one opens its talent calculator, spells by level, official hotfixes and what changed since Classic.
+    <p class="text-[0.94rem] text-ink-soft mb-6 max-w-[60ch]">
+      Each class opens its live talent calculator, trainer spells by level, official hotfixes and Classic diff.
     </p>
     <div class="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
       {
         specGroups.map(({ cls, specs }) => (
-          <a href={`/classes/${slug(cls)}/`} class="card block p-3">
-            <span class="flex items-center gap-2 mb-2">
+          <a href={`/classes/${slug(cls)}/`} class="card block p-3.5">
+            <span class="flex items-center gap-2.5 mb-2.5">
               {classIcon[slug(cls)] && (
-                <Image src={classIcon[slug(cls)]!} alt={`${cls} icon`} width={30} height={30}
-                  format="webp" class="shrink-0 rounded-[5px]" />
+                <Image src={classIcon[slug(cls)]!} alt={`${cls} icon`} width={34} height={34}
+                  format="webp" class="game-icon shrink-0 w-8 h-8" />
               )}
-              <span class="font-serif text-[0.98rem]">{cls}</span>
+              <span class="font-serif text-[1rem] text-ink">{cls}</span>
             </span>
             <span class="flex flex-wrap gap-1.5">
               {specs.map((sp) => (
                 <span title={sp.name}>
                   {sp.img ? (
-                    <Image src={sp.img} alt={`${cls} ${sp.name} spec icon`} width={18} height={18} format="webp"
-                      class="border border-rule rounded-[3px]" />
+                    <Image src={sp.img} alt={`${cls} ${sp.name} spec icon`} width={20} height={20} format="webp"
+                      class="game-icon w-5 h-5" />
                   ) : null}
                 </span>
               ))}
@@ -344,40 +437,44 @@ const CORE_TOOLS = [
 
   <LaunchTimeline />
 
+  <!-- 分类参考数据卡片（配官方图标） -->
   <section class="py-9 border-t border-rule">
     <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
-      <h2 class="text-[1.6rem]">Browse reference data</h2>
+      <h2 class="text-[1.55rem]">Browse reference data</h2>
       <p class="text-[0.82rem] text-ink-faint">Rebuilt from the client every patch.</p>
     </div>
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
       {
         [
-          { href: "/dungeons/", t: "Dungeons & raids", d: `${counts.dungeons} instances and ${counts.bosses} bosses` },
-          { href: "/tier-list/", t: "Tier list & roles", d: "Leveling, dungeons, raids & PvP matrix" },
-          { href: "/racials/", t: "All racials", d: `${counts.races} races plus 12 Priest racials` },
-          { href: "/changes/", t: "What changed", d: `${newCombos} new combos, ${talentsChanged} talents reworked` },
+          { href: "/dungeons/", icon: gameIcons.dungeons, t: "Dungeons & raids", d: `${counts.dungeons} instances and ${counts.bosses} bosses` },
+          { href: "/tier-list/", icon: gameIcons.tierList, t: "Tier list & roles", d: "Leveling, dungeons, raids & PvP matrix" },
+          { href: "/racials/", icon: gameIcons.racials, t: "All racials", d: `${counts.races} races plus 12 Priest racials` },
+          { href: "/changes/", icon: gameIcons.changes, t: "What changed", d: `${newCombos} new combos, ${talentsChanged} talents reworked` },
         ].map((c) => (
-          <a href={c.href} class="border-t-2 border-rule-hard pt-3 hover:border-rust transition-colors">
-            <span class="font-serif text-[1.05rem]">{c.t}</span>
-            <span class="block text-[0.82rem] text-ink-faint mt-0.5">{c.d}</span>
+          <a href={c.href} class="card p-4 flex items-start gap-3">
+            <img src={c.icon} alt={`${c.t} icon`} width="28" height="28" class="game-icon w-7 h-7 shrink-0 mt-0.5" />
+            <span>
+              <span class="font-serif text-[1rem] block">{c.t}</span>
+              <span class="block text-[0.8rem] text-ink-soft mt-0.5">{c.d}</span>
+            </span>
           </a>
         ))
       }
     </div>
 
-    <div class="mt-8 text-[0.88rem] text-ink-soft max-w-[70ch]">
+    <div class="mt-7 text-[0.88rem] text-ink-soft max-w-[70ch]">
       <p><strong>{Number(counts.talents).toLocaleString()}</strong> talents (see <a href="/changes/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">what changed since Classic</a>) and <strong>{Number(counts.recipes).toLocaleString()}</strong> profession recipes are indexed. <a href="/about/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">How this is built &rarr;</a></p>
     </div>
   </section>
 
   <section class="py-9 border-t border-rule">
-    <h2 class="text-[1.6rem]">Every data page</h2>
+    <h2 class="text-[1.55rem]">Every data page</h2>
     <p class="mt-2 text-[0.9rem] text-ink-soft max-w-[65ch]">
       The complete client-backed index. Open a group to jump straight to any tool, class, combination, profession or guide.
     </p>
     <div class="mt-5 border-y border-rule divide-y divide-rule">
       <details class="py-4">
-        <summary class="cursor-pointer font-serif text-[1.05rem]">Tools &amp; reference hubs <span class="text-ink-faint">(11)</span></summary>
+        <summary class="cursor-pointer font-serif text-[1.02rem]">Tools &amp; reference hubs <span class="text-ink-faint">(11)</span></summary>
         <div class="mt-4 grid gap-x-5 gap-y-2 sm:grid-cols-2 lg:grid-cols-3 text-[0.85rem]">
           <a href="/tools/talent-calculator/" class="hover:text-rust">Talent calculator</a>
           <a href="/tools/crafting-calculator/" class="hover:text-rust">Crafting &amp; reagent calculator</a>
@@ -394,7 +491,7 @@ const CORE_TOOLS = [
       </details>
 
       <details class="py-4">
-        <summary class="cursor-pointer font-serif text-[1.05rem]">Race × class <span class="text-ink-faint">({combos.length})</span></summary>
+        <summary class="cursor-pointer font-serif text-[1.02rem]">Race × class <span class="text-ink-faint">({combos.length})</span></summary>
         <div class="mt-4 grid gap-x-5 gap-y-2 sm:grid-cols-2 lg:grid-cols-3 text-[0.85rem]">
           {combos.map((c) => (
             <a href={`/race-class/${slug(c.race)}-${slug(c.class)}/`} class="hover:text-rust">{c.race} {c.class}</a>
@@ -403,7 +500,7 @@ const CORE_TOOLS = [
       </details>
 
       <details class="py-4">
-        <summary class="cursor-pointer font-serif text-[1.05rem]">Classes, talents and spells <span class="text-ink-faint">({specGroups.length})</span></summary>
+        <summary class="cursor-pointer font-serif text-[1.02rem]">Classes, talents and spells <span class="text-ink-faint">({specGroups.length})</span></summary>
         <div class="mt-4 space-y-3 text-[0.85rem]">
           {specGroups.map(({ cls }) => (
             <div class="grid gap-2 sm:grid-cols-[10rem_1fr]">
@@ -419,21 +516,21 @@ const CORE_TOOLS = [
       </details>
 
       <details class="py-4">
-        <summary class="cursor-pointer font-serif text-[1.05rem]">Races <span class="text-ink-faint">({races.length})</span></summary>
+        <summary class="cursor-pointer font-serif text-[1.02rem]">Races <span class="text-ink-faint">({races.length})</span></summary>
         <div class="mt-4 grid gap-x-5 gap-y-2 sm:grid-cols-2 lg:grid-cols-3 text-[0.85rem]">
           {races.map((race) => <a href={`/races/${slug(race)}/`} class="hover:text-rust">{race}</a>)}
         </div>
       </details>
 
       <details class="py-4">
-        <summary class="cursor-pointer font-serif text-[1.05rem]">Professions <span class="text-ink-faint">({professions.length})</span></summary>
+        <summary class="cursor-pointer font-serif text-[1.02rem]">Professions <span class="text-ink-faint">({professions.length})</span></summary>
         <div class="mt-4 grid gap-x-5 gap-y-2 sm:grid-cols-2 lg:grid-cols-3 text-[0.85rem]">
           {professions.map((p) => <a href={`/professions/${slug(p.profession)}/`} class="hover:text-rust">{p.profession}</a>)}
         </div>
       </details>
 
       <details class="py-4">
-        <summary class="cursor-pointer font-serif text-[1.05rem]">Guides <span class="text-ink-faint">({guides.length})</span></summary>
+        <summary class="cursor-pointer font-serif text-[1.02rem]">Guides <span class="text-ink-faint">({guides.length})</span></summary>
         <div class="mt-4 grid gap-x-5 gap-y-2 lg:grid-cols-2 text-[0.85rem]">
           {guides.map((guide) => <a href={`/guides/${guide.id}/`} class="hover:text-rust">{guide.data.title}</a>)}
         </div>
@@ -442,11 +539,11 @@ const CORE_TOOLS = [
   </section>
 
   <section class="py-9 border-t border-rule max-w-[72ch]">
-    <h2 class="text-[1.5rem] mb-4">Questions people ask</h2>
+    <h2 class="text-[1.45rem] mb-4">Questions people ask</h2>
     <div class="space-y-5">
       {homeFaq.map((f) => (
         <div>
-          <h3 class="font-serif text-[1.03rem]">{f.q}</h3>
+          <h3 class="font-serif text-[1.02rem]">{f.q}</h3>
           <p class="text-[0.9rem] text-ink-soft leading-relaxed mt-1">{f.a}</p>
         </div>
       ))}

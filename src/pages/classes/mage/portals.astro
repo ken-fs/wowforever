@@ -1,7 +1,9 @@
 ---
 import AdBreak from "../../../components/AdBreak.astro";
+import PageBanner from "../../../components/PageBanner.astro";
 import Base from "../../../layouts/Base.astro";
 import { all, val } from "../../../data/db.ts";
+import { hero, classIcon } from "../../../data/assets.ts";
 
 const build = val(`SELECT value FROM meta WHERE key='build'`);
 
@@ -57,14 +59,20 @@ const desc = `Mage portals start at level ${portals[0]?.level} in WoW Forever. C
   { href: "/classes/mage/", label: "Mage" },
   { label: "Portals and teleports" },
 ]} {build} {faq}>
-  <header class="pt-8 pb-6 border-b border-rule">
-    <div class="flex flex-wrap gap-2 mb-3">
-      <span class="tag">Mage travel spells</span>
-      <span class="tag">{teleports.length} teleports · {portals.length} portals</span>
-      {newOnes.length > 0 && <span class="tag">Dalaran at level {dalaranLevel}</span>}
-    </div>
-    <h1 class="text-[2rem] sm:text-[2.4rem] leading-tight max-w-[26ch]">WoW Forever Mage portals by level and faction</h1>
-    <div class="mt-4 max-w-[68ch] text-ink-soft leading-relaxed space-y-2.5">
+  <PageBanner
+    art={hero}
+    artAlt="Dalaran spires overlooking Azeroth in World of Warcraft: Forever"
+    icon={classIcon["mage"]}
+    iconAlt="Mage class icon"
+    kicker="Mage Travel Spells"
+    tags={[`${teleports.length} teleports · ${portals.length} portals`, ...(newOnes.length > 0 ? [`Dalaran at level ${dalaranLevel}`] : [])]}
+    title="WoW Forever Mage portals by level and faction"
+    subtitle={`Group portals unlock at level ${portals[0]?.level} for faction capitals. Dalaran has personal Teleport: Dalaran at level ${dalaranLevel} only — no group Portal: Dalaran exists in the client.`}
+    focal="object-[55%_20%]"
+  />
+
+  <section class="pt-6 pb-6 border-b border-rule">
+    <div class="max-w-[68ch] text-ink-soft leading-relaxed space-y-2.5">
       <p>
         <strong>Mages can open group portals at level {portals[0]?.level} in WoW Forever.</strong>
         Solo teleports start at level {teleports[0]?.level}. They leave your party behind.
@@ -121,7 +129,7 @@ const desc = `Mage portals start at level ${portals[0]?.level} in WoW Forever. C
         <p class="text-[0.82rem] text-ink-soft">rune cost per cast</p>
       </div>
     </div>
-  </header>
+  </section>
 
   <AdBreak />
 

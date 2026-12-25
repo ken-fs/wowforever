@@ -1,7 +1,9 @@
 ---
 import AdBreak from "../components/AdBreak.astro";
+import PageBanner from "../components/PageBanner.astro";
 import Base from "../layouts/Base.astro";
 import { all, slug, val } from "../data/db.ts";
+import { zones, gameIcons } from "../data/assets.ts";
 
 const build = val(`SELECT value FROM meta WHERE key='build'`);
 const hotfixes = all(
@@ -43,20 +45,16 @@ const title = `WoW Forever Hotfixes & Patch Notes${latest ? ` (Updated ${latest.
 const desc = `Every official WoW Forever hotfix and class balance update${latest ? ` through ${latest.date_label}` : ""}: ${hotfixes.length} live patches (${totalChanges}+ changes), filterable by class, dungeon, PvP & professions.`;
 ---
 <Base {title} description={desc.slice(0, 165)} crumbs={[{ href: "/", label: "Home" }, { label: "Hotfixes & patch notes" }]} {build} {faq}>
-  <header class="pt-8 pb-6 border-b border-rule">
-    <div class="flex flex-wrap gap-2 mb-3">
-      {latest && <span class="tag" style="border-color:var(--color-rust);color:var(--color-rust)">latest: {latest.date_label}</span>}
-      <span class="tag">{hotfixes.length} update days</span>
-      <span class="tag">{totalChanges}+ live changes</span>
-    </div>
-    <h1 class="text-[2rem] sm:text-[2.4rem] leading-tight max-w-[26ch]">WoW Forever hotfixes &amp; live patch notes</h1>
-    <p class="mt-3 max-w-[68ch] text-ink-soft leading-relaxed">
-      Every official live realm update Blizzard has shipped for World of Warcraft: Forever
-      {earliest && latest ? ` from ${earliest.date_label} through ${latest.date_label}` : ""}. Filter by your class or
-      system below, or compare baseline reworks on{" "}
-      <a href="/changes/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Forever vs Classic changes →</a>
-    </p>
-
+  <PageBanner
+    art={zones.felwood}
+    artAlt="Felwood corrupted glade in World of Warcraft: Forever"
+    icon={gameIcons.hotfixes}
+    iconAlt="Official hotfixes scroll icon"
+    kicker="Official Blizzard Updates"
+    tags={[latest ? `Latest: ${latest.date_label}` : "Live updates", `${hotfixes.length} update days`, `${totalChanges}+ live changes`]}
+    title="WoW Forever hotfixes & live patch notes"
+    subtitle={`Every official live realm update Blizzard has shipped for World of Warcraft: Forever${earliest && latest ? ` from ${earliest.date_label} through ${latest.date_label}` : ""}. Filter by class or system below.`}
+  >
     <div class="mt-5 space-y-2" id="hf-filters">
       <div class="flex flex-wrap gap-1.5" role="group" aria-label="Filter hotfixes by class or system">
         <button type="button" data-tag="all" aria-pressed="true" class="hf-pill hf-on">All updates ({hotfixes.length})</button>
@@ -74,7 +72,7 @@ const desc = `Every official WoW Forever hotfix and class balance update${latest
         ))}
       </div>
     </div>
-  </header>
+  </PageBanner>
 
   <AdBreak />
 

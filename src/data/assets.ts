@@ -126,3 +126,39 @@ export function buffFor(name: string): ImageMetadata | undefined {
 
 export const attribution =
   "Artwork © Blizzard Entertainment. Reproduced from Blizzard's own press and marketing assets for reference.";
+
+// ── 游戏官方图标路径（public/icons/talents/*.jpg，全部真实暴雪游戏图标）──
+export const gameIcons = {
+  tools: "/icons/talents/trade_engineering.jpg",
+  classes: "/icons/talents/inv_sword_05.jpg",
+  dungeons: "/icons/talents/inv_misc_head_dragon_black.jpg",
+  professions: "/icons/talents/inv_hammer_04.jpg",
+  raceClass: "/icons/talents/inv_shield_06.jpg",
+  tierList: "/icons/talents/achievement_bg_winwsg.jpg",
+  hotfixes: "/icons/talents/inv_scroll_03.jpg",
+  guides: "/icons/talents/inv_misc_book_08.jpg",
+  camping: "/icons/talents/spell_fire_fire.jpg",
+  crafting: "/icons/talents/inv_hammer_04.jpg",
+  talents: "/icons/talents/inv_ability_mage_radiantspark.jpg",
+  legacy: "/icons/talents/inv_misc_coin_01.jpg",
+  xp: "/icons/talents/inv_misc_pocketwatch_03.jpg",
+  mounts: "/icons/talents/achievement_guild_ridelikethewind.jpg",
+  racials: "/icons/talents/inv_misc_map_01.jpg",
+  changes: "/icons/talents/inv_scroll_07.jpg",
+  classPicker: "/icons/talents/inv_sword_05.jpg",
+} as const;
+
+export const professionIcon: Record<string, string> = {
+  Alchemy: "/icons/talents/inv_misc_herb_felblossom.jpg",
+  Blacksmithing: "/icons/talents/inv_hammer_04.jpg",
+  Cooking: "/icons/talents/achievement_profession_chefhat.jpg",
+  Enchanting: "/icons/talents/inv_enchant_essenceeternallarge.jpg",
+  Engineering: "/icons/talents/trade_engineering.jpg",
+  "First Aid": "/icons/talents/inv_misc_bandage_05.jpg",
+  Fishing: "/icons/talents/inv_fishingchair.jpg",
+  Herbalism: "/icons/talents/inv_misc_herb_15.jpg",
+  Leatherworking: "/icons/talents/inv_misc_armorkit_17.jpg",
+  Mining: "/icons/talents/inv_misc_coin_06.jpg",
+  Skinning: "/icons/talents/inv_misc_pelt_bear_03.jpg",
+  Tailoring: "/icons/talents/inv_misc_bag_18.jpg",
+};

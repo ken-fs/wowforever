@@ -1,7 +1,9 @@
 ---
 import AdBreak from "../components/AdBreak.astro";
+import PageBanner from "../components/PageBanner.astro";
 import Base from "../layouts/Base.astro";
 import { all, val } from "../data/db.ts";
+import { feature, gameIcons } from "../data/assets.ts";
 
 const build = val(`SELECT value FROM meta WHERE key='build'`);
 
@@ -111,23 +113,23 @@ const faq = [
   {build}
   {faq}
 >
-  <header class="pt-8 pb-6 border-b border-rule">
-    <div class="flex flex-wrap gap-2 mb-3">
-      <span class="tag">Live build {build}</span>
-      <span class="tag">{dungeonCount} dungeons · {raidCount} raids</span>
-      <span class="tag">{newCount} new in Forever</span>
-      <span class="tag">{totalBosses} bosses</span>
+  <PageBanner
+    art={feature.expanses}
+    artAlt="Duskwood watchtower and eerie forest in World of Warcraft: Forever"
+    cropFrame={true}
+    focal="object-[70%_40%]"
+    icon={gameIcons.dungeons}
+    iconAlt="Dungeons and raids dragon icon"
+    kicker="Instances & Encounters"
+    tags={[`Live build ${build}`, `${dungeonCount} dungeons · ${raidCount} raids`, `${newCount} new in Forever`, `${totalBosses} bosses`]}
+    title="WoW Forever dungeons, raids & boss list"
+    subtitle="Every dungeon, raid and boss encounter read directly from the live Map and DungeonEncounter client tables. Filter by new Forever instances or search any boss name below."
+  >
+    <div class="mt-5 flex flex-wrap gap-3">
+      <a href="/guides/dungeons/" class="btn-ghost-gold !py-2 !px-3.5 !text-[0.84rem]">New dungeon quest pickups →</a>
+      <a href="/tools/camping-planner/" class="btn-ghost-gold !py-2 !px-3.5 !text-[0.84rem]">Plan pre-dungeon camp buffs →</a>
     </div>
-    <h1 class="text-[2rem] sm:text-[2.4rem] leading-tight max-w-[26ch]">WoW Forever dungeons, raids &amp; boss list</h1>
-    <p class="mt-3 max-w-[68ch] text-ink-soft leading-relaxed">
-      Every dungeon, raid and boss encounter present in the live <span class="font-mono">Map</span> and{" "}
-      <span class="font-mono">DungeonEncounter</span> client tables. Filter by new Forever instances, dungeons or raids, or search any boss name below.
-    </p>
-    <div class="mt-4 flex flex-wrap gap-4 text-[0.86rem]">
-      <a href="/guides/dungeons/" class="arrow-link font-semibold text-rust">New dungeon quest pickups (Hall of Thanes &amp; Ruins of Lordaeron) <span class="arrow">→</span></a>
-      <a href="/tools/camping-planner/" class="arrow-link text-ink-soft hover:text-ink">Plan pre-dungeon camp buffs <span class="arrow">→</span></a>
-    </div>
-  </header>
+  </PageBanner>
 
   <AdBreak />
 
