@@ -1,0 +1,364 @@
+---
+import AdBreak from "../components/AdBreak.astro";
+import PageBanner from "../components/PageBanner.astro";
+import Base from "../layouts/Base.astro";
+import { val, slug } from "../data/db.ts";
+import { Image } from "astro:assets";
+import { classIcon, feature, gameIcons } from "../data/assets.ts";
+
+const build = val(`SELECT value FROM meta WHERE key='build'`);
+
+interface ClassPreBis {
+  cls: string;
+  roles: string;
+  statPriority: string;
+  topDungeons: { name: string; href: string; why: string }[];
+  craftedAndRep: string;
+  firstRaid: string;
+  specLinks: { label: string; href: string }[];
+}
+
+const CLASSES: ClassPreBis[] = [
+  {
+    cls: "Warrior",
+    roles: "Protection Tank · Fury / Arms DPS",
+    statPriority: "DPS: Weapon DPS > Hit Cap > Strength / AP > Crit > Stamina (15 HP/Stam above 20). Prot: Stamina / Defense / Hit / Threat.",
+    topDungeons: [
+      { name: "Upper Blackrock Spire (UBRS)", href: "/dungeons/#map-229", why: "Core pre-raid weapons, trinkets, and tanking/DPS plate." },
+      { name: "The Shaper's Terrace", href: "/dungeons/the-shapers-terrace/", why: "Lv 58–60 11-boss Forever dungeon; 4 bosses drop Tarnished Undermine Reals (Dec 15)." },
+      { name: "Stratholme & Scholomance", href: "/dungeons/#map-329", why: "Dungeon set pieces, Righteous Orbs, and melee rings/cloaks." },
+      { name: "Blackmaw Hold", href: "/dungeons/blackmaw-hold/", why: "Lv 55–60 Azshara pre-raid stepping stone + 3rd entrance to Barrow Deeps." },
+    ],
+    craftedAndRep: "Blacksmithing belt buckle + crafted plate/weapons, Mining (+5% max HP passive), and Honor 3.0 Rank 2 PvP trinket + Stamina pieces.",
+    firstRaid: "The Barrow Deeps (10p, no entry attunement) → Onyxia's Lair (HP -33% Dec 16, loot buffed Dec 14) → Hyjal Summit (20p).",
+    specLinks: [
+      { label: "Protection Build", href: "/builds/warrior-protection/" },
+      { label: "Fury Build", href: "/builds/warrior-fury/" },
+      { label: "Arms Build", href: "/builds/warrior-arms/" },
+    ],
+  },
+  {
+    cls: "Paladin",
+    roles: "Holy Healer · Protection Tank · Retribution DPS",
+    statPriority: "Holy: Healing Power / MP5 / Intellect / Crit. Prot: Stamina / Spell Power (threat) / Defense. Ret: Weapon DPS / Hit / Strength / Crit.",
+    topDungeons: [
+      { name: "Stratholme & Scholomance", href: "/dungeons/#map-289", why: "Premier Holy healing cloth/plate pieces, undead utility, and Dungeon Tier 0." },
+      { name: "The Shaper's Terrace", href: "/dungeons/the-shapers-terrace/", why: "Endgame 11-boss Forever loot table + Tarnished Undermine Reals." },
+      { name: "Upper Blackrock Spire (UBRS)", href: "/dungeons/#map-229", why: "Pre-raid shields, trinkets, and Retribution weapons." },
+      { name: "Karazhan Crypts", href: "/dungeons/karazhan-crypts/", why: "11-boss undead-themed endgame instance indexed in live build." },
+    ],
+    craftedAndRep: "Blacksmithing belt buckle or Alchemy Mixology; Mining (+5% max HP) is huge for Protection tanks after the Dec 1 Stamina pass.",
+    firstRaid: "The Barrow Deeps (10p) for easy weekly raid drops + Brooch of the Wardens progress → Hyjal Summit (20p).",
+    specLinks: [
+      { label: "Holy Build", href: "/builds/paladin-holy/" },
+      { label: "Protection Build", href: "/builds/paladin-protection/" },
+      { label: "Retribution Build", href: "/builds/paladin-retribution/" },
+    ],
+  },
+  {
+    cls: "Hunter",
+    roles: "Beast Mastery · Marksmanship · Survival Ranged/Melee",
+    statPriority: "Ranged Hit Cap (inherited directly by your pet after Dec 8!) > Agility > Ranged AP (scales Summon Hawk) > Crit > Stamina.",
+    topDungeons: [
+      { name: "Upper Blackrock Spire (UBRS)", href: "/dungeons/#map-229", why: "Classic pre-raid mail, ranged weapons, and Hit trinkets." },
+      { name: "The Shaper's Terrace", href: "/dungeons/the-shapers-terrace/", why: "11-boss Forever endgame drops + 4 Tarnished Undermine Real bosses." },
+      { name: "Dire Maul & Stratholme", href: "/dungeons/#map-429", why: "Agility/Hit rings, cloaks, and Hunter pre-raid staples." },
+      { name: "Blackmaw Hold", href: "/dungeons/blackmaw-hold/", why: "Fast Lv 55–60 Azshara pre-raid upgrades." },
+    ],
+    craftedAndRep: "Engineering scopes & ammo upgrades, Leatherworking mail pieces, and Honor 3.0 Stamina/Agility PvP pieces.",
+    firstRaid: "The Barrow Deeps (10p) + Onyxia's Lair (buffed Dec 14 drops) → Hyjal Summit (20p).",
+    specLinks: [
+      { label: "Beast Mastery Build", href: "/builds/hunter-beast-mastery/" },
+      { label: "Marksmanship Build", href: "/builds/hunter-marksmanship/" },
+      { label: "Survival Build", href: "/builds/hunter-survival/" },
+    ],
+  },
+  {
+    cls: "Rogue",
+    roles: "Combat · Assassination · Subtlety Melee DPS",
+    statPriority: "Hit Cap > Weapon DPS (slow MH / fast OH for Combat; daggers for Assassination) > Agility > Attack Power > Crit > Stamina.",
+    topDungeons: [
+      { name: "Upper Blackrock Spire (UBRS)", href: "/dungeons/#map-229", why: "Iconic pre-raid weapons, Hit shoulders/trinkets, and leather." },
+      { name: "The Shaper's Terrace", href: "/dungeons/the-shapers-terrace/", why: "11-boss Lv 58–60 Forever dungeon + Tarnished Undermine Reals." },
+      { name: "Stratholme & Scholomance", href: "/dungeons/#map-329", why: "Dungeon set pieces, neck/cloak upgrades, and fast cleave clears." },
+      { name: "Blackmaw Hold", href: "/dungeons/blackmaw-hold/", why: "Quick 7-boss Lv 55–60 Azshara leather/weapon upgrades." },
+    ],
+    craftedAndRep: "Leatherworking armor kits & crafted leather, Engineering grenades, and Honor 3.0 PvP Rank 2 trinket + Stamina sets.",
+    firstRaid: "The Barrow Deeps (10p) → Onyxia's Lair → Hyjal Summit (20p).",
+    specLinks: [
+      { label: "Combat Build", href: "/builds/rogue-combat/" },
+      { label: "Assassination Build", href: "/builds/rogue-assassination/" },
+      { label: "Subtlety Build", href: "/builds/rogue-subtlety/" },
+    ],
+  },
+  {
+    cls: "Priest",
+    roles: "Discipline / Holy Healer · Shadow DPS",
+    statPriority: "Healer: Healing Power > MP5 / Spirit > Intellect > Stamina. Shadow: Spell Hit > Shadow Spell Power > Intellect > Stamina.",
+    topDungeons: [
+      { name: "Stratholme & Scholomance", href: "/dungeons/#map-289", why: "Best classic pre-raid healing cloth, Dark Runes, and Dungeon Tier 0." },
+      { name: "The Shaper's Terrace", href: "/dungeons/the-shapers-terrace/", why: "Lv 58–60 Forever caster/healer drops + Tarnished Undermine Reals." },
+      { name: "Dire Maul", href: "/dungeons/#map-429", why: "High-value healing trinkets, staves, and MP5 cloth." },
+      { name: "Blackmaw Hold", href: "/dungeons/blackmaw-hold/", why: "Lv 55–60 Azshara pre-raid bridge (Totemic Fire Nova nerfed 45% Dec 16)." },
+    ],
+    craftedAndRep: "Tailoring 5-tier Cloth Embroidery cloak enchant (stacks with normal enchants!) + Craftsman's Writs / Seal of Armorsmithing patterns.",
+    firstRaid: "The Barrow Deeps (10p) — healers get instant invites → Hyjal Summit (20p).",
+    specLinks: [
+      { label: "Discipline Build", href: "/builds/priest-discipline/" },
+      { label: "Holy Build", href: "/builds/priest-holy/" },
+      { label: "Shadow Build", href: "/builds/priest-shadow/" },
+    ],
+  },
+  {
+    cls: "Shaman",
+    roles: "Restoration Healer · Elemental · Enhancement",
+    statPriority: "Resto: Healing Power / MP5 / Intellect. Elem: Spell Hit / Spell Power / Crit. Enh: Hit / Strength / Agility / Weapon DPS.",
+    topDungeons: [
+      { name: "Stratholme & Scholomance", href: "/dungeons/#map-289", why: "Healer/caster pre-raid gear, shields, and Dungeon Tier 0 mail." },
+      { name: "The Shaper's Terrace", href: "/dungeons/the-shapers-terrace/", why: "11-boss Lv 58–60 Forever loot table + Tarnished Undermine Reals." },
+      { name: "Upper Blackrock Spire (UBRS)", href: "/dungeons/#map-229", why: "Caster trinkets, Enhancement weapons, and mail pieces." },
+      { name: "Dire Maul", href: "/dungeons/#map-429", why: "Strong MP5 and caster off-pieces for Restoration & Elemental." },
+    ],
+    craftedAndRep: "Leatherworking mail upgrades or Alchemy Mixology (plus Dec 17 bonus Black Lotus farming for cheaper raid flasks).",
+    firstRaid: "Bloodlust + totems guarantee raid spots in The Barrow Deeps (10p) and Hyjal Summit (20p) on both factions.",
+    specLinks: [
+      { label: "Restoration Build", href: "/builds/shaman-restoration/" },
+      { label: "Elemental Build", href: "/builds/shaman-elemental/" },
+      { label: "Enhancement Build", href: "/builds/shaman-enhancement/" },
+    ],
+  },
+  {
+    cls: "Mage",
+    roles: "Frost · Fire · Arcane Ranged Caster",
+    statPriority: "Spell Hit (up to boss cap) > Spell Power > Spell Crit > Intellect > Stamina.",
+    topDungeons: [
+      { name: "Scholomance & Stratholme", href: "/dungeons/#map-289", why: "Classic spell power cloth, caster trinkets, and Dungeon Tier 0." },
+      { name: "The Shaper's Terrace", href: "/dungeons/the-shapers-terrace/", why: "Endgame 11-boss Forever dungeon + 4 Tarnished Undermine Real bosses." },
+      { name: "Upper Blackrock Spire (UBRS)", href: "/dungeons/#map-229", why: "High-value spell crit trinkets and caster shoulders/weapons." },
+      { name: "Dire Maul", href: "/dungeons/#map-429", why: "Efficient caster rings, wands, and AoE gold/gear farming." },
+    ],
+    craftedAndRep: "Tailoring 5-tier Cloth Embroidery cloak enchant (Spell Power stacks with regular cloak enchants) + Enchanting or Engineering.",
+    firstRaid: "The Barrow Deeps (10p) + Onyxia's Lair → Hyjal Summit (20p).",
+    specLinks: [
+      { label: "Frost Build", href: "/builds/mage-frost/" },
+      { label: "Fire Build", href: "/builds/mage-fire/" },
+      { label: "Arcane Build", href: "/builds/mage-arcane/" },
+    ],
+  },
+  {
+    cls: "Warlock",
+    roles: "Affliction · Demonology · Destruction",
+    statPriority: "Spell Hit > Shadow/Fire Spell Power > Spell Crit > Stamina (15 HP/Stam above 20 powers Life Tap + survival) > Intellect.",
+    topDungeons: [
+      { name: "Scholomance & Stratholme", href: "/dungeons/#map-289", why: "Shadow/Spell Power cloth, Dark Runes, and Dungeon Tier 0." },
+      { name: "The Shaper's Terrace", href: "/dungeons/the-shapers-terrace/", why: "Lv 58–60 11-boss Forever drops + Tarnished Undermine Reals." },
+      { name: "Upper Blackrock Spire (UBRS)", href: "/dungeons/#map-229", why: "Caster crit/hit trinkets and pre-raid weapons." },
+      { name: "Dire Maul", href: "/dungeons/#map-429", why: "Strong pre-raid caster off-pieces and Stamina/Spell Power cloth." },
+    ],
+    craftedAndRep: "Tailoring 5-tier Cloth Embroidery cloak enchant (Spell Power or Stamina) + Shadoweave/Felcloth upgrades; Honor 3.0 Stamina sets shine in PvP.",
+    firstRaid: "The Barrow Deeps (10p) → Hyjal Summit (20p) — Curses and Summons stay mandatory in every comp.",
+    specLinks: [
+      { label: "Affliction Build", href: "/builds/warlock-affliction/" },
+      { label: "Demonology Build", href: "/builds/warlock-demonology/" },
+      { label: "Destruction Build", href: "/builds/warlock-destruction/" },
+    ],
+  },
+  {
+    cls: "Druid",
+    roles: "Feral Bear/Cat · Restoration Healer · Balance Moonkin",
+    statPriority: "Bear: Stamina (15 HP/Stam!) / Armor / Hit / Agility. Cat: Hit / Strength / Agility / Crit. Resto: Healing / MP5. Balance: Spell Hit / Spell Power / Crit.",
+    topDungeons: [
+      { name: "Stratholme & Scholomance", href: "/dungeons/#map-329", why: "Healing/Balance cloth & leather, plus Dungeon Tier 0 Wildheart." },
+      { name: "The Shaper's Terrace", href: "/dungeons/the-shapers-terrace/", why: "11-boss Lv 58–60 Forever loot table + Tarnished Undermine Reals." },
+      { name: "Upper Blackrock Spire (UBRS)", href: "/dungeons/#map-229", why: "Feral Hit/Crit leather, tanking rings, and trinkets." },
+      { name: "Dire Maul & Blackmaw Hold", href: "/dungeons/blackmaw-hold/", why: "Feral armor/Stamina pieces and Restoration off-slots." },
+    ],
+    craftedAndRep: "Leatherworking armor kits & crafted leather, Mining (+5% max HP passive for Bear tanks!), or Alchemy Mixology.",
+    firstRaid: "The Barrow Deeps (10p) is ideal for flexible Feral/Resto Druids → Hyjal Summit (20p).",
+    specLinks: [
+      { label: "Feral Combat Build", href: "/builds/druid-feral-combat/" },
+      { label: "Restoration Build", href: "/builds/druid-restoration/" },
+      { label: "Balance Build", href: "/builds/druid-balance/" },
+    ],
+  },
+];
+
+const faq = [
+  {
+    q: "Which dungeons should I farm for Level 60 Pre-BiS in WoW Forever?",
+    a: "In the December 10, 2026 official developer notes, Blizzard named Upper Blackrock Spire (UBRS), Stratholme, Scholomance, and The Shaper's Terrace as the primary endgame dungeons bridging into WoW Forever raids (alongside Dire Maul and Blackmaw Hold).",
+  },
+  {
+    q: "Where do Tarnished Undermine Reals drop in WoW Forever?",
+    a: "The December 15, 2026 hotfix confirmed that Snowtalon, Cinder, Bolt, and Vitrix inside The Shaper's Terrace drop Tarnished Undermine Reals, alongside endgame dungeon bosses.",
+  },
+  {
+    q: "Do I need full Pre-BiS before entering The Barrow Deeps or Hyjal Summit?",
+    a: "No. Neither raid requires entry attunement, both received major December trash HP and melee damage reductions, and Dec 14 modestly improved raid gear rewards across Barrow Deeps, Hyjal Summit, and Onyxia's Lair.",
+  },
+];
+---
+<Base
+  title="WoW Forever Pre-BiS & Level 60 Gearing Roadmap (All 9 Classes)"
+  description={`Honest WoW Forever Level 60 Pre-BiS gearing roadmap for all 9 classes (build ${build}): UBRS, Stratholme, Scholomance, Shaper's Terrace, Tarnished Undermine Reals & first raids.`.slice(0, 165)}
+  crumbs={[{ href: "/", label: "Home" }, { label: "Level 60 Pre-BiS Roadmap" }]}
+  {build}
+  {faq}
+>
+  <PageBanner
+    art={feature.power}
+    artAlt="Level 60 endgame gearing and armor sets in World of Warcraft: Forever"
+    cropFrame={true}
+    icon={gameIcons.raceClass}
+    iconAlt="Pre-BiS armor shield icon"
+    kicker="Level 60 Endgame Progression"
+    tags={[`Build ${build}`, "All 9 classes", "Zero invented drop rates", "Updated Dec 2026 hotfixes"]}
+    title="WoW Forever Level 60 Pre-BiS & gearing roadmap"
+    subtitle="Where to farm your pre-raid gear across UBRS, Stratholme, Scholomance, Blackmaw Hold, and The Shaper's Terrace — built around Blizzard's live December tuning, Tarnished Undermine Reals, and all 164 Armor Sets."
+  >
+    <div class="mt-5 flex flex-wrap gap-3">
+      <a href="/sets/" class="btn-ember !py-2 !px-4 !text-[0.84rem]">Browse all 164 Armor Sets →</a>
+      <a href="/guides/fresh-60-raids/" class="btn-ghost-gold !py-2 !px-3.5 !text-[0.84rem]">Fresh 60 raid prep →</a>
+      <a href="/guides/attunements/" class="btn-ghost-gold !py-2 !px-3.5 !text-[0.84rem]">Attunements &amp; keys →</a>
+    </div>
+  </PageBanner>
+
+  {/* Global Pre-BiS Principles */}
+  <section class="py-7 border-b border-rule">
+    <div class="grid gap-4 md:grid-cols-3">
+      <div class="tile p-4">
+        <p class="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-rust mb-1">1. Official Pre-Raid Bridge</p>
+        <p class="text-[0.86rem] text-ink-soft leading-relaxed">
+          Blizzard's Dec 10 notes highlight <strong class="text-ink">UBRS, Stratholme, Scholomance, and Shaper's Terrace</strong> as the exact gear bridge into 10-player Barrow Deeps and 20-player Hyjal Summit.
+        </p>
+      </div>
+      <div class="tile p-4">
+        <p class="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-rust mb-1">2. Tarnished Undermine Reals</p>
+        <p class="text-[0.86rem] text-ink-soft leading-relaxed">
+          Since Dec 15, <strong class="text-ink">Snowtalon, Cinder, Bolt, and Vitrix</strong> in <a href="/dungeons/the-shapers-terrace/" class="underline decoration-rule-hard hover:decoration-rust">The Shaper's Terrace</a> drop Reals alongside endgame dungeon bosses.
+        </p>
+      </div>
+      <div class="tile p-4">
+        <p class="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-rust mb-1">3. Profession &amp; Stamina Value</p>
+        <p class="text-[0.86rem] text-ink-soft leading-relaxed">
+          Dec 1's <strong class="text-ink">15 HP per Stamina above 20</strong> plus Tailoring Cloth Embroidery, Blacksmithing Belt Buckles, and Mining +5% HP rival early raid drops.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  {/* Interactive Class Selector */}
+  <section class="py-8" data-bis-app>
+    <div class="flex flex-wrap items-center gap-2 mb-6" role="group" aria-label="Filter Pre-BiS roadmap by class">
+      <button type="button" class="bis-pill bis-on" data-bis-cls="all" aria-pressed="true">All 9 Classes</button>
+      {CLASSES.map((c) => (
+        <button type="button" class="bis-pill inline-flex items-center gap-1.5" data-bis-cls={slug(c.cls)} aria-pressed="false">
+          {classIcon[slug(c.cls)] && (
+            <Image src={classIcon[slug(c.cls)]!} alt={`${c.cls} icon`} width={16} height={16} format="webp" class="rounded-[2px] w-4 h-4" />
+          )}
+          <span>{c.cls}</span>
+        </button>
+      ))}
+    </div>
+
+    <div class="space-y-5">
+      {CLASSES.map((c) => (
+        <article class="tile p-5 sm:p-6" data-bis-card data-cls={slug(c.cls)}>
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-rule">
+            <div class="flex items-center gap-3">
+              {classIcon[slug(c.cls)] && (
+                <Image src={classIcon[slug(c.cls)]!} alt={`${c.cls} class icon`} width={38} height={38} format="webp" class="game-icon w-9 h-9 shrink-0" />
+              )}
+              <div>
+                <h2 class="text-[1.35rem] leading-tight">{c.cls} Level 60 Pre-BiS Roadmap</h2>
+                <p class="text-[0.8rem] text-ink-faint mt-0.5">{c.roles}</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              {c.specLinks.map((sp) => (
+                <a href={sp.href} class="tag hover:border-rust hover:text-ink">{sp.label} →</a>
+              ))}
+            </div>
+          </div>
+
+          <div class="mt-4 grid gap-5 lg:grid-cols-[1.25fr_1fr]">
+            <div>
+              <p class="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-rust mb-2">Priority Pre-Raid Dungeons</p>
+              <ul class="space-y-2 text-[0.87rem] text-ink-soft">
+                {c.topDungeons.map((d) => (
+                  <li class="rounded-[3px] border border-rule bg-paper-edge/70 px-3 py-2">
+                    <a href={d.href} class="font-semibold text-ink hover:text-rust underline decoration-rule-hard underline-offset-2">{d.name}</a>
+                    <span class="block text-[0.81rem] mt-0.5">{d.why}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div class="space-y-4 text-[0.87rem] text-ink-soft leading-relaxed">
+              <div>
+                <p class="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-rust mb-1">Stat Priority</p>
+                <p>{c.statPriority}</p>
+              </div>
+              <div>
+                <p class="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-rust mb-1">Crafted, Profession &amp; PvP Upgrades</p>
+                <p>{c.craftedAndRep}</p>
+              </div>
+              <div>
+                <p class="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-rust mb-1">First Raid Progression</p>
+                <p>{c.firstRaid}</p>
+              </div>
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <AdBreak />
+
+  <section class="py-8 border-t border-rule max-w-[72ch]">
+    <h2 class="text-[1.35rem] mb-4">Pre-BiS &amp; endgame gearing FAQ</h2>
+    <div class="space-y-4">
+      {faq.map((f) => (
+        <div>
+          <h3 class="font-serif text-[1rem] text-ink">{f.q}</h3>
+          <p class="text-[0.88rem] text-ink-soft leading-relaxed mt-1">{f.a}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <style is:global>
+    .bis-pill {
+      border: 1px solid var(--color-rule-hard); background: var(--color-card); color: var(--color-ink-soft);
+      border-radius: 3px; padding: 0.34rem 0.72rem; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .bis-pill:hover { border-color: var(--color-rust); color: var(--color-ink); }
+    .bis-pill.bis-on {
+      border-color: var(--color-rust); color: var(--color-ink);
+      background: color-mix(in srgb, var(--color-rust) 18%, var(--color-card));
+    }
+  </style>
+
+  <script is:inline>
+  (() => {
+    const root = document.querySelector("[data-bis-app]");
+    if (!root) return;
+    const btns = [...root.querySelectorAll("[data-bis-cls]")];
+    const cards = [...root.querySelectorAll("[data-bis-card]")];
+    root.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-bis-cls]");
+      if (!b) return;
+      const cls = b.dataset.bisCls;
+      btns.forEach((x) => {
+        const on = x === b;
+        x.classList.toggle("bis-on", on);
+        x.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      cards.forEach((c) => {
+        c.style.display = cls === "all" || c.dataset.cls === cls ? "" : "none";
+      });
+    });
+  })();
+  </script>
+</Base>

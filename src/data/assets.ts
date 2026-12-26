@@ -98,6 +98,12 @@ export const guideImage: Record<string, ImageMetadata | undefined> = {
   "hunter-pets": zones.ashenvaleAlt,
   "transmog": feature.power,
   "fresh-60-raids": zones.darkshore,
+  "attunements": feature.stories,
+  "world-buffs": feature.cinematic,
+  "pvp-honor": feature.power,
+  "reputation": zones.barrens,
+  "macros": feature.systems,
+  "leveling-zones": zones.ashenvale,
 };
 
 // ── 职业图标 ──────────────────────────────────────────────────

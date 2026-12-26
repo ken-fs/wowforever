@@ -16,6 +16,7 @@ export const GET: APIRoute = async () => {
   const items: SearchItem[] = [
     { t: "27 Specialization Builds Hub (Leveling & Raid)", u: "/builds/", c: "Data", k: "builds spec talent route leveling raid dps tank healer" },
     { t: "Armor Sets Database (164 Classic & Forever Sets)", u: "/sets/", c: "Data", k: "tier gear armor sets pvp raid dungeon transmog" },
+    { t: "Level 60 Pre-BiS & Gearing Roadmap (All 9 Classes)", u: "/bis/", c: "Data", k: "pre bis prebis gear dungeon raid shapers terrace ubrs" },
     { t: "Interactive Azeroth Map & Level Ranges (1–60)", u: "/map/", c: "Tool", k: "world map atlas zones kalimdor eastern kingdoms zephras isle routes" },
     { t: "Talent Calculator (All 9 Classes)", u: "/tools/talent-calculator/", c: "Tool", k: "talents build planner 51 points" },
     { t: "Legacy Perk Calculator & 65 Challenges", u: "/tools/legacy-calculator/", c: "Tool", k: "legacy points adventure resourcefulness professions" },

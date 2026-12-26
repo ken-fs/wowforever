@@ -1,5 +1,17 @@
 # SEO Changelog — wowforever.one
 
+## 2026-12-26（二）— 暴雪重制版暗石锻铁视觉体系 + 5 分类下拉导航 + 5 批高搜内页（+13 新页 + 12 专业 1–300 升级，全站 207 页）
+
+- **为什么改**：结合用户视觉对标 `warcraft3.blizzard.com/zh-tw/`、顶栏分类优化、以及 25 组 `wow forever ...` Google Suggest 联想词（`attunements`、`world buffs`、`pvp honor`、`reputation`、`macros`、`leveling zones`、`pre bis`、`shapers terrace`、`karazhan crypts`、`enchanting past 225`、`alchemy trainers`），集中补齐剩余全部高搜缺口。
+- **做了什么**：
+  1. **全站暴雪暗石锻铁主题 + 5 分类下拉导航 + 黄金盾徽 Favicon**：切为暗黑风化火山石（`bg-blz-stone.webp`）+ 深夜飘火星带（`bg-blz-ember.webp`）+ 全宽铆钉锻铁横梁分隔（`.iron-divider`）+ 100vw 通栏原画页头；顶栏收敛为 **Tools / Classes / World / Guides / Hotfixes** 5 大分组下拉菜单；首屏 `Live Client Snapshot` 3 个数字直接可点跳转；全套 Favicon 同步黄金盾徽 `W`。
+  2. **批次 1（5 篇高搜系统攻略）**：新增 `/guides/attunements/`、`/guides/world-buffs/`、`/guides/pvp-honor/`、`/guides/reputation/`、`/guides/macros/`，均基于 `site.db` 暴雪官方蓝帖热修实据。
+  3. **批次 2（补齐剩余 6 个原创新副本/团本深度页）**：新增 `/dungeons/the-shapers-terrace/`、`/dungeons/karazhan-crypts/`、`/dungeons/blackmaw-hold/`、`/dungeons/the-drowned-city/`、`/dungeons/alcaz-prison/`、`/dungeons/scarlet-enclave/`，全站 Forever 独有副本深度页达 **12 个**，并同步接入 `/map/`、`/dungeons/`、首页与搜索索引。
+  4. **批次 3 & 4（2 个综合大词页）**：新增 `/guides/leveling-zones/`（联盟/部落 1–60 分区升级表 + 高频交通路线）与 `/bis/`（9 职业可筛选 60 级 Pre-BiS 刷装路线图，结合 12-10 官推副本与 12-15 Tarnished Undermine Reals）。
+  5. **批次 5（做厚存量 12 个 `/professions/[profession]/` 页）**：全部升级为 **1–300 四档位最省材料冲级路线 + 150/225+ 训练师突破指南**（含 `Enchanting past 225` Uldaman Annora 等高频搜索词答案）与新 FAQ。
+- **复查日期与指标**：`2027-01-09`（同 12-26 第一批合并复查 GSC 14 天收录、展示、点击与 CTR）。
+- **复查结果**：待填（📅 2027-01-09）
+
 ## 2026-12-26 — 扩充 4 大高价值内容模块（+40 新页：27 专精 Build + 164 套装库 + 5 篇硬核实用攻略 + 6 个新增副本/团本深度页）
 
 - **为什么改**：在 12-25 完成视觉、工具和地图对标 `wowforever.gg/en/` 后，继续补齐玩家在 Google 搜索量最高、竞品已有或刚需但我们缺少独立落地页的 4 类内容：`spec leveling/raid builds`、`armor sets / tier sets`、`hardcore / crafting writs / hunter pets / transmog / fresh 60 raid prep`、`Forever 原创新副本与团本攻略`。

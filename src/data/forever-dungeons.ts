@@ -274,6 +274,253 @@ export const FOREVER_DUNGEONS: ForeverDungeonGuide[] = [
       },
     ],
   },
+  {
+    slug: "the-shapers-terrace",
+    mapId: "3001",
+    name: "The Shaper's Terrace",
+    shortName: "Shaper's Terrace",
+    kind: "Dungeon",
+    players: "5-player",
+    levelRange: "Lv 58–60",
+    zone: "Un'Goro Crater",
+    continent: "Kalimdor",
+    entrance: "Un'Goro Crater — tucked into the hills/pterodactyl ridge directly east of Marshal's Refuge (approx. /way 56, 12).",
+    access: "No key or attunement required. 5-player Level 60 pre-raid dungeon.",
+    artKey: "paths",
+    summary:
+      "WoW Forever's flagship 11-boss Level 60 pre-raid dungeon in Un'Goro Crater — named by Blizzard alongside UBRS, Stratholme, and Scholomance as a core stepping stone into raids, with 4 bosses dropping Tarnished Undermine Reals.",
+    allianceQuests: [
+      "Pick up Un'Goro Crater Marshal's Refuge quests and local endgame dungeon quests before entering — the portal sits just east of Marshal's Refuge.",
+      "Farm Shaper's Terrace alongside UBRS, Stratholme, and Scholomance to build your Level 60 Pre-BiS gear before entering The Barrow Deeps (10p) and Hyjal Summit (20p).",
+    ],
+    hordeQuests: [
+      "Marshal's Refuge is a neutral hub, so Horde groups share the same easy access east of the flight path (/way 56, 12).",
+      "Coordinate a 5-slot Journeyman or 10-slot Expert campfire outside Marshal's Refuge before entering for Fishbowl (+8% stats) and Stamina/Crit coverage.",
+    ],
+    prepTips: [
+      "Tarnished Undermine Real farm (Dec 15 hotfix): Snowtalon, Cinder, Bolt, and Vitrix inside The Shaper's Terrace all drop Tarnished Undermine Reals — do not skip optional wings if your group is farming Reals.",
+      "Vitrix tuning (Nov 19 hotfix): Vitrix's Poison Shock damage was reduced, though bringing Poison cleansing (Shaman, Druid, or Paladin) still makes the fight much safer.",
+      "With 11 boss encounters (Titanosaur through Nanaya), repair first, clear bag space, and bring plenty of water and Heavy Runecloth Bandages (boosted +25% since Dec 1).",
+      "Check our Level 60 Pre-BiS Roadmap and Fresh 60 Raid Prep Guide to see how Shaper's Terrace fits into your raid readiness.",
+    ],
+    relatedSets: [],
+    hotfixKeywords: ["Shaper’s Terrace", "Shaper's Terrace", "Vitrix", "Snowtalon", "Tarnished Undermine"],
+    faq: [
+      {
+        q: "Where is The Shaper's Terrace entrance in WoW Forever?",
+        a: "The Shaper's Terrace is located in Un'Goro Crater, tucked into the northern hills directly east of Marshal's Refuge (approximately /way 56, 12).",
+      },
+      {
+        q: "Which bosses drop Tarnished Undermine Reals in The Shaper's Terrace?",
+        a: "Per the December 15, 2026 official hotfix, Snowtalon, Cinder, Bolt, and Vitrix inside The Shaper's Terrace drop Tarnished Undermine Reals when defeated.",
+      },
+    ],
+  },
+  {
+    slug: "karazhan-crypts",
+    mapId: "2875",
+    name: "Karazhan Crypts",
+    shortName: "Karazhan Crypts",
+    kind: "Dungeon",
+    players: "5-player",
+    levelRange: "Lv 60 Endgame",
+    zone: "Deadwind Pass",
+    continent: "Eastern Kingdoms",
+    entrance: "Deadwind Pass — historically behind Karazhan tower in Morgan's Plot. Indexed in live client build 1.60.2.71567 with 11 boss encounters.",
+    access: "Indexed in the live Forever client; check Official Hotfixes for active realm unlock/attunement status before forming a group.",
+    artKey: "darkshore",
+    summary:
+      "An eerie 11-boss endgame dungeon indexed in live client build 1.60.2.71567 beneath Deadwind Pass, featuring Harbinger of Sin, Dark Rider, Kharon, Unk'omon, and the Maryla trio.",
+    allianceQuests: [
+      "Deadwind Pass borders Duskwood — Alliance players ride east from Darkshire into Deadwind Pass toward Karazhan.",
+      "Verify active quest unlock requirements in Official Hotfixes or with guildmates on your realm before heading down.",
+    ],
+    hordeQuests: [
+      "Horde players travel west from Stonard (Swamp of Sorrows) straight into Deadwind Pass.",
+      "Stock shadow/undead consumables, bandages, and a campfire kit outside the Deadwind Pass approach.",
+    ],
+    prepTips: [
+      "Client encounter roster confirms 11 bosses from Harbinger of Sin and Three Little Wolves through Dark Rider, Kharon, and Kaigy / Sairuh / Barian Maryla.",
+      "Bring undead/curse/disease dispels (Priest, Paladin, Mage, Shaman) and light sources or clear tank marking macros (see our Macros Guide).",
+      "Stack Stamina and a 5-slot or 10-slot campfire outside before pulling — Dec 1's 15 HP per Stamina above 20 gives tanks a much safer buffer in tight crypt corridors.",
+    ],
+    relatedSets: [],
+    hotfixKeywords: ["Karazhan Crypts", "Karazhan", "Dark Rider", "Kharon"],
+    faq: [
+      {
+        q: "How many bosses are in Karazhan Crypts in WoW Forever?",
+        a: "Live client build 1.60.2.71567 indexes 11 boss encounters in Karazhan Crypts, including Harbinger of Sin, Creeping Malison, Three Little Wolves, Dark Rider, Kharon, Unk'omon, Hans and Greta, The Ugly Goblin, and the three Maryla bosses.",
+      },
+      {
+        q: "Where is Karazhan Crypts located?",
+        a: "Karazhan Crypts sits in Deadwind Pass behind Karazhan tower (between Duskwood and Swamp of Sorrows). Check our Official Hotfixes page for the latest unlock status on your realm.",
+      },
+    ],
+  },
+  {
+    slug: "blackmaw-hold",
+    mapId: "2974",
+    name: "Blackmaw Hold",
+    shortName: "Blackmaw Hold",
+    kind: "Dungeon",
+    players: "5-player",
+    levelRange: "Lv 55–60",
+    zone: "Azshara",
+    continent: "Kalimdor",
+    entrance: "Located in Azshara — late-50s furbolg/demon stronghold that also contains the third entrance portal into The Barrow Deeps.",
+    access: "No key or attunement required. 5-player late-leveling & pre-raid dungeon.",
+    artKey: "felwood",
+    summary:
+      "A 7-boss Level 55–60 dungeon in Azshara leading from Withermaw and Elder Shaman Bloodmane to Blackmaw Behemoth and Unbound Spirit — and doubling as the hidden third portal into The Barrow Deeps.",
+    allianceQuests: [
+      "Pick up The Reliquary of Tyr and Azshara/Hyjal-adjacent dungeon quests before zoning in — the Dec 18 hotfix made The Reliquary of Tyr quest item lootable by multiple players in the same party.",
+      "Alliance players can reach Azshara quickly from Ashenvale (Astranaar / Forest Song road).",
+    ],
+    hordeQuests: [
+      "Horde players have immediate access straight north from Orgrimmar / Valormok in Azshara.",
+      "Take advantage of the Dec 18 multi-loot fix on The Reliquary of Tyr so all 5 party members finish the quest in a single clear.",
+    ],
+    prepTips: [
+      "Major December nerfs made Blackmaw Hold far smoother: Blackmaw Totemics' Fire Nova damage was slashed by 45% (Dec 16), Elder Shaman Bloodmane's Purge can no longer dispel player buffs (Dec 4), and exterior mobs leash properly (Dec 1).",
+      "Because Elder Bloodmane no longer purges buffs, your 5-slot or 10-slot campfire buffs (Fishbowl +8% stats, Stamina, Crit) stay safely on your whole party throughout the run.",
+      "Watch for the portal inside Blackmaw Hold — it serves as one of the three official entrances to the 10-player Level 60 raid The Barrow Deeps.",
+    ],
+    relatedSets: [],
+    hotfixKeywords: ["Blackmaw Hold", "Blackmaw", "Elder Bloodmane", "Reliquary of Tyr"],
+    faq: [
+      {
+        q: "Where is Blackmaw Hold located and what level is it?",
+        a: "Blackmaw Hold is a Level 55–60 5-player dungeon located in Azshara, with 7 boss encounters from Withermaw through Unbound Spirit.",
+      },
+      {
+        q: "Can the whole party loot The Reliquary of Tyr in Blackmaw Hold?",
+        a: "Yes. The December 18, 2026 official hotfix changed the quest item for The Reliquary of Tyr so multiple players in the same party can loot it in one run.",
+      },
+    ],
+  },
+  {
+    slug: "the-drowned-city",
+    mapId: "2970",
+    name: "The Drowned City",
+    shortName: "The Drowned City",
+    kind: "Dungeon",
+    players: "5-player",
+    levelRange: "Lv 35–40",
+    zone: "Stranglethorn Vale coast",
+    continent: "Eastern Kingdoms",
+    entrance: "Coastal/underwater ruin entrance off Stranglethorn Vale — bridges the mid-30s gap between City of Dalaran / Scarlet Monastery and Zul'Farrak.",
+    access: "No key or attunement required. Bring water-breathing or mobility utility for the coastal approach.",
+    artKey: "expanses",
+    summary:
+      "A 6-boss Level 35–40 coastal dungeon off Stranglethorn Vale featuring Zul'Alai, Captain Dreadrise, Primeval Elemental, and Min'loth the Serpent.",
+    allianceQuests: [
+      "Combine The Drowned City with your Stranglethorn Vale (Booty Bay / Rebel Camp) quest sweep between levels 35 and 40.",
+      "Because WoW Forever shifted XP heavily into dungeon quests, running Drowned City once with full quests is a huge boost toward your Level 40 mount (only 20g in Forever).",
+    ],
+    hordeQuests: [
+      "Use the Grom'gol Base Camp Zeppelin from Orgrimmar or Undercity to reach Stranglethorn Vale fast and pick up local quests before entering.",
+      "Drop a Journeyman Campfire (5 slots) on shore before swimming in.",
+    ],
+    prepTips: [
+      "Stun Captain Dreadrise: Blizzard patched Captain Dreadrise on Nov 16 so he is no longer immune to stun effects — Rogues, Paladins, and Warriors can lock down his dangerous casts.",
+      "Slower trash respawns (Nov 13 hotfix): Non-boss enemies inside The Drowned City now respawn after 2 hours instead of 1 hour, removing time-crunch pressure on slower leveling groups.",
+      "Bring Warlock Unending Breath, Elixir of Water Breathing, or Shaman Water Walking for convenient travel around the flooded ruins.",
+    ],
+    relatedSets: [],
+    hotfixKeywords: ["The Drowned City", "Drowned City", "Captain Dreadrise"],
+    faq: [
+      {
+        q: "What level range is The Drowned City in WoW Forever?",
+        a: "The Drowned City is a Level 35–40 5-player dungeon off the Stranglethorn Vale coast with 6 boss encounters ending at Min'loth the Serpent.",
+      },
+      {
+        q: "Can Captain Dreadrise be stunned in The Drowned City?",
+        a: "Yes. The November 16, 2026 hotfix removed Captain Dreadrise's stun immunity, and an earlier Nov 13 hotfix extended non-boss trash respawn timers to 2 hours.",
+      },
+    ],
+  },
+  {
+    slug: "alcaz-prison",
+    mapId: "2994",
+    name: "Alcaz Prison",
+    shortName: "Alcaz Prison",
+    kind: "Dungeon",
+    players: "5-player",
+    levelRange: "Lv 48–53",
+    zone: "Alcaz Island (Dustwallow Marsh)",
+    continent: "Kalimdor",
+    entrance: "Alcaz Island off the northeastern coast of Dustwallow Marsh — swim or water-walk across from Theramore / northern Dustwallow shore.",
+    access: "No key or attunement required. 5-player late-40s / early-50s dungeon.",
+    artKey: "stories",
+    summary:
+      "A tight 5-boss Level 48–53 island prison dungeon off Dustwallow Marsh, progressing past Overseer Wrex, Tidemistress Ca'zass, Katerina the Cleaner, and The Questioner to Blazeroar.",
+    allianceQuests: [
+      "Theramore Isle sits just southwest of Alcaz Island, making Alliance access fast via the Menethil Harbor boat or Mage Teleport: Theramore.",
+      "Do not miss The Man in the Iron Chains: free Mason Connery from his cell near the final boss (Blazeroar), then turn the quest in directly to Mason Connery at the dungeon entrance (fixed Dec 9).",
+    ],
+    hordeQuests: [
+      "Horde players fly to Brackenwall Village in Dustwallow Marsh and ride northeast to the coast opposite Alcaz Island.",
+      "Remember to free Mason Connery near the final boss before leaving the instance so you can hand in The Man in the Iron Chains at the entrance.",
+    ],
+    prepTips: [
+      "Quest turn-in tip (Dec 9 hotfix): After freeing Mason Connery from his cell near Blazeroar, you can safely hand in The Man in the Iron Chains to him back at the Alcaz Prison entrance.",
+      "Compact 5-boss layout: Alcaz Prison is fast to clear compared to Sunken Temple or Maraudon, making it an efficient Level 48–53 quest XP stop.",
+      "Bring Shadow/Fire resistance or healing potions for Blazeroar and drop a 5-slot Journeyman campfire on the island before pulling.",
+    ],
+    relatedSets: [],
+    hotfixKeywords: ["Alcaz Prison", "Mason Connery", "Iron Chains", "Alcaz"],
+    faq: [
+      {
+        q: "Where do you turn in The Man in the Iron Chains in Alcaz Prison?",
+        a: "Per the December 9, 2026 official hotfix, after freeing Mason Connery from his cell near the final boss (Blazeroar), you can hand in The Man in the Iron Chains directly to Mason Connery at the Alcaz Prison entrance.",
+      },
+      {
+        q: "How many bosses are in Alcaz Prison and what level is it?",
+        a: "Alcaz Prison is a Level 48–53 5-player dungeon on Alcaz Island (off northeast Dustwallow Marsh) featuring 5 bosses: Overseer Wrex, Tidemistress Ca'zass, Katerina the Cleaner, The Questioner, and Blazeroar.",
+      },
+    ],
+  },
+  {
+    slug: "scarlet-enclave",
+    mapId: "2856",
+    name: "Scarlet Enclave",
+    shortName: "Scarlet Enclave",
+    kind: "Raid",
+    players: "Lv 60 Raid",
+    levelRange: "Lv 60 Raid",
+    zone: "Eastern Plaguelands",
+    continent: "Eastern Kingdoms",
+    entrance: "Eastern Plaguelands — eastern Scarlet Crusade stronghold. Indexed in live client build 1.60.2.71567 as an 8-boss raid instance.",
+    access: "Indexed in the live Forever client; check Official Hotfixes for active raid release phase and attunement requirements.",
+    artKey: "power",
+    summary:
+      "An 8-boss Scarlet Crusade endgame raid indexed in live client build 1.60.2.71567, featuring Balnazzar, Beatrix, Solistrasza, Reborn Council, Lillian Voss, and Caldoran.",
+    allianceQuests: [
+      "Prepare your Eastern Plaguelands flight path (Light's Hope Chapel) and Argent Dawn reputation while gearing through Stratholme, Scholomance, The Barrow Deeps, and Hyjal Summit.",
+      "Track live raid unlock announcements on our Official Hotfixes page.",
+    ],
+    hordeQuests: [
+      "Shared neutral approach via Light's Hope Chapel in Eastern Plaguelands.",
+      "Stock Fire/Shadow resistance consumables and raid herbs (remember Dec 17 added a 1–3% bonus Black Lotus chance on high-level herbs).",
+    ],
+    prepTips: [
+      "Live client build 1.60.2.71567 lists all 8 raid encounters in order: Balnazzar, Beatrix, Beastmaster, Solistrasza, Mason, Reborn Council, Lillian Voss, and Caldoran.",
+      "Because World Buffs drop on entering raid instances (Nov 23 rule), plan a 10-slot Expert Campfire outside the portal with Fishbowl (+8% stats), Camping Chair (+2% crit), and Cookie's Feast.",
+      "Gear up first through The Barrow Deeps (10-player) and Hyjal Summit (20-player) — both are live with no entry attunement.",
+    ],
+    relatedSets: [],
+    hotfixKeywords: ["Scarlet Enclave", "Balnazzar", "Lillian Voss", "Caldoran"],
+    faq: [
+      {
+        q: "How many bosses are in Scarlet Enclave in the WoW Forever client?",
+        a: "Live client build 1.60.2.71567 indexes 8 raid bosses in Scarlet Enclave: Balnazzar, Beatrix, Beastmaster, Solistrasza, Mason, Reborn Council, Lillian Voss, and Caldoran.",
+      },
+      {
+        q: "Is Scarlet Enclave live alongside Hyjal Summit and Barrow Deeps?",
+        a: "Scarlet Enclave's map and 8 encounters are shipped in live client build 1.60.2.71567. Currently active raid tuning in December covers Hyjal Summit, The Barrow Deeps, and Onyxia's Lair — check our Official Hotfixes page for the latest release phase updates.",
+      },
+    ],
+  },
 ];
 
 export const FOREVER_DUNGEON_BY_MAP_ID = new Map(

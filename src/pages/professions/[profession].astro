@@ -53,79 +53,115 @@ const campObjects = all(
   prof,
 );
 
-// 从官方公布特性（见 guides/professions.md）整理各专业的被动收益、营地效果与搭配建议
-const PROF_INFO: Record<string, { bonus: string; campRole: string; pair: string; summary: string }> = {
+// 从官方公布特性与经典/Forever 1-300 训练师规则整理各专业被动收益、营地效果、搭配与 225+ 突破点
+const PROF_INFO: Record<string, { bonus: string; campRole: string; pair: string; summary: string; trainer150: string; trainer225: string; tip300: string }> = {
   Blacksmithing: {
     bonus: "Belt buckle bonus slot",
     campRole: "Attack Power / Strength camp buff (Sharpening Wheel, Anvil, Master Forge)",
     pair: "Mining (feeds Copper, Bronze, Iron, Mithril & Thorium bars + gives +5% max Health)",
     summary: "Crafts plate and mail armor, melee weapons, sharpening stones, belt buckles and physical Attack Power camp objects.",
+    trainer150: "Bengus Deepforge (Ironforge) / Saru Steelfury (Orgrimmar)",
+    trainer225: "Brikk Keencraft in Booty Bay (Stranglethorn Vale) — unlocks Artisan 225–300 at Lv 35+.",
+    tip300: "Pair with Crafting Writs (Dec 8 buff: Artisan Writs pay 300 rep & up to 6g) and use the Master Forge Tier 3 camp object to craft forge recipes in the field.",
   },
   Mining: {
     bonus: "+5% total maximum Health (always-on passive, scales with gear)",
     campRole: "Blessing of Might variant camp buff",
     pair: "Blacksmithing, Engineering, or dual-gathering with Herbalism (Forever lets you track ore and herbs at the same time)",
     summary: "Smelts ore into bars while granting +5% total Health — one of the strongest combat passives in WoW Forever.",
+    trainer150: "Geofram Bouldertoe (Ironforge) / Makaru (Orgrimmar) / Brom Killian (Undercity)",
+    trainer225: "Capital city Artisan Mining trainers (Ironforge, Stormwind, Orgrimmar, Thunder Bluff, Undercity) at skill 200+.",
+    tip300: "Smelt Copper, Tin/Bronze, Iron, Mithril, and Thorium bars before hitting the field for fast zero-travel skill points; Rich Thorium Veins in Winterspring, Un'Goro, and Eastern Plaguelands take you cleanly to 300.",
   },
   Alchemy: {
     bonus: "Mixology — longer duration and stronger effect on elixirs and flasks you know",
     campRole: "Mana regeneration camp buff (Mana Well tiers)",
     pair: "Herbalism (supplies herbs plus Frilled Lyken; Alchemy also crafts Cerulean Dye and Sulfuric Acid for other crafters)",
     summary: "Brews potions, elixirs, flasks, transmutations and cross-profession reagents like Cerulean Dye and Sulfuric Acid.",
+    trainer150: "Ainethil (Darnassus) / Doctor Herbert Halsey (Undercity)",
+    trainer225: "Kylanna Windwhisper at Feathermoon Stronghold (Feralas, Alliance) or Rogvar in Stonard (Swamp of Sorrows, Horde).",
+    tip300: "Dec 17 hotfix added a 1–3% bonus Black Lotus chance on high-level herbs — making endgame flasks far cheaper. Tier 3 Alchemy Laboratory unlocks lab-only recipes at camp.",
   },
   Engineering: {
     bonus: "Engineer-only gadgets, rocket boots, grenades and utility summons",
     campRole: "Field repair and reagent bots at camp",
     pair: "Mining (bars, stone and blasting powder) — Gnome Engineers also get +15 skill from Engineering Specialization",
     summary: "Builds bombs, scopes, goggles, trinkets and camp utility bots. Highest quality-of-life profession for PvP and dungeons.",
+    trainer150: "Springspindle Fizzlegear (Ironforge) / Roxxik (Orgrimmar)",
+    trainer225: "Buzzek Bracketswing in Gadgetzan (Tanaris) — neutral Artisan trainer for both factions at skill 200+ / Lv 35+.",
+    tip300: "Stockpile Rough/Coarse/Heavy/Solid/Dense Stone from Mining to spam Blasting Powder and Dynamite across every bracket; choose Gnomish or Goblin specialization at skill 200.",
   },
   Tailoring: {
     bonus: "5-tier Cloth Embroidery cloak enchant (Spell Power, Attack Power, or Stamina — stacks with regular enchants)",
     campRole: "Spirit camp buff",
     pair: "Enchanting (no gathering node needed; note some Forever patterns use Alchemist-made Cerulean Dye)",
     summary: "Sews bags, cloth gear and Forever's 5-tier Cloth Embroidery cloak upgrade, useful even for non-cloth classes.",
+    trainer150: "Georgio Bolero (Stormwind) / Josef Gregorian (Undercity)",
+    trainer225: "Timothy Worthington on Theramore Isle (Dustwallow Marsh, Alliance) or Daryl Stack at Tarren Mill (Hillsbrad Foothills, Horde).",
+    tip300: "Convert all Linen, Wool, Silk, Mageweave, and Runecloth straight into Bolts first; Dec 17 fixed Pattern: Pants of Conviction (Seal of Armorsmithing) to require Friendly Advice.",
   },
   Leatherworking: {
     bonus: "Crafted armor kits and leather/mail specialization gear",
     campRole: "Camp Tent — tops up Rested XP at a campfire once per hour",
     pair: "Skinning (hides, leather and +2% crit camp buff)",
     summary: "Crafts leather and mail gear, armor kits, and Forever's Camp Tent — the only crafted item that generates Rested XP.",
+    trainer150: "Telonis (Darnassus) / Una (Thunder Bluff)",
+    trainer225: "Drakk Stonehand at Aerie Peak (The Hinterlands, Alliance) or Hahrana Ironhide at Camp Mojache (Feralas, Horde).",
+    tip300: "Craft Armor Kits and Cured Hides whenever they stay yellow/orange — they cost minimal leather and sell reliably to levelers and raiders.",
   },
   Enchanting: {
     bonus: "Disenchanting unneeded greens/blues and ring/gear enchants",
     campRole: "Armor, all-stats and resistance camp buffs",
     pair: "Tailoring or any dungeon-farming character",
     summary: "Turns unwanted gear into dust and shards to enchant weapons and armor, plus defensive and all-stat camp objects.",
+    trainer150: "Kitta Firewind at Tower of Azora (Elwynn Forest, Alliance) or Hgarth at Sun Rock Retreat (Stonetalon Mountains, Horde).",
+    trainer225: "Annora inside Uldaman (Badlands) — clear the scorpion room near the main chamber to train Artisan Enchanting (225–300) at skill 200+ / Lv 35+.",
+    tip300: "Bring extra materials into Uldaman so you can train Artisan and learn high-level recipes in one trip; note reputation formulas like Enchant Boots - Speed are BoP (Nov 16 hotfix).",
   },
   Herbalism: {
     bonus: "Trainable right in starting zones + simultaneous herb & ore minimap tracking",
     campRole: "Intellect camp buff",
     pair: "Alchemy, or Mining for a dual-gathering gold maker",
     summary: "Gathers herbs and cross-profession drops like Frilled Lyken. In Forever you can learn it in your starter zone.",
+    trainer150: "Capital city Herbalism trainers (Stormwind, Ironforge, Darnassus, Orgrimmar, Thunder Bluff, Undercity).",
+    trainer225: "Capital city Artisan Herbalism trainers at skill 200+ — no dungeon trip required.",
+    tip300: "Dec 17 hotfix gave high-level herbs (Gromsblood, Golden Sansam, Dreamfoil, Mountain Silversage, Plaguebloom, Icecap, Demonsage, Marefoil) a 1–3% chance to drop a bonus Black Lotus.",
   },
   Skinning: {
     bonus: "Trainable right in starting zones",
     campRole: "+2% Critical Strike camp buff",
     pair: "Leatherworking, or Mining/Herbalism while grinding beasts",
     summary: "Skins beasts for leather and hides while unlocking a +2% crit camp object for your party.",
+    trainer150: "Capital city Skinning trainers across both factions.",
+    trainer225: "Capital city Artisan Skinning trainers at skill 200+ — easily capped while leveling in Un'Goro Crater and Winterspring.",
+    tip300: "Even if you sell all leather on the Auction House, keeping Skinning unlocks the +2% Crit Camping Chair for your dungeon and raid campfires.",
   },
   Cooking: {
     bonus: "Secondary skill (doesn't take a primary slot) + group Feasts and Well Fed buffs",
     campRole: "Places the Campfire itself — required anchor for every other camp object",
     pair: "Fishing (supplies cheap fish for leveling Cooking without buying meat)",
     summary: "Secondary profession everyone can take. Builds the campfire anchor and cooks Well Fed food and group feasts.",
+    trainer150: "Buy Expert Cookbook from Shandrina (Ashenvale, Alliance) or Wulan (Desolace, Horde).",
+    trainer225: "Complete the quest Clamlette Surprise from Dirge Quikcleave in Gadgetzan (Tanaris) at skill 225+ / Lv 35+.",
+    tip300: "Unlock Cooking at Lv 5 for your Basic Campfire, then upgrade to Journeyman (5 slots + Cookie's Feast) and Expert (10 slots) for endgame raids.",
   },
   Fishing: {
     bonus: "Secondary skill (doesn't take a primary slot)",
     campRole: "+8% all-stats camp buff (Fishbowl)",
     pair: "Cooking + Luremaster Legacy perk (extra fish procs)",
     summary: "Secondary profession that feeds Cooking/Alchemy and brings one of Forever's strongest camp buffs (+8% stats).",
+    trainer150: "Buy Expert Fishing — The Bass and You from Old Man Heming in Booty Bay (Stranglethorn Vale).",
+    trainer225: "Complete Nat Pagle, Angler Extreme from Nat Pagle in Dustwallow Marsh at skill 225+ / Lv 35+.",
+    tip300: "Fishbowl (+8% to all stats) is the single strongest campfire buff in WoW Forever — leveling Fishing pays off for every raid group.",
   },
   "First Aid": {
     bonus: "Secondary skill (doesn't take a primary slot) — boosted +25% bandage healing since the Dec 1 hotfix",
     campRole: "Power Word: Fortitude (Stamina) variant camp buff",
     pair: "Any class, especially Warriors, Rogues and Hunters; pairs with Field Medicine Legacy perk",
     summary: "Secondary profession turning cloth into bandages and antivenoms — buffed by +25% healing in the December 1 hotfix.",
+    trainer150: "Buy Expert First Aid — Under Wraps from Deneb Walker (Stromgarde, Alliance) or Balai Lok'Wein (Brackenwall Village, Horde).",
+    trainer225: "Complete Triage from Doctor Gustaf VanHowzen (Theramore Isle, Alliance) or Doctor Gregory Victor (Hammerfall, Horde) at skill 225+ / Lv 35+.",
+    tip300: "With Dec 1's +25% bandage healing and 15 HP per Stamina above 20, Heavy Runecloth Bandages are mandatory for Hardcore, PvP, and raids.",
   },
 };
 
@@ -134,19 +170,35 @@ const meta = PROF_INFO[prof] ?? {
   campRole: campObjects.length ? `${campObjects.length} camp objects` : "Utility crafts",
   pair: "Complementary gathering or crafting skill",
   summary: `All ${recipes.length} ${prof} recipes and reagent lists read from the WoW Forever client.`,
+  trainer150: "Capital city profession trainers.",
+  trainer225: "Neutral / regional Artisan trainers at skill 200–225 (Lv 35+).",
+  tip300: "Combine with Working Overtime in the Legacy Professions tree for bonus skill-up procs.",
 };
 
-// 前期冲级（trivial <= 110）最省材料的起步配方：每个早期档位挑总材料数最少的一条有材料的配方
-const earlyStarters = tiers
-  .filter((g) => g.tier > 0 && g.tier <= 115)
-  .map((g) => {
-    const withM = g.rows.filter((r) => r.mats);
-    if (!withM.length) return null;
-    withM.sort((a, b) => (a.total_mats ?? 999) - (b.total_mats ?? 999));
-    return { tier: g.tier, pick: withM[0], count: g.rows.length };
-  })
-  .filter(Boolean)
-  .slice(0, 6);
+// 全段位 1–300 最省材料冲级路线（4 档位：Apprentice 1–75, Journeyman 75–150, Expert 150–225, Artisan 225–300）
+const BRACKETS = [
+  { id: "apprentice", label: "Apprentice (1–75)", min: 1, max: 95 },
+  { id: "journeyman", label: "Journeyman (75–150)", min: 96, max: 175 },
+  { id: "expert", label: "Expert (150–225)", min: 176, max: 250 },
+  { id: "artisan", label: "Artisan (225–300)", min: 251, max: 340 },
+];
+
+const roadmap = BRACKETS.map((b) => {
+  const picks = tiers
+    .filter((g) => g.tier >= b.min && g.tier <= b.max)
+    .map((g) => {
+      const withM = g.rows.filter((r) => r.mats);
+      if (!withM.length) return null;
+      withM.sort((a, b2) => (a.total_mats ?? 999) - (b2.total_mats ?? 999));
+      return { tier: g.tier, pick: withM[0], count: g.rows.length };
+    })
+    .filter(Boolean);
+  // Pick up to 3 evenly spaced cheap skill-ups across this bracket
+  const chosen = picks.length <= 3
+    ? picks
+    : [picks[0], picks[Math.floor(picks.length / 2)], picks[picks.length - 1]];
+  return { ...b, picks: chosen };
+}).filter((b) => b.picks.length > 0);
 
 const withMats = recipes.filter((r) => r.mats).length;
 const minTier = tiers[0]?.tier ?? 1;
@@ -158,6 +210,10 @@ const faq = [
     a: `${prof} grants: ${meta.bonus}. At a campfire, its camp role is: ${meta.campRole}.`,
   },
   {
+    q: `How do I train ${prof} past 225 (Artisan 225–300) in WoW Forever?`,
+    a: meta.trainer225,
+  },
+  {
     q: `How many ${prof} recipes are in WoW Forever?`,
     a: `The live WoW Forever client (build ${build}) lists ${recipes.length} ${prof} entries spanning trivial skill ${minTier} to ${maxTier}, with exact reagent lists on ${withMats} crafted recipes.`,
   },
@@ -167,8 +223,8 @@ const faq = [
   },
 ];
 
-const title = `${prof} Guide & All ${recipes.length} Recipes in WoW Forever: Bonus & Leveling`;
-const desc = `WoW Forever ${prof} guide and full ${recipes.length}-recipe list: passive bonus (${meta.bonus.slice(0, 48)}), camp items, cheap early skill-ups and reagents.`.slice(0, 165);
+const title = `${prof} Leveling Guide (1–300), Trainers & All ${recipes.length} Recipes — WoW Forever`;
+const desc = `WoW Forever ${prof} 1–300 leveling guide, 225+ Artisan trainer, passive bonus, camp buffs, and all ${recipes.length} client recipes with reagents.`.slice(0, 165);
 ---
 <Base
   {title}
@@ -212,30 +268,58 @@ const desc = `WoW Forever ${prof} guide and full ${recipes.length}-recipe list: 
 
   <AdBreak />
 
-  {earlyStarters.length > 0 && (
+  <section class="py-8 border-b border-rule">
+    <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+      <h2 class="text-[1.35rem]">{prof} 1–300 trainers &amp; breakthrough guide</h2>
+      <a href="/guides/crafting-writs/" class="text-[0.84rem] text-rust hover:underline">Crafting Writs &amp; Merchant's Favor →</a>
+    </div>
+    <div class="grid gap-4 md:grid-cols-3">
+      <div class="tile p-4">
+        <p class="font-mono text-[0.72rem] uppercase tracking-[0.12em] text-rust mb-1">Expert (150–225)</p>
+        <p class="text-[0.86rem] text-ink-soft leading-relaxed">{meta.trainer150}</p>
+      </div>
+      <div class="tile p-4">
+        <p class="font-mono text-[0.72rem] uppercase tracking-[0.12em] text-rust mb-1">Artisan (225–300)</p>
+        <p class="text-[0.86rem] text-ink-soft leading-relaxed">{meta.trainer225}</p>
+      </div>
+      <div class="tile p-4">
+        <p class="font-mono text-[0.72rem] uppercase tracking-[0.12em] text-rust mb-1">Forever Endgame Tip</p>
+        <p class="text-[0.86rem] text-ink-soft leading-relaxed">{meta.tip300}</p>
+      </div>
+    </div>
+  </section>
+
+  {roadmap.length > 0 && (
     <section class="py-8 border-b border-rule">
       <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1">
-        <h2 class="text-[1.35rem]">Cheap early {prof} skill-ups (1–100 starter picks)</h2>
+        <h2 class="text-[1.35rem]">{prof} 1–300 cheapest skill-up roadmap</h2>
         <a href="/guides/professions/" class="text-[0.84rem] text-ink-faint hover:text-rust arrow-link">Compare all 12 professions <span class="arrow">→</span></a>
       </div>
-      <p class="text-[0.9rem] text-ink-soft mb-4 max-w-[68ch]">
-        Lowest-material recipes in each early bracket from the client data. Craft each one <em>before</em> your skill hits its
-        trivial number (when it turns grey and stops giving points), and pair with{" "}
+      <p class="text-[0.9rem] text-ink-soft mb-5 max-w-[70ch]">
+        Lowest-material client recipes across all four skill tiers (1–75, 75–150, 150–225, 225–300). Craft each pick <em>before</em> your skill hits its trivial level, price exact mats in the{" "}
+        <a href="/tools/crafting-calculator/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Crafting Calculator</a>, and stack{" "}
         <a href="/tools/legacy-calculator/" class="underline decoration-rule-hard underline-offset-2 hover:decoration-rust">Working Overtime</a>{" "}
         in the Legacy tree for bonus skill-up procs.
       </p>
-      <table class="data">
-        <thead><tr><th class="w-28">Goes grey at</th><th>Cheapest recipe in bracket</th><th>Materials</th></tr></thead>
-        <tbody>
-          {earlyStarters.map((s) => s && (
-            <tr>
-              <td class="font-mono text-ochre">skill {s.tier}</td>
-              <td class="font-medium">{s.pick.spell_name}</td>
-              <td class="text-[0.86rem] text-ink-soft">{s.pick.mats}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div class="space-y-5">
+        {roadmap.map((b) => (
+          <div>
+            <h3 class="font-serif text-[1.02rem] text-ember-lite mb-2">{b.label}</h3>
+            <table class="data">
+              <thead><tr><th class="w-28">Goes grey at</th><th>Lowest-mat recipe in bracket</th><th>Materials</th></tr></thead>
+              <tbody>
+                {b.picks.map((s) => s && (
+                  <tr>
+                    <td class="font-mono text-ochre">skill {s.tier}</td>
+                    <td class="font-medium">{s.pick.spell_name}</td>
+                    <td class="text-[0.86rem] text-ink-soft">{s.pick.mats}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
+      </div>
     </section>
   )}
 
