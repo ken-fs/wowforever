@@ -206,19 +206,19 @@ const CORE_TOOLS = [
             <span class="font-serif text-[0.95rem] text-rust tracking-wide">Live Client Snapshot</span>
             <span class="font-mono text-[0.74rem] text-ink-faint">{build}</span>
           </div>
-          <div class="grid grid-cols-3 gap-3 text-center">
-            <div>
-              <p class="font-serif text-[1.4rem] text-ink leading-none">{Number(counts.talents)}</p>
-              <p class="text-[0.7rem] text-ink-faint mt-1">Talents</p>
-            </div>
-            <div>
-              <p class="font-serif text-[1.4rem] text-ink leading-none">{Number(counts.recipes).toLocaleString()}</p>
-              <p class="text-[0.7rem] text-ink-faint mt-1">Recipes</p>
-            </div>
-            <div>
-              <p class="font-serif text-[1.4rem] text-ink leading-none">{counts.dungeons}</p>
-              <p class="text-[0.7rem] text-ink-faint mt-1">Instances</p>
-            </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <a href="/tools/talent-calculator/" class="group/stat rounded-[3px] border border-rule/80 bg-[#1e1916]/80 px-2 py-2.5 hover:border-rust/80 hover:bg-[#2a221d] transition-colors">
+              <p class="font-serif text-[1.4rem] text-ink group-hover/stat:text-ember-lite leading-none">{Number(counts.talents)}</p>
+              <p class="text-[0.7rem] text-ink-faint group-hover/stat:text-rust mt-1.5">Talents →</p>
+            </a>
+            <a href="/tools/crafting-calculator/" class="group/stat rounded-[3px] border border-rule/80 bg-[#1e1916]/80 px-2 py-2.5 hover:border-rust/80 hover:bg-[#2a221d] transition-colors">
+              <p class="font-serif text-[1.4rem] text-ink group-hover/stat:text-ember-lite leading-none">{Number(counts.recipes).toLocaleString()}</p>
+              <p class="text-[0.7rem] text-ink-faint group-hover/stat:text-rust mt-1.5">Recipes →</p>
+            </a>
+            <a href="/dungeons/" class="group/stat rounded-[3px] border border-rule/80 bg-[#1e1916]/80 px-2 py-2.5 hover:border-rust/80 hover:bg-[#2a221d] transition-colors">
+              <p class="font-serif text-[1.4rem] text-ink group-hover/stat:text-ember-lite leading-none">{counts.dungeons}</p>
+              <p class="text-[0.7rem] text-ink-faint group-hover/stat:text-rust mt-1.5">Instances →</p>
+            </a>
           </div>
           <div class="pt-2 border-t border-rule flex items-center justify-between text-[0.78rem]">
             <a href="/hotfixes/" class="text-ember-lite hover:underline">Latest hotfixes ({latestHotfix}) →</a>

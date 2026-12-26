@@ -3,20 +3,97 @@ import BrandMark from "./BrandMark.astro";
 import SiteSearch from "./SiteSearch.astro";
 import { gameIcons } from "../data/assets.ts";
 
-// 暴雪悬浮暗黑命令栏：顶部悬空微圆角黑铁栏 + 游戏图标导航 + 铸金主入口
-const NAV = [
-  { href: "/tools/", label: "Tools", icon: gameIcons.tools },
-  { href: "/map/", label: "Map", icon: gameIcons.racials },
-  { href: "/builds/", label: "Builds", icon: gameIcons.talents },
-  { href: "/classes/", label: "Classes", icon: gameIcons.classes },
-  { href: "/dungeons/", label: "Dungeons", icon: gameIcons.dungeons },
-  { href: "/sets/", label: "Sets", icon: gameIcons.raceClass },
-  { href: "/hotfixes/", label: "Hotfixes", icon: gameIcons.hotfixes },
-  { href: "/guides/", label: "Guides", icon: gameIcons.guides },
+// 暴雪悬浮暗黑命令栏：5 大清晰分类 + 暗石下拉面板 + 右侧搜索与金色主按钮
+interface NavItem {
+  href: string;
+  label: string;
+  desc: string;
+  icon: string;
+}
+interface NavGroup {
+  id: string;
+  label: string;
+  href: string;
+  icon: string;
+  match: string[];
+  items?: NavItem[];
+}
+
+const GROUPS: NavGroup[] = [
+  {
+    id: "tools",
+    label: "Tools",
+    href: "/tools/",
+    icon: gameIcons.tools,
+    match: ["/tools/"],
+    items: [
+      { href: "/tools/talent-calculator/", label: "Talent Calculator", desc: "467 live talents · 9 classes · saved builds", icon: gameIcons.talents },
+      { href: "/tools/crafting-calculator/", label: "Crafting Calculator", desc: "2,500 recipes · AH reagent pricing", icon: gameIcons.crafting },
+      { href: "/tools/camping-planner/", label: "Campsite Buff Planner", desc: "3 / 5 / 10 campfire slots & buffs", icon: gameIcons.camping },
+      { href: "/tools/legacy-calculator/", label: "Legacy Perk Planner", desc: "16 account points & 65 challenges", icon: gameIcons.legacy },
+      { href: "/tools/class-picker/", label: "Class & Race Picker", desc: "Interactive quiz across 56 combos", icon: gameIcons.classPicker },
+      { href: "/tools/xp-calculator/", label: "XP & Leveling Curve", desc: "1–60 XP table & stacked buffs", icon: gameIcons.xp },
+      { href: "/tools/", label: "All Tools & Tables", desc: "Complete hub of calculators & refs", icon: gameIcons.tools },
+    ],
+  },
+  {
+    id: "classes",
+    label: "Classes",
+    href: "/classes/",
+    icon: gameIcons.classes,
+    match: ["/classes/", "/builds/", "/tier-list/", "/race-class/", "/racials/", "/races/", "/changes/"],
+    items: [
+      { href: "/classes/", label: "All 9 Classes", desc: "Live talent trees, spells & hotfixes", icon: gameIcons.classes },
+      { href: "/builds/", label: "27 Spec Builds", desc: "Lv 15→40 routes, stats & camp setups", icon: gameIcons.talents },
+      { href: "/tier-list/", label: "Tier List & Roles", desc: "Leveling, dungeons, raids & PvP", icon: gameIcons.tierList },
+      { href: "/race-class/", label: "Race × Class (56)", desc: "Every combo incl. Undead Paladin", icon: gameIcons.raceClass },
+      { href: "/racials/", label: "All Racials & Priest Spells", desc: "10 races + 12 Priest racial spells", icon: gameIcons.racials },
+      { href: "/changes/", label: "Changes vs Classic", desc: "390 reworked talents & new spells", icon: gameIcons.changes },
+    ],
+  },
+  {
+    id: "world",
+    label: "World",
+    href: "/map/",
+    icon: gameIcons.dungeons,
+    match: ["/map/", "/dungeons/", "/sets/", "/professions/", "/mounts/"],
+    items: [
+      { href: "/map/", label: "Interactive Azeroth Map", desc: "1–60 level slider, zones & Skycuters", icon: gameIcons.racials },
+      { href: "/dungeons/", label: "Dungeons & Raids (46)", desc: "Boss rosters & 6 Forever deep-dives", icon: gameIcons.dungeons },
+      { href: "/sets/", label: "Armor Sets (164)", desc: "Classic + 30+ new Forever gear sets", icon: gameIcons.raceClass },
+      { href: "/professions/", label: "Professions (12)", desc: "Recipes, passives & camp unlocks", icon: gameIcons.professions },
+      { href: "/mounts/", label: "Mounts & Prices", desc: "20g Lv 40 & 200g Lv 60 vendor table", icon: gameIcons.mounts },
+    ],
+  },
+  {
+    id: "guides",
+    label: "Guides",
+    href: "/guides/",
+    icon: gameIcons.guides,
+    match: ["/guides/"],
+    items: [
+      { href: "/guides/", label: "All Guides (17)", desc: "Practical client-backed walkthroughs", icon: gameIcons.guides },
+      { href: "/guides/first-40-hours/", label: "First 40 Hours", desc: "What to unlock & do in order", icon: gameIcons.xp },
+      { href: "/guides/hardcore/", label: "Hardcore Rules & 12 Legacy", desc: "Feb 4, 2027 launch & survival tips", icon: gameIcons.tierList },
+      { href: "/guides/fresh-60-raids/", label: "Fresh 60 & Raid Prep", desc: "Barrow Deeps 10p vs Hyjal 20p", icon: gameIcons.dungeons },
+      { href: "/guides/crafting-writs/", label: "Crafting Writs & Favor", desc: "Dec 8 rep/gold overhaul & quests", icon: gameIcons.crafting },
+      { href: "/guides/hunter-pets/", label: "Hunter Pets & Hawks", desc: "Hit inheritance, HP buff & families", icon: gameIcons.classes },
+      { href: "/guides/transmog/", label: "Transmog & Cosmetics", desc: "Binding unlock rules & set hunting", icon: gameIcons.raceClass },
+    ],
+  },
+  {
+    id: "hotfixes",
+    label: "Hotfixes",
+    href: "/hotfixes/",
+    icon: gameIcons.hotfixes,
+    match: ["/hotfixes/"],
+  },
 ];
+
 const path = Astro.url.pathname;
+const isActive = (g: NavGroup) => g.match.some((m) => path === m || path.startsWith(m));
 ---
-<header class="sticky top-0 z-40 px-3 sm:px-6 pt-2.5 pb-1 pointer-events-none">
+<header class="sticky top-0 z-40 px-3 sm:px-6 pt-2.5 pb-1 pointer-events-none" data-nav-root>
   <div class="blz-nav-shell pointer-events-auto w-full max-w-[1260px] mx-auto rounded-[6px] px-4 sm:px-5">
     <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2.5">
       <a href="/" class="group flex items-center gap-2.5 shrink-0" aria-label="WoW Forever home">
@@ -31,30 +108,82 @@ const path = Astro.url.pathname;
         </span>
       </a>
 
-      <nav class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[0.82rem] font-semibold" aria-label="Main">
+      <nav class="flex flex-wrap items-center gap-x-1 sm:gap-x-2 gap-y-1 text-[0.84rem] font-semibold" aria-label="Main">
         {
-          NAV.map((n) => {
-            const on = path === n.href || path.startsWith(n.href);
+          GROUPS.map((g) => {
+            const on = isActive(g);
+            if (!g.items) {
+              return (
+                <a
+                  href={g.href}
+                  aria-current={on ? "page" : undefined}
+                  class:list={[
+                    "nav-link inline-flex items-center gap-1.5 rounded-[4px] px-2.5 py-1.5",
+                    on ? "text-ember-lite bg-[#2c241f]/75" : "text-ink-soft hover:text-ink hover:bg-[#27201c]/65",
+                  ]}
+                >
+                  <img src={g.icon} alt={`${g.label} icon`} width="15" height="15" loading="eager" decoding="async" class="game-icon w-[15px] h-[15px] shrink-0" />
+                  <span>{g.label}</span>
+                </a>
+              );
+            }
+
             return (
-              <a
-                href={n.href}
-                aria-current={on ? "page" : undefined}
-                class:list={[
-                  "nav-link inline-flex items-center gap-1.5 py-0.5",
-                  on ? "text-ember-lite" : "text-ink-soft hover:text-ink",
-                ]}
-              >
-                <img
-                  src={n.icon}
-                  alt={`${n.label} icon`}
-                  width="15"
-                  height="15"
-                  loading="eager"
-                  decoding="async"
-                  class="game-icon w-[15px] h-[15px] shrink-0"
-                />
-                <span>{n.label}</span>
-              </a>
+              <div class="blz-dd relative" data-dd>
+                <button
+                  type="button"
+                  aria-expanded="false"
+                  aria-haspopup="true"
+                  data-dd-btn
+                  class:list={[
+                    "inline-flex items-center gap-1.5 rounded-[4px] px-2.5 py-1.5 cursor-pointer",
+                    on ? "text-ember-lite bg-[#2c241f]/80" : "text-ink-soft hover:text-ink hover:bg-[#27201c]/65",
+                  ]}
+                >
+                  <img src={g.icon} alt={`${g.label} icon`} width="15" height="15" loading="eager" decoding="async" class="game-icon w-[15px] h-[15px] shrink-0" />
+                  <span>{g.label}</span>
+                  <svg class="w-3 h-3 opacity-70 transition-transform blz-dd-caret" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path d="M2.5 4.5 6 8l3.5-3.5" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+
+                <div
+                  class="blz-dd-menu absolute left-0 top-full pt-2 w-[290px] sm:w-[320px] z-50"
+                  data-dd-menu
+                >
+                  <div class="rounded-[4px] border border-rust/45 bg-[#191513]/98 backdrop-blur-xl shadow-[0_24px_48px_rgba(0,0,0,0.88),inset_0_1px_0_rgba(248,212,124,0.2)] p-2 space-y-0.5">
+                    {g.items.map((item) => {
+                      const itemOn = path === item.href;
+                      return (
+                        <a
+                          href={item.href}
+                          aria-current={itemOn ? "page" : undefined}
+                          class:list={[
+                            "flex items-start gap-2.5 rounded-[3px] px-2.5 py-2 transition-colors",
+                            itemOn
+                              ? "bg-[#2c231c] text-ember-lite"
+                              : "text-ink hover:bg-[#261f1b] hover:text-ember-lite",
+                          ]}
+                        >
+                          <img
+                            src={item.icon}
+                            alt={`${item.label} icon`}
+                            width="22"
+                            height="22"
+                            loading="lazy"
+                            decoding="async"
+                            class="game-icon w-[22px] h-[22px] shrink-0 mt-0.5"
+                          />
+                          <span class="min-w-0">
+                            <span class="block text-[0.83rem] font-semibold leading-tight">{item.label}</span>
+                            <span class="block text-[0.72rem] text-ink-faint mt-0.5 leading-snug">{item.desc}</span>
+                          </span>
+                        </a>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
             );
           })
         }
@@ -62,10 +191,72 @@ const path = Astro.url.pathname;
 
       <div class="flex items-center gap-2">
         <SiteSearch />
-        <a href="/tools/talent-calculator/" class="hidden xl:inline-flex btn-ember !py-1.5 !px-3.5 !text-[0.8rem]">
+        <a href="/tools/talent-calculator/" class="hidden lg:inline-flex btn-ember !py-1.5 !px-3.5 !text-[0.8rem]">
           Talents
         </a>
       </div>
     </div>
   </div>
 </header>
+
+<style is:global>
+  .blz-dd-menu {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-4px);
+    transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+  }
+  @media (hover: hover) {
+    .blz-dd:hover .blz-dd-menu,
+    .blz-dd:focus-within .blz-dd-menu {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+    .blz-dd:hover .blz-dd-caret,
+    .blz-dd:focus-within .blz-dd-caret {
+      transform: rotate(180deg);
+    }
+  }
+  .blz-dd.is-open .blz-dd-menu {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+  .blz-dd.is-open .blz-dd-caret {
+    transform: rotate(180deg);
+  }
+</style>
+
+<script is:inline>
+(() => {
+  const root = document.querySelector("[data-nav-root]");
+  if (!root) return;
+  const dds = [...root.querySelectorAll("[data-dd]")];
+  const closeAll = (except) => {
+    for (const d of dds) {
+      if (d === except) continue;
+      d.classList.remove("is-open");
+      d.querySelector("[data-dd-btn]")?.setAttribute("aria-expanded", "false");
+    }
+  };
+  root.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-dd-btn]");
+    if (!btn) return;
+    const dd = btn.closest("[data-dd]");
+    const open = !dd.classList.contains("is-open");
+    closeAll(dd);
+    dd.classList.toggle("is-open", open);
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("[data-dd]")) closeAll(null);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeAll(null);
+  });
+})();
+</script>
