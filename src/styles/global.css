@@ -44,13 +44,17 @@
 html { color-scheme: dark; scroll-behavior: smooth; }
 html, body { overflow-x: clip; }
 
-/* 底：深海藏青 + 艾泽拉斯海图微光 + 细腻噪点 */
+/* 底：深海藏青暗石肌理（对标暴雪官网背景质感：无缝风化石板暗纹 + 两侧暗角氛围 + 海图微光） */
 body {
   background-color: var(--color-paper);
   background-image:
-    radial-gradient(66rem 40rem at 85% -8%, color-mix(in srgb, #1c5875 28%, transparent), transparent 72%),
-    radial-gradient(46rem 34rem at -8% 18%, color-mix(in srgb, var(--color-rust) 10%, transparent), transparent 72%);
-  background-attachment: fixed;
+    radial-gradient(66rem 42rem at 82% -6%, color-mix(in srgb, #1c5875 26%, transparent), transparent 70%),
+    radial-gradient(48rem 36rem at 12% 18%, color-mix(in srgb, var(--color-rust) 9%, transparent), transparent 68%),
+    radial-gradient(ellipse 90% 100% at 50% 0%, transparent 52%, rgb(3 10 15 / 0.28) 100%),
+    url("/bg-texture.webp");
+  background-size: auto, auto, auto, 512px 512px;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+  background-attachment: fixed, fixed, fixed, scroll;
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-feature-settings: "ss01";
@@ -58,7 +62,7 @@ body {
   text-rendering: optimizeLegibility;
 }
 body::before {
-  content: ""; position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: .045;
+  content: ""; position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: .05;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
