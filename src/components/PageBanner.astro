@@ -1,9 +1,8 @@
 ---
 /**
- * PageBanner —— 通用魔兽游戏原画氛围页头横幅（对标 wowforever.gg 风格）。
+ * PageBanner —— 暴雪全宽通栏原画页头（对标 warcraft3.blizzard.com）。
  *
- * 将暴雪官方游戏原画铺在圆角镶金容器右侧/全幅，并用深褐黑曜石渐变保证左侧文字高对比度。
- * 支持可选官方游戏图标徽章（字符串路径或 Astro ImageMetadata）。
+ * 100vw 全幅铺设官方魔兽原画，彻底消灭左右空洞底色；下方衔接暴雪标志性的铆钉锻铁横梁分隔条 (.iron-divider)。
  */
 import { Image } from "astro:assets";
 import type { ImageMetadata } from "astro";
@@ -16,13 +15,10 @@ interface Props {
   /** 可选官方游戏图标（/icons/talents/*.jpg 路径字符串，或 ImageMetadata） */
   icon?: string | ImageMetadata;
   iconAlt?: string;
-  /** 小字顶眉，例如 "WORLD OF WARCRAFT: FOREVER" 或 "TOOL" */
   kicker?: string;
-  /** 顶部徽章标签 */
   tags?: string[];
   title: string;
   subtitle?: string;
-  /** 视觉焦点垂直位置，如 "object-center" / "object-top" */
   focal?: string;
 }
 
@@ -39,58 +35,61 @@ const {
   focal = "object-center",
 } = Astro.props;
 ---
-<header class="banner-panel mt-5 mb-2 p-6 sm:p-8 lg:p-9">
+<header class="bleed relative overflow-hidden bg-[#120e0c] mt-2">
   {art && (
     <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
       <Image
         src={art}
         alt={artAlt}
-        widths={[640, 1200]}
-        sizes="(max-width: 1180px) 100vw, 1180px"
+        widths={[768, 1600]}
+        sizes="100vw"
         format="webp"
         loading="eager"
         decoding="async"
         class:list={[
-          "w-full h-full object-cover opacity-80",
+          "w-full h-full object-cover opacity-75",
           focal,
           cropFrame && "scale-[1.09]",
         ]}
       />
-      <div class="absolute inset-0 bg-gradient-to-r from-[#081720] via-[#081720]/80 via-52% to-[#081720]/10"></div>
-      <div class="absolute inset-0 bg-gradient-to-t from-[#081720]/85 via-transparent to-[#081720]/25"></div>
+      <div class="absolute inset-0 bg-gradient-to-r from-[#120e0c] via-[#120e0c]/82 via-50% to-[#120e0c]/20"></div>
+      <div class="absolute inset-0 bg-gradient-to-t from-[#120e0c] via-transparent to-[#120e0c]/55"></div>
     </div>
   )}
 
-  <div class="relative z-10 max-w-[66ch]">
-    {kicker && (
-      <p class="text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-rust mb-2.5">{kicker}</p>
-    )}
+  <div class="relative z-10 w-full max-w-[1180px] mx-auto px-5 sm:px-8 py-9 sm:py-12">
+    <div class="max-w-[66ch]">
+      {kicker && (
+        <p class="text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-rust mb-2.5">{kicker}</p>
+      )}
 
-    <div class="flex flex-wrap items-center gap-3 mb-3">
-      {icon && (
-        typeof icon === "string" ? (
-          <img src={icon} alt={iconAlt || `${title} icon`} width="44" height="44" class="game-icon w-11 h-11 shrink-0" />
-        ) : (
-          <Image src={icon} alt={iconAlt || `${title} icon`} width={44} height={44} format="webp" class="game-icon w-11 h-11 shrink-0" />
-        )
+      <div class="flex flex-wrap items-center gap-3 mb-3">
+        {icon && (
+          typeof icon === "string" ? (
+            <img src={icon} alt={iconAlt || `${title} icon`} width="44" height="44" class="game-icon w-11 h-11 shrink-0" />
+          ) : (
+            <Image src={icon} alt={iconAlt || `${title} icon`} width={44} height={44} format="webp" class="game-icon w-11 h-11 shrink-0" />
+          )
+        )}
+        {tags.length > 0 && (
+          <div class="flex flex-wrap gap-2">
+            {tags.map((t) => <span class="tag">{t}</span>)}
+          </div>
+        )}
+      </div>
+
+      <h1 class="text-[2rem] sm:text-[2.65rem] leading-[1.08] text-ink drop-shadow-[0_4px_18px_rgba(0,0,0,0.85)]">
+        {title}
+      </h1>
+
+      {subtitle && (
+        <p class="mt-3 text-[0.96rem] sm:text-[1.02rem] text-ink-soft leading-relaxed">
+          {subtitle}
+        </p>
       )}
-      {tags.length > 0 && (
-        <div class="flex flex-wrap gap-2">
-          {tags.map((t) => <span class="tag">{t}</span>)}
-        </div>
-      )}
+
+      <slot />
     </div>
-
-    <h1 class="text-[1.95rem] sm:text-[2.45rem] leading-[1.1] text-ink drop-shadow-[0_2px_12px_rgba(0,0,0,0.65)]">
-      {title}
-    </h1>
-
-    {subtitle && (
-      <p class="mt-3 text-[0.96rem] sm:text-[1rem] text-ink-soft leading-relaxed">
-        {subtitle}
-      </p>
-    )}
-
-    <slot />
   </div>
 </header>
+<div class="iron-divider mb-2" aria-hidden="true"></div>

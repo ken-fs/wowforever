@@ -14,8 +14,10 @@ interface Props {
   build?: string;
   /** 可选问答列表，传入即自动生成 FAQPage JSON-LD（页面已自带则别重复传） */
   faq?: { q: string; a: string }[];
+  /** 首页通栏模式：去掉底部留白让最后一个全幅带紧贴页脚铆钉横梁 */
+  flushBottom?: boolean;
 }
-const { title, description, crumbs = [], build, faq = [] } = Astro.props;
+const { title, description, crumbs = [], build, faq = [], flushBottom = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname.replace(/\/$/, "") + "/", Astro.site).href;
 const fullTitle = title.includes("WoW Forever") ? title : `${title} — WoW Forever`;
 
@@ -72,7 +74,7 @@ const gaId = import.meta.env.PUBLIC_GA_ID as string | undefined;
     <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
     <link rel="manifest" href="/site.webmanifest?v=2" />
-    <meta name="theme-color" content="#081720" />
+    <meta name="theme-color" content="#15110f" />
     {breadcrumbLd && (
       <script type="application/ld+json" is:inline set:html={JSON.stringify(breadcrumbLd)} />
     )}
@@ -83,7 +85,7 @@ const gaId = import.meta.env.PUBLIC_GA_ID as string | undefined;
   <body class="min-h-screen flex flex-col" data-ga={gaId}>
     <SiteHeader />
 
-    <main class="flex-1 w-full max-w-[1180px] mx-auto px-5 sm:px-8 pb-20">
+    <main class:list={["flex-1 w-full max-w-[1180px] mx-auto px-5 sm:px-8", flushBottom ? "pb-0" : "pb-20"]}>
       {
         crumbs.length > 0 && (
           <nav class="pt-6 pb-2 text-[0.78rem] text-ink-faint font-mono" aria-label="Breadcrumb">

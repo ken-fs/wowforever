@@ -4,29 +4,30 @@
 @import "@fontsource/cinzel/latin-700.css";
 @import "@fontsource-variable/manrope";
 
-/* ── 设计 token：艾泽拉斯深海藏青 & 魔兽铸金（2026-12-25）────────
-   对标魔兽世界经典海图与官网 Forever 徽章配色：
-   深海藏青底色 (#081720) + 藏青浮雕面板 (#0e222e) + 古铜/铸金描边与主色 (#dfb05c)
-   + 暖骨白高对比正文 (#f3e6cf) + Cinzel 史诗碑文衬线。
-   对比度实测（WCAG）：ink 15.2 · ink-soft 9.4 · ink-faint 5.5 · rust 9.1（底色上）
+/* ── 设计 token：暴雪《魔兽争霸》重制版锻铁暗石主题（2026-12-26）────
+   对标 https://warcraft3.blizzard.com/zh-tw/：
+   暗黑风化火山石底色 (#15110f + 无缝暗石肌理) + 锻铁铆钉横梁分隔 (.iron-divider)
+   + 交替的深夜火星暗蓝带 (.band-ember) + 低圆角金属描边面板 (#211d1b / #1a1715)
+   + 暴雪经典铸金实色按钮 (#f2c04e → #d6982a) + 高对比象牙白/暖银正文 (#f5efe4 / #c7bfb4)。
+   对比度实测（WCAG）：ink 16.4 · ink-soft 10.6 · ink-faint 5.7 · rust 9.8
 */
 @theme {
-  --color-paper:      #081720;
-  --color-paper-edge: #0c1d28;
-  --color-card:       #102431;
-  --color-ink:        #f3e7d2;
-  --color-ink-soft:   #c4d0d8;
-  --color-ink-faint:  #8ba0ae;
-  --color-rule:       #1e3645;
-  --color-rule-hard:  #305064;
-  --color-rust:       #dfb05c;
-  --color-ember-lite: #f4d088;
-  --color-ochre:      #e2934b;
+  --color-paper:      #15110f;
+  --color-paper-edge: #1c1715;
+  --color-card:       #221e1c;
+  --color-ink:        #f5efe4;
+  --color-ink-soft:   #c7bfb4;
+  --color-ink-faint:  #948b80;
+  --color-rule:       #342c27;
+  --color-rule-hard:  #4c4036;
+  --color-rust:       #eab64c;
+  --color-ember-lite: #f8d47c;
+  --color-ochre:      #df8a3c;
   --color-moss:       #6fd08c;
 
   /* 物品品质（魔兽经典语义色） */
   --color-q0: #9d9d9d;
-  --color-q1: #f3e7d2;
+  --color-q1: #f5efe4;
   --color-q2: #5fd35a;
   --color-q3: #4aa3ff;
   --color-q4: #c183ff;
@@ -44,26 +45,65 @@
 html { color-scheme: dark; scroll-behavior: smooth; }
 html, body { overflow-x: clip; }
 
-/* 底：深海藏青暗石肌理（对标暴雪官网背景质感：无缝风化石板暗纹 + 两侧暗角氛围 + 海图微光） */
+/* 主底：暴雪风化暗石纹理 + 顶部暖火微光 + 柔和边缘暗角 */
 body {
   background-color: var(--color-paper);
   background-image:
-    radial-gradient(66rem 42rem at 82% -6%, color-mix(in srgb, #1c5875 26%, transparent), transparent 70%),
-    radial-gradient(48rem 36rem at 12% 18%, color-mix(in srgb, var(--color-rust) 9%, transparent), transparent 68%),
-    radial-gradient(ellipse 90% 100% at 50% 0%, transparent 52%, rgb(3 10 15 / 0.28) 100%),
-    url("/bg-texture.webp");
-  background-size: auto, auto, auto, 512px 512px;
-  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
-  background-attachment: fixed, fixed, fixed, scroll;
+    radial-gradient(64rem 38rem at 50% -6%, color-mix(in srgb, #6b3c1c 22%, transparent), transparent 70%),
+    radial-gradient(ellipse 95% 100% at 50% 0%, transparent 56%, rgb(5 3 2 / 0.52) 100%),
+    url("/bg-blz-stone.webp");
+  background-size: auto, auto, 512px 512px;
+  background-repeat: no-repeat, no-repeat, repeat;
+  background-attachment: fixed, fixed, scroll;
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-feature-settings: "ss01";
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
-body::before {
-  content: ""; position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: .05;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+
+/* 全宽破框工具类（用于首页与 PageBanner 100vw 暴雪通栏段） */
+.bleed {
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+}
+
+/* 暴雪经典铆钉锻铁分隔横梁（复刻 warcraft3.blizzard.com cosmetic-section-divider） */
+.iron-divider {
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  height: 15px;
+  position: relative;
+  z-index: 15;
+  background-color: #161414;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='15' viewBox='0 0 64 15'%3E%3Cdefs%3E%3ClinearGradient id='bar' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23433c38'/%3E%3Cstop offset='18%25' stop-color='%23252120'/%3E%3Cstop offset='65%25' stop-color='%23121010'/%3E%3Cstop offset='100%25' stop-color='%232e2825'/%3E%3C/linearGradient%3E%3CradialGradient id='riv' cx='38%25' cy='32%25' r='62%25'%3E%3Cstop offset='0%25' stop-color='%238c8279'/%3E%3Cstop offset='55%25' stop-color='%233b3532'/%3E%3Cstop offset='100%25' stop-color='%230d0b0b'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='64' height='15' fill='url(%23bar)'/%3E%3Cline x1='0' y1='0.5' x2='64' y2='0.5' stroke='%2363584f' stroke-opacity='0.65'/%3E%3Cline x1='0' y1='14.5' x2='64' y2='14.5' stroke='%23050404'/%3E%3Ccircle cx='32' cy='7.5' r='3.1' fill='%23090808'/%3E%3Ccircle cx='32' cy='7.5' r='2.5' fill='url(%23riv)'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-position: center;
+  box-shadow: 0 5px 14px rgb(0 0 0 / 0.72), 0 -4px 12px rgb(0 0 0 / 0.55);
+}
+
+/* 暴雪交替通栏纹理带：暗石带 & 深夜火星带 */
+.band-stone {
+  background-color: #171210;
+  background-image:
+    radial-gradient(60rem 28rem at 50% 0%, rgb(135 84 42 / 0.13), transparent 72%),
+    radial-gradient(ellipse 96% 100% at 50% 50%, transparent 54%, rgb(5 3 2 / 0.55) 100%),
+    url("/bg-blz-stone.webp");
+  background-size: auto, auto, 512px 512px;
+  background-repeat: no-repeat, no-repeat, repeat;
+}
+
+.band-ember {
+  background-color: #08121a;
+  background-image:
+    radial-gradient(56rem 30rem at 50% 0%, rgb(34 92 128 / 0.22), transparent 72%),
+    radial-gradient(ellipse 96% 100% at 50% 50%, transparent 50%, rgb(2 6 10 / 0.62) 100%),
+    url("/bg-blz-ember.webp");
+  background-size: auto, auto, 768px 512px;
+  background-repeat: no-repeat, no-repeat, repeat;
 }
 
 h1, h2 {
@@ -79,35 +119,35 @@ p { text-wrap: pretty; }
 .num, .font-mono, table td, table th { font-variant-numeric: tabular-nums; }
 code, kbd, samp { font-family: var(--font-code); font-size: .88em; }
 
-/* 魔兽徽章标签：藏青底 + 铸金细边 */
+/* 暴雪徽章标签：暗铜底 + 细金描边 */
 .tag {
   display: inline-flex; align-items: center; gap: 0.35rem;
-  font-size: 0.74rem; font-weight: 600; letter-spacing: 0.01em;
+  font-size: 0.73rem; font-weight: 600; letter-spacing: 0.02em;
   padding: 0.16rem 0.56rem;
-  background: color-mix(in srgb, var(--color-rust) 12%, rgb(8 23 32 / 0.8));
-  border: 1px solid color-mix(in srgb, var(--color-rust) 36%, var(--color-rule-hard));
+  background: rgb(26 21 18 / 0.86);
+  border: 1px solid color-mix(in srgb, var(--color-rust) 40%, var(--color-rule-hard));
   color: var(--color-ember-lite);
-  border-radius: 5px;
+  border-radius: 3px;
 }
 
-/* 经典魔兽游戏图标镶边 */
+/* 经典魔兽游戏图标金属镶边 */
 .game-icon {
-  border: 1px solid color-mix(in srgb, var(--color-rust) 52%, var(--color-rule-hard));
-  border-radius: 5px;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 238 202 / 0.28);
-  background: #07131a;
+  border: 1px solid color-mix(in srgb, var(--color-rust) 56%, var(--color-rule-hard));
+  border-radius: 3px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.7), inset 0 1px 0 rgb(255 236 188 / 0.32);
+  background: #0d0b0a;
 }
 
-/* 游戏原画氛围横幅容器 */
+/* 暴雪原画通栏容器（子页 PageBanner + 首页内嵌大图通用） */
 .banner-panel {
   position: relative;
   overflow: hidden;
-  border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--color-rust) 40%, var(--color-rule-hard));
-  background: var(--color-card);
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--color-rust) 36%, var(--color-rule-hard));
+  background: #141110;
   box-shadow:
-    inset 0 1px 0 rgb(244 208 136 / 0.16),
-    0 22px 52px -24px rgb(0 0 0 / 0.85);
+    inset 0 1px 0 rgb(248 212 124 / 0.16),
+    0 22px 54px -22px rgb(0 0 0 / 0.9);
 }
 
 /* 数据表 */
@@ -143,45 +183,49 @@ a, button, .card, [data-hover] {
     transform 0.28s var(--ease-out-quint);
 }
 
-/* 吸顶深海藏青毛玻璃导航 */
-.glass {
-  background-color: color-mix(in srgb, var(--color-paper) 86%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(1.25);
-  backdrop-filter: blur(14px) saturate(1.25);
+/* 暴雪悬浮暗金磨砂命令栏（复刻 warcraft3.blizzard.com 悬浮导航条） */
+.blz-nav-shell {
+  background: linear-gradient(180deg, rgb(39 33 30 / 0.92) 0%, rgb(24 20 18 / 0.94) 100%);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+  border: 1px solid rgb(122 101 80 / 0.38);
+  box-shadow:
+    0 12px 32px -8px rgb(0 0 0 / 0.78),
+    inset 0 1px 0 rgb(255 232 186 / 0.14);
 }
 @supports not (backdrop-filter: blur(1px)) {
-  .glass { background-color: var(--color-paper); }
+  .blz-nav-shell { background: #1d1816; }
 }
 
-/* 卡片：藏青战桌镶金面板 */
+/* 卡片：暴雪低圆角黑铁镶铜战桌面板（对标 WC3 卡片工艺） */
 .card {
   position: relative;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, #1b3b4e 32%, var(--color-card)) 0%, var(--color-card) 100%);
-  border: 1px solid color-mix(in srgb, var(--color-rust) 22%, var(--color-rule-hard));
-  border-radius: 10px;
+  background: linear-gradient(180deg, #272220 0%, #1c1816 100%);
+  border: 1px solid #3f352e;
+  border-radius: 4px;
   box-shadow:
-    inset 0 1px 0 rgb(244 208 136 / 0.1),
-    0 10px 26px -18px rgb(0 0 0 / 0.75);
+    inset 0 1px 0 rgb(255 232 186 / 0.11),
+    0 12px 28px -16px rgb(0 0 0 / 0.85);
 }
 .card:hover {
-  border-color: color-mix(in srgb, var(--color-rust) 68%, var(--color-rule-hard));
+  border-color: color-mix(in srgb, var(--color-rust) 76%, #4c4036);
   transform: translateY(-2px);
   background:
-    radial-gradient(26rem 14rem at 50% -20%, color-mix(in srgb, var(--color-rust) 15%, transparent), transparent 72%),
-    linear-gradient(180deg, color-mix(in srgb, #1f445a 40%, var(--color-card)) 0%, var(--color-card) 100%);
+    radial-gradient(28rem 14rem at 50% -20%, color-mix(in srgb, var(--color-rust) 15%, transparent), transparent 72%),
+    linear-gradient(180deg, #2e2723 0%, #1e1a17 100%);
   box-shadow:
-    inset 0 1px 0 rgb(244 208 136 / 0.22),
-    0 14px 36px -18px color-mix(in srgb, var(--color-rust) 40%, rgb(0 0 0 / 0.8));
+    inset 0 1px 0 rgb(255 232 186 / 0.24),
+    0 16px 38px -16px color-mix(in srgb, var(--color-rust) 36%, rgb(0 0 0 / 0.9));
 }
 .card:active { transform: translateY(0) scale(.99); }
 
 .tile {
-  background:
-    linear-gradient(180deg, color-mix(in srgb, #183648 25%, var(--color-card)) 0%, var(--color-card) 100%);
-  border: 1px solid color-mix(in srgb, var(--color-rust) 18%, var(--color-rule-hard));
-  border-radius: 10px;
-  box-shadow: inset 0 1px 0 rgb(244 208 136 / 0.08);
+  background: linear-gradient(180deg, #24201e 0%, #1a1614 100%);
+  border: 1px solid #3a312b;
+  border-radius: 4px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 232 186 / 0.08),
+    0 8px 22px -16px rgb(0 0 0 / 0.8);
 }
 
 .zoom-frame { overflow: hidden; }
@@ -200,7 +244,7 @@ a, button, .card, [data-hover] {
 .nav-link::after {
   content: "";
   position: absolute;
-  left: 0; right: 0; bottom: -4px;
+  left: 0; right: 0; bottom: -5px;
   height: 2px;
   background: var(--color-rust);
   transform: scaleX(0);
@@ -223,7 +267,7 @@ table.data tbody tr:hover td:first-child::before { transform: scaleY(1); }
 
 :target,
 section[id],
-[id][data-anchor] { scroll-margin-top: 5.5rem; }
+[id][data-anchor] { scroll-margin-top: 6rem; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -236,47 +280,34 @@ section[id],
   .zoom-frame:hover img { transform: none; }
 }
 
-/* 主按钮：魔兽铸金实色按钮 */
+/* 主按钮：暴雪官方铸金方角按钮（复刻 warcraft3.blizzard.com「立即購買」质感） */
 .btn-ember {
-  display: inline-flex; align-items: center; gap: .5rem;
-  background: linear-gradient(180deg, #eec675 0%, #c8933d 100%);
-  color: #0b161e;
-  border: 1px solid #f6da9a;
-  font-weight: 700; font-size: .9rem; padding: .68rem 1.2rem; border-radius: 8px;
-  box-shadow: 0 10px 26px -12px rgb(223 176 92 / 0.6), inset 0 1px 0 rgb(255 247 224 / 0.45);
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  background: linear-gradient(180deg, #f5c95c 0%, #d89c2e 100%);
+  color: #1f160d;
+  border: 1px solid #fae09a;
+  font-weight: 700; font-size: .9rem; letter-spacing: 0.01em;
+  padding: .68rem 1.3rem; border-radius: 3px;
+  box-shadow: 0 10px 26px -10px rgb(234 182 76 / 0.52), inset 0 1px 0 rgb(255 249 228 / 0.65);
 }
 .btn-ember:hover {
-  color: #0b161e;
-  background: linear-gradient(180deg, #f6d58c 0%, #d8a34c 100%);
+  color: #181008;
+  background: linear-gradient(180deg, #fbd774 0%, #e5aa3b 100%);
   transform: translateY(-1px);
 }
 .btn-ember:active { transform: translateY(1px) scale(.99); }
 
-/* 次按钮：藏青描金按钮 */
+/* 次按钮：暗黑锻铁描金按钮 */
 .btn-ghost-gold {
-  display: inline-flex; align-items: center; gap: .45rem;
-  background: rgb(8 23 32 / 0.8);
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+  background: rgb(24 19 17 / 0.85);
   color: var(--color-ink);
-  border: 1px solid color-mix(in srgb, var(--color-rust) 48%, var(--color-rule-hard));
-  font-weight: 600; font-size: .88rem; padding: .66rem 1.1rem; border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--color-rust) 46%, #4c4036);
+  font-weight: 600; font-size: .88rem; padding: .66rem 1.15rem; border-radius: 3px;
+  box-shadow: inset 0 1px 0 rgb(255 232 186 / 0.1);
 }
 .btn-ghost-gold:hover {
   border-color: var(--color-rust);
   color: var(--color-ember-lite);
-  background: rgb(16 36 49 / 0.92);
-}
-
-.hero-glow { position: absolute; inset: -30% -20% -30% -15%; pointer-events: none; filter: blur(12px); z-index: -1; }
-.hero-glow span {
-  position: absolute; border-radius: 50%; mix-blend-mode: screen; opacity: .3;
-  background: radial-gradient(circle, color-mix(in srgb, #297ea6 55%, transparent) 0%, transparent 65%);
-  animation: drift 22s var(--ease-out-quint) infinite alternate;
-}
-.hero-glow span:nth-child(1) { width: 42rem; height: 42rem; right: -10rem; top: -14rem; }
-.hero-glow span:nth-child(2) { width: 28rem; height: 28rem; right: 14rem; top: 6rem; opacity: .22; animation-duration: 28s;
-  background: radial-gradient(circle, color-mix(in srgb, var(--color-rust) 48%, transparent) 0%, transparent 65%); }
-.hero-glow span:nth-child(3) { width: 22rem; height: 22rem; left: -6rem; bottom: -6rem; opacity: .16; animation-duration: 32s; }
-@keyframes drift {
-  from { transform: translate3d(0, 0, 0) scale(1); }
-  to   { transform: translate3d(-3rem, 2rem, 0) scale(1.08); }
+  background: rgb(38 30 26 / 0.94);
 }
